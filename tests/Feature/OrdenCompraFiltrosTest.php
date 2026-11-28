@@ -87,7 +87,7 @@ test('abiertas excluye las recibidas y las canceladas', function () {
     OrdenCompra::factory()->cancelada()->create();
 
     // Es la definición que usa la reposición automática para no pedir dos veces
-    // el mismo producto, y la que el panel va a usar para contar pendientes.
+    // el mismo producto, y la que usa el panel para contar pendientes.
     expect(OrdenCompra::abiertas()->count())->toBe(4);
 });
 

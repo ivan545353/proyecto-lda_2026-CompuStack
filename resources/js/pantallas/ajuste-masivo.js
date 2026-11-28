@@ -1,9 +1,5 @@
-// El ajuste masivo de precios y su historial, por la API (tramo F de la Etapa 3).
-//
-// La vista previa sigue siendo un GET a la misma pantalla: lo que el operador eligió queda en la URL,
-// y el JS le pide a la API esa misma consulta. Aplicar manda **lo que se previsualizó** (la URL), no lo
-// que el formulario tenga ahora: si alguien cambió un campo después de mirar, lo que se escribe es lo
-// que vio, nunca otra cosa.
+// Pantallas del ajuste masivo de precios y su historial. Lo elegido queda en la URL, y aplicar manda
+// lo que se previsualizó (la URL), no lo que el formulario tenga ahora.
 
 import { api } from '../api/cliente';
 import { cargando, completado, completadoAlVolver } from '../api/estados';

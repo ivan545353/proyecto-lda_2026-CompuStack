@@ -2,7 +2,7 @@
 
 @section('title', 'Usuarios')
 
-{{-- Shell (regla 37): las filas y las opciones de rol las pide pantallas/personal.js a la API. Lo que viene
+{{-- Las filas y las opciones de rol las pide pantallas/personal.js a la API. Lo que viene
      de la URL es lo que el operador eligió, no datos de negocio. --}}
 @php
     $hayFiltros = request()->hasAny(['q', 'rol_id', 'estado', 'situacion']);
@@ -142,7 +142,7 @@
             </div>
         </form>
 
-        {{-- La tabla llega vacía: las filas las pide pantallas/personal.js a la API (regla 37). --}}
+        {{-- La tabla llega vacía: las filas las pide pantallas/personal.js a la API. --}}
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -166,7 +166,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila, con un @can por acción; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 <td>

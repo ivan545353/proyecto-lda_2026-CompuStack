@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 /**
- * La transferencia bancaria como medio de la tienda (tramo L, D-27, HL-90): se ofrece aparte del
+ * La transferencia bancaria como medio de la tienda: se ofrece aparte del
  * efectivo, paga el precio de contado y espera el comprobante.
  */
 

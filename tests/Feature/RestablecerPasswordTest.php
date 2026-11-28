@@ -31,7 +31,7 @@ function enlaceParaRestablecer(User $objetivo): string
 test('quien puede editar usuarios no puede por eso restablecer contrasenas', function () {
     // Son responsabilidades de distinto peso: corregirle el teléfono a alguien
     // y darle la capacidad de fijar su credencial. Bajo el mismo permiso, lo
-    // segundo llegaría como efecto lateral de lo primero (C-2).
+    // segundo llegaría como efecto lateral de lo primero.
     $objetivo = User::factory()->conRol('Vendedor')->create();
 
     $this->postJson("/api/v1/personal/{$objetivo->id}/restablecer-contrasena", [], bearer(usuarioCon('usuario.ver', 'usuario.editar')))
@@ -52,9 +52,8 @@ test('con el permiso propio se genera el enlace', function () {
 });
 
 test('el administrador recibe un enlace, nunca una contrasena', function () {
-    // La decisión central del paso. Si el administrador conociera la clave,
-    // podría operar el sistema con la identidad de otra persona y arruinar la
-    // atribución de ventas y movimientos de stock (A-13).
+    // Si el administrador conociera la clave, podría operar el sistema con la
+    // identidad de otra persona y arruinar la atribución de ventas y movimientos.
     $objetivo = User::factory()->conRol('Vendedor')->create(['password' => 'Vieja12345']);
 
     $respuesta = $this->postJson("/api/v1/personal/{$objetivo->id}/restablecer-contrasena", [], bearer(usuarioCon('usuario.resetear_password')));
@@ -87,8 +86,8 @@ test('no se genera enlace para una cuenta sin acceso', function () {
 });
 
 test('generar el enlace no invalida la contrasena actual', function () {
-    // Invalidarla dejaría a la persona afuera si el enlace se pierde, que es
-    // M-21 otra vez. La actual sigue sirviendo hasta que la cambie.
+    // Invalidarla dejaría a la persona afuera si el enlace se pierde. La actual
+    // sigue sirviendo hasta que la cambie.
     $objetivo = User::factory()->conRol('Vendedor')->create(['password' => 'Vieja12345']);
 
     enlaceParaRestablecer($objetivo);
@@ -100,7 +99,7 @@ test('generar el enlace no invalida la contrasena actual', function () {
 
 /*
 |--------------------------------------------------------------------------
-| M-21: el enlace es la salida del estado sin salida
+| El enlace es la salida de una cuenta sin contraseña conocida
 |--------------------------------------------------------------------------
 */
 
@@ -275,7 +274,7 @@ test('no se genera enlace para la propia cuenta', function () {
 
 test('el nombre de la ruta es el que espera la notificacion de Laravel', function () {
     // La notificación ResetPassword arma la URL con route('password.reset').
-    // Si alguien renombra la ruta, el envío por correo de la Etapa 2 rompe con
+    // Si alguien renombra la ruta, el envío por correo rompe con
     // "Route [password.reset] not defined", y este test lo dice antes.
     expect(route('password.reset', ['token' => 'x', 'email' => 'a@b.com']))
         ->toContain('/restablecer/x');

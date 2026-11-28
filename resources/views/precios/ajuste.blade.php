@@ -2,8 +2,8 @@
 
 @use('App\Models\LoteAjuste')
 
-{{-- Shell (regla 37): las opciones del recorte, los conteos y la tabla los trae pantallas/ajuste-masivo.js.
-     Los valores del formulario salen de la URL, que es lo que el operador eligió, no datos de negocio. --}}
+{{-- Las opciones del recorte, los conteos y la tabla los trae pantallas/ajuste-masivo.js; los valores
+     del formulario salen de la URL. --}}
 @php($operacionActual = request('operacion', 'precio'))
 @php($alcance = request('alcance', 'recorte'))
 @php($ids = array_values(array_filter((array) request('ids', []), 'is_numeric')))
@@ -469,7 +469,7 @@
                     </table>
                 </div>
 
-                {{-- Una fila, con un @can por columna o enlace (regla 12). Los textos los pone el JS con textContent. --}}
+                {{-- Molde de una fila; los textos los pone el JS. --}}
                 <template data-listado-fila>
                     <tr>
                         <td class="font-monospace small text-body-secondary" data-campo="codigo"></td>

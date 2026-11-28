@@ -9,13 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un producto para la administración (tramo D), `GET /productos?forma=gestion`. Lleva lo que la
- * pantalla de siempre le muestra a quien tiene producto.ver —precios, disponible, mínimo, el aviso
- * de reposición—, y lo demás por permiso, con la clave ausente si no lo hay (regla 36):
- * `costo_promedio` y `margen` con precio.ver_costo; `stock` y `stock_reservado` con stock.ver.
- * La de la tienda es ProductoListadoResource: no cambia.
- *
- * Pide cargadas `categoria.padre.padre`, `marca` y `proveedores`, para no consultar por fila.
+ * Un producto para la administración. `costo_promedio` y `margen` viajan con precio.ver_costo;
+ * `stock` y `stock_reservado`, con stock.ver. Pide cargadas `categoria.padre.padre`, `marca` y `proveedores`.
  */
 class ProductoGestionResource extends JsonResource
 {
@@ -28,7 +23,6 @@ class ProductoGestionResource extends JsonResource
             'id'                  => $this->id,
             'codigo'              => $this->codigo,
             'nombre'              => $this->nombre,
-            // Cómo se nombra al elegirlo («TEC-001 — Teclado»): el mismo rótulo en todo el sistema.
             'texto'               => $this->rotulo(),
             'imagen'              => empty($this->imagenes) ? null : Imagenes::url($this->imagenes[0]),
             'categoria'           => [

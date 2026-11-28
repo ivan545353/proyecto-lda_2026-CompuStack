@@ -19,28 +19,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-/**
- * Las categorías: el árbol de la tienda y la administración (tramo D), un recurso con su
- * representación por permiso (regla 36). Traduce entre el contrato y CategoriaService.
- *
- * Métodos:
- *   index()           el árbol visible, o con `forma=lista` el listado de la administración
- *   impresion()       el enlace firmado del listado, en PDF o CSV (D-22)
- *   padresPosibles()  dónde se puede poner una categoría, para el formulario
- *   show()            una categoría, con su ubicación y su contenido activo
- *   store()           alta (201)
- *   update()          edición; el mensaje dice qué pasó con el contenido al desactivarla
- *   destroy()         baja física o lógica; el mensaje dice cuál fue
- */
+/** Endpoints de categorías: el árbol de la tienda y la administración del catálogo. */
 class CategoriaController extends Controller
 {
-    /** Tres niveles: la ruta del padre de una nieta llega a la raíz sin una consulta por fila. */
+    // Tres niveles: la ruta del padre de una nieta llega a la raíz sin una consulta por fila.
     private const RAMA = 'padre.padre.padre';
 
     public function __construct(private CategoriaService $service)
     {
     }
 
+    /** El árbol visible de la tienda o, con `forma=lista`, el listado paginado de la administración. */
     public function index(CategoriaFiltroRequest $request, ListadoCategorias $listado): JsonResponse
     {
         if (! $request->esLista()) {
@@ -61,6 +50,7 @@ class CategoriaController extends Controller
         return Paginado::respuesta($pagina, CategoriaGestionResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(CategoriaFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         $filtros = array_diff_key($request->validated(), array_flip(['forma', 'con_hijas']));
@@ -70,7 +60,7 @@ class CategoriaController extends Controller
         ));
     }
 
-    /** La lista viene del servicio ya filtrada por profundidad y en orden de ruta: se pagina acá. */
+    /** Las categorías que se pueden elegir como padre, paginadas. */
     public function padresPosibles(PadresPosiblesRequest $request): JsonResponse
     {
         $categoria = $request->filled('categoria') ? Categoria::findOrFail($request->integer('categoria')) : null;
@@ -87,6 +77,7 @@ class CategoriaController extends Controller
         return Paginado::respuesta($pagina, CategoriaGestionResource::class, ['categoria' => $categoria?->id]);
     }
 
+    /** Una categoría con su ruta y la cantidad de subcategorías y productos. */
     public function show(Categoria $categoria): JsonResponse
     {
         return Recurso::respuesta(new CategoriaFichaGestionResource(
@@ -94,6 +85,7 @@ class CategoriaController extends Controller
         ));
     }
 
+    /** Crea una categoría (201). */
     public function store(CategoriaRequest $request): JsonResponse
     {
         $categoria = $this->service->crear($this->datos($request));
@@ -105,6 +97,7 @@ class CategoriaController extends Controller
         );
     }
 
+    /** Actualiza una categoría; el mensaje dice qué pasó con su contenido si se desactivó. */
     public function update(CategoriaRequest $request, Categoria $categoria): JsonResponse
     {
         // Se cuenta ANTES: después del update, la rama ya cambió.
@@ -121,7 +114,7 @@ class CategoriaController extends Controller
         );
     }
 
-    /** No miente sobre lo que pasó (regla 2); `parent_id` es el grupo al que vuelve la pantalla. */
+    /** Borra o desactiva la categoría y dice cuál de las dos; `parent_id` es el grupo al que vuelve la pantalla. */
     public function destroy(Categoria $categoria): JsonResponse
     {
         $id      = $categoria->id;
@@ -149,7 +142,7 @@ class CategoriaController extends Controller
         ];
     }
 
-    /** El mensaje dice qué pasó con el contenido de la categoría. */
+    /** El mensaje de la edición, con lo que pasó con el contenido de la categoría. */
     private function mensaje(Categoria $categoria, array $contenido, bool $seDesactiva, bool $enCascada): string
     {
         $base = "Categoría «{$categoria->nombre}» actualizada.";

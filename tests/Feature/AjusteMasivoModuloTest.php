@@ -34,12 +34,6 @@ beforeEach(function () {
 | que el parámetro llegue al scope, que cada endpoint exija su permiso, que la
 | validación rechace y que la pantalla no ofrezca lo que el servidor va a negar.
 |
-| A-24 pasó once commits sin detectarse porque el scope funcionaba y el cableado no.
-| Acá el riesgo es el mismo con siete recortes en lugar de uno.
-|
-| Desde el tramo F de la Etapa 3 la vista previa, el ajuste, el historial y deshacer
-| son endpoints: los tests migraron conservando cada aserción.
-|
 */
 
 /** Un cuerpo válido que sirve para cualquiera de los endpoints; lo que sobra se ignora. */
@@ -53,7 +47,7 @@ function cuerpoDeAjuste(array $cambios = []): array
     ], $cambios);
 }
 
-/** La URL de una pantalla del ajuste. Desde el tramo F las dos que quedan son GET sin parámetros. */
+/** La URL de una pantalla del ajuste. */
 function urlDelAjuste(string $ruta, ?string $parametro): string
 {
     return route($ruta);
@@ -81,20 +75,18 @@ function aplicarAjuste($test, User $usuario, array $cambios = [])
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Las dos mitades de C-2: con todos los permisos del módulo MENOS el de la ruta se
-| deniega, y con SÓLO el de la ruta se permite. Si una ruta quedara protegida por el
-| permiso equivocado, falla una de las dos.
+| Con todos los permisos del módulo menos el de la ruta se deniega; con sólo
+| ese, se permite.
 |
 */
 
-// Las pantallas. Aplicar y deshacer salieron de la web en el tramo F: sus filas son las del dataset
-// de endpoints, con el mismo permiso.
+// Las pantallas web.
 dataset('rutas del ajuste masivo', [
     'pantalla del ajuste' => ['get', 'precios.ajuste', 'precio.ajustar_masivo', null],
     'historial de lotes'  => ['get', 'precios.lotes',  'precio.ver',            null],
 ]);
 
-// Las operaciones, en la API (tramo F de la Etapa 3). `{lote}` se reemplaza por un lote de prueba.
+// Las operaciones de la API. `{lote}` se reemplaza por un lote de prueba.
 dataset('endpoints del ajuste masivo', [
     'vista previa'       => ['get',  '/api/v1/precios/ajustes/vista-previa?operacion=precio&porcentaje=15&alcance=todos&incluir_manuales=0', 'precio.ajustar_masivo'],
     'aplicar el ajuste'  => ['post', '/api/v1/precios/ajustes',             'precio.ajustar_masivo'],
@@ -149,7 +141,7 @@ test('en la API, el permiso del endpoint del ajuste alcanza para pasar', functio
 })->with('endpoints del ajuste masivo');
 
 test('las rutas web de escritura del ajuste ya no existen', function () {
-    // Aplicar y deshacer son de la API (tramo F): la web sólo entrega las pantallas.
+    // Aplicar y deshacer son de la API: la web sólo entrega las pantallas.
     $usuario = usuarioCon(...permisosDelModulo('precio'));
 
     expect($this->actingAs($usuario)->post('/precios/ajuste', cuerpoDeAjuste())->status())->toBeIn([404, 405])
@@ -157,7 +149,7 @@ test('las rutas web de escritura del ajuste ya no existen', function () {
 });
 
 test('las pantallas del ajuste no llevan datos de negocio', function () {
-    // Regla 37: el shell trae la estructura; los productos, las marcas y los lotes los pide el JS.
+    // La página trae la estructura; los productos, las marcas y los lotes los pide el JS.
     $marca = Marca::factory()->create(['nombre' => 'MarcaDelShell']);
     productoConPrecioCalculado(20000, ['codigo' => 'CODSHELL', 'marca_id' => $marca->id]);
     $usuario = usuarioCon(...[...permisosDelModulo('precio'), 'marca.ver']);
@@ -178,7 +170,7 @@ test('las pantallas del ajuste no llevan datos de negocio', function () {
 });
 
 test('el administrativo ve el historial y no puede ajustar ni deshacer', function () {
-    // El reparto que fijó el tramo D: cambiar cinco mil precios es del Administrador.
+    // Cambiar cinco mil precios es del Administrador.
     // El Administrativo conserva recalcular un producto, y puede leer qué pasó.
     $usuario = User::factory()->conRol('Administrativo')->create();
 
@@ -234,7 +226,7 @@ test('el recorte por marca llega al scope', function () {
 });
 
 test('el recorte por proveedor llega al scope', function () {
-    // El caso más frecuente del plan: llegó la lista nueva de un mayorista.
+    // El caso más frecuente: llegó la lista nueva de un mayorista.
     $mayorista = Proveedor::factory()->create();
 
     Producto::factory()->conStockYCosto(10, 20000)->conProveedor($mayorista)
@@ -332,7 +324,7 @@ test('la vista previa trae los conteos y el criterio escrito', function () {
 });
 
 test('la API rechaza una vista previa sin la casilla de precio manual en lugar de suponerla', function () {
-    // Rechaza, no corrige (M-31): la casilla ausente era «no incluir» en la web.
+    // Sin la casilla se rechaza, en lugar de suponer «no incluir».
     $url = '/api/v1/precios/ajustes/vista-previa?operacion=precio&porcentaje=15&alcance=todos';
 
     $this->getJson($url, bearer(usuarioCon('precio.ajustar_masivo')))
@@ -341,7 +333,7 @@ test('la API rechaza una vista previa sin la casilla de precio manual en lugar d
 });
 
 test('la vista previa y el historial traen criterios como objeto aunque no haya', function () {
-    // HL-137: `json()` decodifica `{}` como `[]`; sólo el texto crudo distingue el objeto de la lista.
+    // `json()` decodifica `{}` como `[]`; sólo el texto crudo distingue el objeto de la lista.
     productoConPrecioCalculado(20000);
     $usuario = usuarioCon('precio.ajustar_masivo', 'precio.ver');
     $vista   = '/api/v1/precios/ajustes/vista-previa?operacion=precio&porcentaje=15&alcance=todos&incluir_manuales=0';
@@ -549,8 +541,7 @@ test('el lote queda con el usuario que lo aplico', function () {
 });
 
 test('un ajuste que no alcanza a nadie avisa y no escribe lote', function () {
-    // No es un 201: la operación corrió y no hizo falta hacer nada, y un «creado» diría
-    // que pasó algo que no pasó (HL-122).
+    // No es un 201: no hizo falta hacer nada, y «creado» diría algo que no pasó.
     aplicarAjuste($this, usuarioCon('precio.ajustar_masivo'))
         ->assertStatus(409)
         ->assertJsonPath('codigo', 'regla_de_negocio');
@@ -614,8 +605,7 @@ test('el historial dice cual es el unico lote que se puede deshacer', function (
 */
 
 test('quien no puede deshacer no recibe el boton de deshacer', function () {
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la pantalla no ofrezca lo que va a rechazar (M-33).
+    // La pantalla no ofrece lo que el servidor va a rechazar.
     productoConPrecioCalculado(20000);
     $usuario = usuarioCon('precio.ajustar_masivo', 'precio.ver');
 
@@ -626,7 +616,7 @@ test('quien no puede deshacer no recibe el boton de deshacer', function () {
         ->assertOk()
         ->assertDontSee('data-deshacer', false);
 
-    // La otra dirección: con el permiso, el botón está en el shell.
+    // Con el permiso, el botón está en la página.
     $this->actingAs(usuarioCon('precio.ver', 'precio.deshacer_ajuste'))
         ->get(route('precios.lotes'))
         ->assertOk()

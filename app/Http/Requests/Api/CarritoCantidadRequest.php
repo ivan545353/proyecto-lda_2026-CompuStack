@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * La cantidad de un renglón del carrito (`PATCH /carrito/lineas/{linea}`), y la base del alta.
  * Ningún importe entra por acá: el precio lo pone el servidor, y uno enviado es 422, no se
- * ignora en silencio (M-31).
+ * ignora en silencio.
  */
 class CarritoCantidadRequest extends FormRequest
 {

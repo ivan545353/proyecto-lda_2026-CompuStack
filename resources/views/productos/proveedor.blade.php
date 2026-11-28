@@ -2,7 +2,7 @@
 
 @section('title', 'Editar proveedor del producto')
 
-{{-- Shell (tramo D): el vínculo llega por la API. --}}
+{{-- El vínculo lo trae pantallas/producto-proveedores.js. --}}
 @section('content')
     <div class="row justify-content-center">
         <div class="col-12 col-lg-8">

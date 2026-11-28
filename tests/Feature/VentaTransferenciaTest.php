@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 /**
- * La transferencia de la tienda en la web (tramo L, D-27): el comprobante se ve con su permiso, el
+ * La transferencia de la tienda en la web: el comprobante se ve con su permiso, el
  * cobro propone el saldo en transferencia y el listado encuentra lo que hay que revisar.
  */
 
@@ -53,7 +53,7 @@ beforeEach(function () {
 test('el detalle muestra el comprobante cargado, con su enlace sólo para quien puede verlo', function () {
     $venta = ($this->tiendaPedido)();
 
-    // Tramo H: el comprobante llega por la API; el enlace es un botón del shell, con su @can (regla 12).
+    // El comprobante llega por la API; el enlace es un botón de la página, con su @can.
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonPath('datos.medio_pago', 'transferencia')
@@ -89,7 +89,7 @@ test('el comprobante se abre con venta.ver_comprobante_transferencia y ningún o
     $ruta        = "/api/v1/ventas/{$venta->id}/comprobantes-transferencia/{$comprobante->id}";
     $otros       = array_values(array_diff(permisosDelModulo('venta'), ['venta.ver_comprobante_transferencia']));
 
-    // Tramo H: la API da el enlace firmado con el permiso, y el navegador lo abre (HL-130).
+    // La API da el enlace firmado con el permiso, y el navegador lo abre.
     $this->getJson($ruta, bearer(usuarioCon(...$otros)))->assertForbidden();
 
     app('auth')->forgetGuards();
@@ -116,7 +116,7 @@ test('el comprobante de un pedido no se abre desde otra venta', function () {
 test('al cobrar un pedido por transferencia, el saldo se propone en transferencia y sin billetes', function () {
     $venta = ($this->tiendaPedido)();
 
-    // Tramo H: dónde se propone el saldo lo dice la ficha; el JS lo pone en el campo de transferencia,
+    // Dónde se propone el saldo lo dice la ficha; el JS lo pone en el campo de transferencia,
     // deja vacío el de efectivo y saca los billetes, que sólo van con el efectivo como principal.
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
@@ -138,7 +138,7 @@ test('el filtro «Transferencias por revisar» trae sólo las que tienen comprob
     $sinComprobante = ($this->tiendaPedido)('transferencia', null);
     $contado = ($this->tiendaPedido)('contado');
 
-    // Tramo H: las filas, de la API; el chip, del shell con la URL.
+    // Las filas, de la API; el chip, de la página con la URL.
     $filas = $this->getJson('/api/v1/ventas?pago=transferencia_en_revision', bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonPath('criterios.pago', 'transferencia_en_revision')

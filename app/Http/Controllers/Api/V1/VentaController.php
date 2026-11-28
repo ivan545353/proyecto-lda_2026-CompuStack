@@ -31,26 +31,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Las ventas de la administración (tramo H): traduce entre el contrato y VentaService. El permiso lo pide
- * la ruta. Los pedidos del cliente siguen en `/pedidos`: el mismo modelo, otro alcance y otro permiso.
- *
- * Métodos:
- *   index()       listado filtrado y paginado, de la más nueva a la más vieja, con la insignia de stock
- *   vendedores()  quienes cargaron ventas, para el filtro del listado (HL-125)
- *   show()        la ficha: renglones, entregas, pagos, comprobantes y qué acciones admite su estado
- *   store()       el presupuesto (201); avisa si un renglón supera el disponible, sin impedirlo
- *   update()      la edición del presupuesto; cobrado, ya no (409)
- *   recotizar()   los precios de hoy en todas las líneas, y qué cambió
- *   cancelar()    el presupuesto o el pedido, sin borrarlo; el pedido libera su reserva
- *   cobrar()      el cobro (201) por PagoService: el stock sale acá (regla 5)
- *   entregar()    todo lo pendiente o las cantidades elegidas (201): no mueve stock
- *   devolver()    la devolución (201): repone stock y escribe el pago en contra (M-16)
- *   impresion()   el enlace firmado del listado, en PDF o CSV (D-22)
- *   pdf() / remito() / transferencia()  el enlace firmado de cada documento (D-22, HL-129, HL-130)
- *   descargarPdf() / descargarRemito() / descargarTransferencia()  el archivo, por ese enlace
- *
- * Cada escritura devuelve la ficha y el mensaje de la web. El tono (verde o azul) lo decide la pantalla
- * con `sin_stock` de la ficha: el contrato no tiene niveles de mensaje y no se agregan por esto.
+ * Las ventas de la administración: traduce entre el contrato y VentaService. El permiso lo pide la ruta.
+ * Cada escritura devuelve la ficha y el mensaje; el tono lo decide la pantalla con `sin_stock`.
  */
 class VentaController extends Controller
 {
@@ -58,6 +40,7 @@ class VentaController extends Controller
     {
     }
 
+    /** El listado filtrado y paginado, de la más nueva a la más vieja, con la insignia de stock. */
     public function index(VentaFiltroRequest $request, ListadoVentas $listado): JsonResponse
     {
         $pagina = $listado->consulta($request->validated())
@@ -69,6 +52,7 @@ class VentaController extends Controller
         return Paginado::respuesta($pagina, VentaResource::class, $request->criterios());
     }
 
+    /** Quienes cargaron ventas, para el filtro del listado. */
     public function vendedores(PaginadoRequest $request): JsonResponse
     {
         $pagina = User::query()
@@ -82,6 +66,7 @@ class VentaController extends Controller
         return Paginado::respuesta($pagina, JsonResource::class, []);
     }
 
+    /** El enlace firmado del listado, en PDF o CSV. */
     public function impresion(VentaFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -89,41 +74,49 @@ class VentaController extends Controller
         ));
     }
 
+    /** El enlace firmado del documento de la venta. */
     public function pdf(Request $request, Venta $venta, DocumentosDeVenta $documentos): JsonResponse
     {
         return Recurso::respuesta(new JsonResource($documentos->enlaceDocumento($venta, $request->user())));
     }
 
+    /** El documento de la venta, por su enlace firmado. */
     public function descargarPdf(Request $request, Venta $venta, DocumentosDeVenta $documentos): Response
     {
         return $documentos->descargaDocumento($venta, $request->query('pedido_por'));
     }
 
+    /** El enlace firmado del comprobante de una entrega. */
     public function remito(Request $request, Venta $venta, Entrega $entrega, DocumentosDeVenta $documentos): JsonResponse
     {
         return Recurso::respuesta(new JsonResource($documentos->enlaceRemito($venta, $entrega, $request->user())));
     }
 
+    /** El comprobante de una entrega, por su enlace firmado. */
     public function descargarRemito(Request $request, Venta $venta, Entrega $entrega, DocumentosDeVenta $documentos): Response
     {
         return $documentos->descargaRemito($venta, $entrega, $request->query('pedido_por'));
     }
 
+    /** El enlace firmado del comprobante de transferencia que cargó el comprador. */
     public function transferencia(Request $request, Venta $venta, ComprobanteTransferencia $comprobante, DocumentosDeVenta $documentos): JsonResponse
     {
         return Recurso::respuesta(new JsonResource($documentos->enlaceTransferencia($venta, $comprobante, $request->user())));
     }
 
+    /** El comprobante de transferencia, por su enlace firmado. */
     public function descargarTransferencia(Request $request, Venta $venta, ComprobanteTransferencia $comprobante, DocumentosDeVenta $documentos): StreamedResponse
     {
         return $documentos->descargaTransferencia($venta, $comprobante, $request->query('pedido_por'));
     }
 
+    /** La ficha: renglones, entregas, pagos, comprobantes y qué acciones admite su estado. */
     public function show(Venta $venta): JsonResponse
     {
         return Recurso::respuesta(new VentaFichaResource($this->conFicha($venta)));
     }
 
+    /** Emite el presupuesto (201); avisa si un renglón supera el disponible, sin impedirlo. */
     public function store(VentaRequest $request): JsonResponse
     {
         $venta  = $this->service->crear($request->validated(), $request->user());
@@ -134,6 +127,7 @@ class VentaController extends Controller
             .($faltan === null ? '' : ' '.$faltan), 201);
     }
 
+    /** Edita el presupuesto; cobrado, ya no (409). */
     public function update(VentaRequest $request, Venta $venta): JsonResponse
     {
         $venta  = $this->service->actualizar($venta, $request->validated(), $request->user());
@@ -144,6 +138,7 @@ class VentaController extends Controller
             .($faltan === null ? '' : ' '.$faltan));
     }
 
+    /** Pone los precios de hoy en todas las líneas y dice qué cambió. */
     public function recotizar(Venta $venta): JsonResponse
     {
         $resultado = $this->service->recotizar($venta);
@@ -168,6 +163,7 @@ class VentaController extends Controller
             .($resto > 0 ? ", y {$resto} producto(s) más." : '.'));
     }
 
+    /** Cancela el presupuesto o el pedido, sin borrarlo; el pedido libera su reserva. */
     public function cancelar(Venta $venta): JsonResponse
     {
         $venta = $this->service->cancelar($venta);
@@ -180,6 +176,7 @@ class VentaController extends Controller
                 .'comprobante, así que no quedó nada que revertir. La venta no se borra: queda registrada.');
     }
 
+    /** Registra el cobro (201); el stock sale acá. */
     public function cobrar(CobroVentaRequest $request, Venta $venta, PagoService $pagos): JsonResponse
     {
         $venta = $pagos->cobrar($venta, $request->validated(), $request->user());
@@ -188,6 +185,7 @@ class VentaController extends Controller
             .". Se descontó el stock de {$venta->lineas->count()} producto(s) y quedó registrado en el kardex.", 201);
     }
 
+    /** Entrega todo lo pendiente o las cantidades elegidas (201); no mueve stock. */
     public function entregar(EntregaRequest $request, Venta $venta): JsonResponse
     {
         $venta   = $this->service->entregar($venta, $request->user(), $request->validated()['cantidades'] ?? null);
@@ -200,6 +198,7 @@ class VentaController extends Controller
         return $this->ficha($venta, "{$texto}. Comprobante {$entrega->numeroFormateado()}. No movió stock: eso pasó cuando se cobró.", 201);
     }
 
+    /** Registra la devolución (201): repone stock y escribe el pago en contra. */
     public function devolver(DevolucionRequest $request, Venta $venta): JsonResponse
     {
         $venta    = $this->service->devolver($venta, $request->validated(), $request->user());
@@ -218,6 +217,7 @@ class VentaController extends Controller
         return $this->ficha($venta, $texto, 201);
     }
 
+    /** La ficha con su mensaje, en el estado HTTP que corresponda. */
     private function ficha(Venta $venta, string $mensaje, int $estado = 200): JsonResponse
     {
         return Recurso::respuesta(new VentaFichaResource($this->conFicha($venta)), $estado, $mensaje);
@@ -235,7 +235,7 @@ class VentaController extends Controller
         };
     }
 
-    /** Lo que la ficha lee, en una tanda (A-26). */
+    /** Carga lo que la ficha lee, en una tanda. */
     private function conFicha(Venta $venta): Venta
     {
         return $venta->load([

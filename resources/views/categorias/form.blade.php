@@ -1,7 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; la categoría, sus padres posibles y lo que
-     tiene adentro los trae pantallas/categorias.js. En el alta, el grupo de la URL viene elegido. --}}
+{{-- Los datos los trae pantallas/categorias.js; en el alta, el grupo de la URL viene elegido. --}}
 @php($esEdicion = isset($categoriaId))
 @php($padreInicial = $esEdicion ? null : (ctype_digit((string) request('parent_id')) ? (int) request('parent_id') : null))
 @php($volverA = route('categorias.index', array_filter(['parent_id' => $padreInicial])))
@@ -20,7 +19,6 @@
         </p>
     </div>
 
-    {{-- Envía por la API: los errores de validación los marca el módulo central en cada campo. --}}
     <form method="POST" novalidate data-formulario-categoria data-categoria="{{ $categoriaId ?? '' }}"
         data-padre-inicial="{{ $padreInicial }}" data-volver="{{ route('categorias.index') }}"
         class="card card-body border-0 shadow-sm">

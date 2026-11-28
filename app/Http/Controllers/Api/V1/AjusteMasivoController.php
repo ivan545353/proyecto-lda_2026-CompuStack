@@ -15,17 +15,8 @@ use App\Services\AjusteMasivoService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * El ajuste masivo de precios y su historial (tramo F): traduce entre el contrato y AjusteMasivoService.
- * El permiso lo pide la ruta.
- *
- * «No hizo falta hacer nada» (el servicio devuelve null) es un 409 `regla_de_negocio` con el aviso: no
- * se escribió ningún lote, y un 201 afirmaría algo que no pasó (regla 16, HL-122).
- *
- * Métodos:
- *   vistaPrevia()  los conteos del conjunto entero y una página de la tabla «precio actual → nuevo»; no escribe
- *   store()        aplica el ajuste y devuelve el lote (201)
- *   lotes()        el historial, del más nuevo al más viejo, con cuál se puede deshacer
- *   deshacer()     escribe el lote que devuelve los precios (201); sólo el último reversible
+ * Endpoints del ajuste masivo de precios y su historial. Si no hubo nada que cambiar, es 409: no se
+ * escribió ningún lote.
  */
 class AjusteMasivoController extends Controller
 {
@@ -33,7 +24,7 @@ class AjusteMasivoController extends Controller
     {
     }
 
-    /** El sobre de un listado, más `conteos` y `criterio_texto`: lo que la pantalla dice antes de aplicar. */
+    /** La vista previa: una página de «precio actual → nuevo», con los conteos del conjunto y el criterio; no escribe. */
     public function vistaPrevia(AjusteMasivoRequest $request): JsonResponse
     {
         $datos = $request->ajuste();
@@ -53,6 +44,7 @@ class AjusteMasivoController extends Controller
         ]);
     }
 
+    /** Aplica el ajuste y devuelve el lote (201). */
     public function store(AjusteMasivoRequest $request): JsonResponse
     {
         $lote = $this->service->aplicar($request->ajuste(), $request->user());
@@ -75,10 +67,7 @@ class AjusteMasivoController extends Controller
         return Recurso::respuesta(new LoteAjusteResource($lote->load(['usuario', 'revertido', 'reversion'])), 201, $mensaje);
     }
 
-    /**
-     * Sin filtros, a propósito: lo que se busca es el último, que es el único que se puede deshacer. El
-     * sobre suma `reversible` (ese lote, o null) para que la pantalla lo ofrezca esté en la página que esté.
-     */
+    /** El historial de lotes, del más nuevo al más viejo, con `reversible`: el único que se puede deshacer. */
     public function lotes(PaginadoRequest $request): JsonResponse
     {
         $ultimo     = LoteAjuste::ultimoReversible()?->load(['usuario', 'reversion', 'revertido']);
@@ -96,7 +85,7 @@ class AjusteMasivoController extends Controller
         ]);
     }
 
-    /** Si no es el último reversible, el servicio lanza la regla y el manejador la vuelve 409. */
+    /** Deshace el lote escribiendo otro (201); si no es el último reversible, 409. */
     public function deshacer(LoteAjuste $lote): JsonResponse
     {
         $reversion = $this->service->deshacer($lote, request()->user());

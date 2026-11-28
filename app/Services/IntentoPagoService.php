@@ -17,27 +17,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Los intentos de pago de la tienda (tramo G): abrirlos, preguntar al proveedor y aplicar lo que
- * dice. La regla de forma: **ninguna llamada HTTP con la venta bloqueada**. Se consulta afuera;
- * adentro se bloquea, se relee y se aplica. Un aprobado se guarda en su propia transacción y se
- * acredita después: si la acreditación falla, la aprobación no se pierde (§1.3 E).
- *
- * El candado es la fila de la venta, como en `PagoService`: venta primero, intento después.
- *
- * Métodos:
- *   pedidoDe(), intentoDe()    lo de esta cuenta; ajeno, 404
- *   iniciar()                  abre un intento, o devuelve el pendiente (§6.6)
- *   verificar()                consulta al proveedor y aplica el resultado
- *   resolverSimulado()         aprueba o rechaza un intento del simulador
- *   verificarVencidos()        para el comando: los pendientes cuyo plazo pasó
- *   reintentarAcreditaciones() para el comando: los aprobados que quedaron sin acreditar
+ * Los intentos de pago de la tienda: abrirlos, preguntar al proveedor y aplicar lo que dice. Ninguna
+ * llamada HTTP con la venta bloqueada: se consulta afuera; adentro se bloquea, se relee y se aplica.
+ * Un aprobado se guarda en su propia transacción y se acredita después: si la acreditación falla, la
+ * aprobación no se pierde. El candado es la fila de la venta: venta primero, intento después.
  */
 class IntentoPagoService
 {
     public function __construct(private Pasarelas $pasarelas, private PagoService $pagos) {}
 
     /**
-     * Un pedido de la tienda de esta cuenta. Ajeno o inexistente, lo mismo: 404 (HL-70).
+     * Un pedido de la tienda de esta cuenta. Ajeno o inexistente, lo mismo: 404.
      *
      * @throws ModelNotFoundException
      */
@@ -83,7 +73,7 @@ class IntentoPagoService
 
             $this->exigirQueAdmitaIntentos($v);
 
-            // Como mucho un intento pendiente por pedido, visto con la venta bloqueada (§6.6). Uno
+            // Como mucho un intento pendiente por pedido, visto con la venta bloqueada. Uno
             // vencido que sigue pendiente es porque el proveedor no contestó: se devuelve ése.
             $pendiente = $v->intentosPago()->where('estado', 'pendiente')->lockForUpdate()->latest('id')->first();
 
@@ -100,7 +90,7 @@ class IntentoPagoService
             $intento->vence_at   = now()->addMinutes((int) config('tienda.pagos.intento_minutos'));
             $intento->save();
 
-            // La reserva no vence con un intento pendiente: si quedaba antes, se estira (D-9).
+            // La reserva no vence con un intento pendiente: si quedaba antes, se estira.
             if ($v->reserva_vence->lessThan($intento->vence_at)) {
                 $v->reserva_vence = $intento->vence_at;
                 $v->save();
@@ -261,7 +251,7 @@ class IntentoPagoService
         });
     }
 
-    /** Aprobado, y si el proveedor cobró otro importe, marcado para revisión (HL-72). */
+    /** Aprobado, y si el proveedor cobró otro importe, marcado para revisión. */
     private function aprobar(IntentoPago $i, Consulta $consulta): void
     {
         if ($consulta->importe !== null && $this->centavos($consulta->importe) !== $this->centavos($i->importe)) {

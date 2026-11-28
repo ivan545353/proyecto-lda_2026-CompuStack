@@ -1,5 +1,5 @@
-// Las ventas, por la API (tramo H de la Etapa 3): el listado y la ficha. Los filtros siguen siendo un GET
-// a la misma pantalla; lo que se pide a la API es la consulta de la URL tal cual.
+// Las ventas, por la API: el listado y la ficha. Los filtros son un GET a la misma pantalla; a la API se le
+// pide la consulta de la URL tal cual.
 
 import { api, ErrorDeApi } from '../api/cliente';
 import { cargando, completado } from '../api/estados';
@@ -24,7 +24,7 @@ const CLASE_DEL_ESTADO = {
     cancelada: 'text-bg-secondary',
 };
 
-// Las clases que el badge trae del shell se guardan la primera vez: repintar no las pierde.
+// Las clases que el badge trae de la página se guardan la primera vez: repintar no las pierde.
 function pintarEstado(badge, venta) {
     badge.dataset.claseBase ??= badge.className;
     badge.className = `${badge.dataset.claseBase} ${CLASE_DEL_ESTADO[venta.estado] ?? 'text-bg-light border'}`;
@@ -72,7 +72,7 @@ function llenarVenta(fila, venta) {
     }
 }
 
-// Los vendedores del filtro: quienes cargaron ventas, con su permiso de módulo (HL-125).
+// Los vendedores del filtro: quienes cargaron ventas.
 async function cargarVendedores(select) {
     try {
         const vendedores = await todasLasPaginas('/ventas/vendedores');
@@ -283,7 +283,7 @@ function pintarFicha(raiz, venta) {
 
     filas(ficha.querySelector('[data-pagos]'), ficha.querySelector('template[data-plantilla-pago]'), venta.pagos, llenarPago);
 
-    // Lo que el estado admite lo dice la API; el `@can` del shell ya sacó lo que el permiso no deja.
+    // Lo que el estado admite lo dice la API; el `@can` de la página ya sacó lo que el permiso no deja.
     ficha.querySelectorAll('[data-accion]').forEach((boton) => {
         boton.hidden = !venta.acciones[boton.dataset.accion];
     });
@@ -316,7 +316,7 @@ const TRANSICIONES = {
     },
 };
 
-/** Pide un enlace firmado y lo abre (D-22): en la misma pestaña un PDF, en otra un comprobante. */
+/** Pide un enlace firmado y lo abre: en la misma pestaña un PDF, en otra un comprobante. */
 async function abrirEnlace(boton, ruta, nuevaPestana = false) {
     const liberar = cargando(boton);
 

@@ -17,8 +17,7 @@
         </p>
     </div>
 
-    {{-- Shell (tramo G, regla 37): las líneas y lo pendiente llegan por `GET /api/v1/compras/{orden}` y
-         registrar es `POST /api/v1/compras/{orden}/recepciones`. Del servidor sólo viene el id de la orden. --}}
+    {{-- Las líneas y lo pendiente los trae componentes/recepcion.js; del servidor sólo viene el id de la orden. --}}
     <noscript>
         <div class="alert alert-warning d-flex gap-2" role="alert">
             <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1" aria-hidden="true"></i>

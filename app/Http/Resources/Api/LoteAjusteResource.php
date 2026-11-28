@@ -7,12 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un lote de ajuste masivo (tramo F), con su criterio congelado y su resultado. Los parámetros van como
- * cadena (null si la operación no los lleva) y además escritos en `parametro_texto`.
- *
- * `revierte_a` y `deshecho_el` viajan si se cargaron las relaciones; `reversible` sólo si el controlador
- * lo calculó (`es_reversible`): es el último lote que se puede deshacer, y lo dice el servidor para que la
- * pantalla no ofrezca un botón que el servicio va a rechazar.
+ * Un lote de ajuste masivo, con su criterio congelado y su resultado. `revierte_a` y `deshecho_el`
+ * viajan si se cargaron; `reversible`, si el controlador lo calculó.
  */
 class LoteAjusteResource extends JsonResource
 {

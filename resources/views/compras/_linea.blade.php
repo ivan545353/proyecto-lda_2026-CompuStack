@@ -1,7 +1,6 @@
 {{--
-    Una línea de la orden: el producto ya elegido, la cantidad y el costo. Es sólo la plantilla (tramo G):
-    las filas las arma el JS con lo que trae `GET /api/v1/compras/{orden}` o con lo que se elige en el
-    buscador, y los `name` los pone al mandar, en el orden en que viajan, para que un 422 caiga en su renglón.
+    Molde de una línea de la orden: el producto, la cantidad y el costo. Las filas las arma el JS, y los
+    `name` los pone al mandar, en el orden en que viajan, para que un 422 caiga en su renglón.
 
     Parámetro: $indice ('__INDICE__').
 --}}

@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 uses(RefreshDatabase::class);
 
 /**
- * La consulta de compras (tramo H): el cliente ve sus pedidos online, y sólo los suyos. Lo ajeno
+ * La consulta de compras: el cliente ve sus pedidos online, y sólo los suyos. Lo ajeno
  * no se encuentra: 404, igual que lo que no existe.
  */
 

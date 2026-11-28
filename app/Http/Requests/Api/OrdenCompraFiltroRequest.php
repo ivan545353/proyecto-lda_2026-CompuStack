@@ -5,14 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Models\OrdenCompra;
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del listado de órdenes de compra (tramo G). Los mismos que la web, con el nombre de su
- * scope; un filtro inválido —también un rango invertido— es 422 en lugar de volver al listado limpio
- * (M-31, HL-120).
- *
- * Métodos:
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del listado de órdenes de compra; uno inválido, también un rango de fechas invertido, es 422. */
 class OrdenCompraFiltroRequest extends PaginadoRequest
 {
     public function rules(): array
@@ -43,6 +36,7 @@ class OrdenCompraFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

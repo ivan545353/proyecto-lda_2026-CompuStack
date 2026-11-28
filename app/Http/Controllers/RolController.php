@@ -6,25 +6,18 @@ use App\Models\Rol;
 use Illuminate\View\View;
 
 /**
- * Las pantallas de roles y permisos (tramo I de la Etapa 3): sólo shells. El alta, la edición y la baja
- * están en la API (Api\V1\RolController), que llama a RolService; la pantalla las pide con
- * pantallas/roles.js.
- *
- * Es el módulo que pide la consigna de la Etapa 1: el administrador tiene que poder ver y modificar qué
- * hace cada rol sin que nadie recompile nada.
- *
- * Métodos:
- *   index()   el listado, vacío: las filas las trae la API (regla 37)
- *   create()  el formulario de alta
- *   edit()    el formulario de edición, con el id y nada más
+ * Las pantallas de roles y permisos: sólo entregan la página; las operaciones van por la API. El
+ * administrador ve y modifica qué hace cada rol sin que nadie recompile nada.
  */
 class RolController extends Controller
 {
+    /** La página del listado; las filas las trae la API. */
     public function index(): View
     {
         return view('roles.index');
     }
 
+    /** El formulario de alta. */
     public function create(): View
     {
         return view('roles.form');

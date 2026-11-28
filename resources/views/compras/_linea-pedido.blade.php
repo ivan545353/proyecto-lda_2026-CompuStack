@@ -1,7 +1,6 @@
 {{--
-    Una línea del armador: producto, proveedor, cantidad y costo. Es sólo la plantilla (tramo G): las
-    filas las arma el JS, con lo que trae la API, y los `name` los pone al mandar, en el orden en que
-    viajan, para que un 422 caiga en su renglón. Los proveedores de cada producto los pide a la API.
+    Molde de una línea del armador: producto, proveedor, cantidad y costo. Las filas las arma el JS, y los
+    `name` los pone al mandar, en el orden en que viajan, para que un 422 caiga en su renglón.
 --}}
 <tr data-linea>
     <td style="min-width: 14rem;">

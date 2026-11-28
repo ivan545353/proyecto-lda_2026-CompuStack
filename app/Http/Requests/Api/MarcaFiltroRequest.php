@@ -4,14 +4,7 @@ namespace App\Http\Requests\Api;
 
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del listado de marcas (tramo D). Un filtro inválido es 422: el listado no muestra
- * otra cosa que la pedida.
- *
- * Métodos:
- *   porPagina()  de a 15 por omisión, como la pantalla de siempre
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del listado de marcas; uno inválido es 422. */
 class MarcaFiltroRequest extends PaginadoRequest
 {
     public const POR_PAGINA = 15;
@@ -36,11 +29,13 @@ class MarcaFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** De a 15 por omisión. */
     public function porPagina(): int
     {
         return $this->integer('por_pagina', self::POR_PAGINA);
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

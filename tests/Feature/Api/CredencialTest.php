@@ -132,7 +132,7 @@ test('revocarActual sin credencial en el pedido no rompe ni borra nada', functio
 
 /*
 |--------------------------------------------------------------------------
-| Desactivar o dar de baja una cuenta corta su acceso por la API (A-5)
+| Desactivar o dar de baja una cuenta corta su acceso por la API
 |--------------------------------------------------------------------------
 */
 
@@ -147,8 +147,8 @@ test('desactivar una cuenta revoca sus credenciales', function () {
         ->and($cuenta->tokens()->count())->toBe(0);
 });
 
-// Tramo I (HL-132): el servicio sigue revocándolas todas, y el endpoint emite una nueva para quien
-// hizo el cambio. Lo que fija el test sigue igual: ninguna de las anteriores sobrevive.
+// El servicio revoca todas, y el endpoint emite una nueva para quien hizo el cambio: ninguna de
+// las anteriores sobrevive.
 test('cambiar la contraseña desde la cuenta revoca todas sus credenciales; queda sólo la devuelta', function () {
     $cuenta  = ($this->tiendaCuenta)();
     $pedido  = bearer($cuenta);
@@ -183,7 +183,7 @@ test('restablecer la contraseña con el enlace revoca todas sus credenciales', f
         'email'                 => $cuenta->email,
         'password'              => 'NuevaClave456',
         'password_confirmation' => 'NuevaClave456',
-    ])->assertOk();   // una cuenta de la tienda no vuelve al login de la gestión (D-26, tramo L)
+    ])->assertOk();   // una cuenta de la tienda no vuelve al login de la gestión
 
     expect($cuenta->tokens()->count())->toBe(0);
 });
@@ -279,7 +279,7 @@ test('sesión opcional: con una credencial inválida es 401 sesion_invalida y no
     'no es Bearer'           => ['Basic dXN1YXJpbzpjbGF2ZQ=='],
 ]);
 
-// Era `sesion_invalida` hasta la Etapa 2: la vencida tiene su código propio (plan Etapa 3 §6).
+// La vencida tiene su código propio, distinto de `sesion_invalida`.
 test('sesión opcional: una credencial vencida es 401 sesion_expirada', function () {
     ($this->rutaDe)('tienda.sesion_opcional');
     $emitida = $this->credenciales->emitir(($this->tiendaCuenta)());

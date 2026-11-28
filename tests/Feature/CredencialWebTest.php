@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 /*
-| La administración entra con la credencial de la API, en cookie, y no con la sesión (D-30, HL-109).
+| La administración entra con la credencial de la API, en cookie, y no con la sesión.
 | El servidor vuelve a decidir en cada pedido: lo que cambió en la cuenta se nota en el siguiente.
 */
 

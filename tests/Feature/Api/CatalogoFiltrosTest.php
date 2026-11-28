@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// Endpoints del catálogo público (tramo C): categorías y listado de productos.
+// Endpoints del catálogo público: categorías y listado de productos.
 
 beforeEach(function () {
     config(['tienda.novedades.dias' => 30, 'tienda.novedades.tope' => 3]);
@@ -231,8 +231,8 @@ test('sin pagina ni por_pagina usa 1 y el valor de config', function () {
         ->assertJson(['pagina' => 1, 'por_pagina' => 3, 'ultima_pagina' => 2]);
 });
 
-// Desde el tramo D de la Etapa 3, `POST /categorias` es el alta de la administración, con
-// `categoria.crear` (regla 36: un recurso, un camino). Lo que se sigue afirmando es que la tienda
+// `POST /categorias` es el alta de la administración, con `categoria.crear`: un recurso, un
+// camino. Lo que se afirma es que la tienda
 // no escribe el árbol: sin credencial es 401, y una cuenta de tienda no tiene el permiso. El 405 se
 // afirma con un verbo que el recurso sigue sin tener.
 test('el árbol sólo se lee: otros métodos dan 405 con la forma de error', function () {
@@ -394,8 +394,8 @@ test('el mensaje de un orden inválido dice cuáles hay', function () {
         ->assertJsonPath('errores.orden.0', 'Ese orden no existe. Podés usar: nombre, recientes, precio_asc, precio_desc.');
 });
 
-// Desde el tramo D de la Etapa 3, `POST /productos` es el alta de la administración, con
-// `producto.crear` (regla 36). Lo que se sigue afirmando es que la tienda no escribe el catálogo:
+// `POST /productos` es el alta de la administración, con `producto.crear`. Lo que se afirma es
+// que la tienda no escribe el catálogo:
 // sin credencial 401, y una cuenta de tienda no tiene el permiso. El 405, con un verbo que no existe.
 test('el catálogo sólo se lee: otros métodos dan 405', function () {
     $this->put('/api/v1/productos')->assertStatus(405)->assertJsonPath('codigo', 'metodo_no_permitido');
@@ -901,7 +901,7 @@ test('la ficha, con una credencial inválida, es 401 sesion_invalida', function 
         ->assertJsonPath('codigo', 'sesion_invalida');
 });
 
-// Desde el tramo D, `PATCH` y `DELETE` sobre la ficha son la edición y la baja de la administración.
+// `PATCH` y `DELETE` sobre la ficha son la edición y la baja de la administración.
 // La tienda sigue sin poder tocarla; el 405, con un verbo que el recurso no tiene.
 test('la ficha sólo se lee: otros métodos dan 405', function () {
     $producto = ($this->producto)();

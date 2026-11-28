@@ -18,14 +18,8 @@ beforeEach(function () {
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Cierra C-2 sobre este módulo. El AuthorizationHandlerMiddleware original
-| traducía cada acción a una de cuatro banderas CRUD con `?? "can_update"`, así
-| que una acción podía quedar habilitada por un permiso que no era el suyo.
-|
-| Las cinco rutas de direcciones exigen `cliente.editar` a propósito: una
-| dirección no tiene existencia autónoma —el esquema la borra en cascada con su
-| cliente— y su baja no va con `cliente.eliminar`, que significa dar de baja al
-| cliente. Este dataset es lo que fija esa decisión.
+| Las rutas de direcciones exigen `cliente.editar`: una dirección no existe sin
+| su cliente, y `cliente.eliminar` es dar de baja al cliente.
 |
 */
 
@@ -38,7 +32,7 @@ dataset('rutas de clientes', [
     'editar direccion'   => ['get',    'direcciones.edit',     'cliente.editar',   'direccion'],
 ]);
 
-// Las operaciones, en la API (tramo E de la Etapa 3). `{cliente}` y `{direccion}` se reemplazan por los del test.
+// Las operaciones de la API. `{cliente}` y `{direccion}` se reemplazan por los del test.
 dataset('endpoints de clientes', [
     'listado'           => ['get',    '/api/v1/clientes',                              'cliente.ver'],
     'ficha'             => ['get',    '/api/v1/clientes/{cliente}',                    'cliente.ver'],
@@ -112,9 +106,7 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 test('quien solo puede ver no recibe los botones de alta, edicion ni baja', function () {
     $cliente = Cliente::factory()->create();
 
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la interfaz no ofrezca lo que va a rechazar
-    // (M-33: el frontend original mostraba pantallas que el backend rechazaba).
+    // La pantalla no ofrece lo que el servidor va a rechazar.
     $this->actingAs(usuarioCon('cliente.ver'))
         ->get(route('clientes.index'))
         ->assertOk()
@@ -123,7 +115,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertDontSee('data-accion="editar"', false)
         ->assertDontSee('data-listado-eliminar', false);
 
-    // Desde el tramo E la fila es una plantilla del shell: quien sí tiene los permisos la recibe con los botones.
+    // Quien sí tiene los permisos recibe la plantilla de la fila con los botones.
     app('auth')->forgetGuards();
 
     $this->actingAs(usuarioCon('cliente.ver', 'cliente.crear', 'cliente.editar', 'cliente.eliminar'))
@@ -133,7 +125,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertSee('data-listado-eliminar', false);
 });
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura; los datos, por la API.
 test('los shells de clientes no traen datos de negocio', function () {
     $cliente = Cliente::factory()->create(['razon_social' => 'Cliente Secreto S.R.L.', 'email' => 'secreto@ejemplo.com']);
     Direccion::factory()->predeterminada()->create(['cliente_id' => $cliente->id, 'calle' => 'Calle Reservada']);
@@ -201,9 +193,7 @@ test('no se puede mudar una direccion a otro cliente enviando su id', function (
     $ajeno     = Cliente::factory()->create();
     $direccion = Direccion::factory()->predeterminada()->create(['cliente_id' => $cliente->id]);
 
-    // El cliente lo determina la ruta, no el cuerpo de la petición. Está
-    // declarado prohibido para que el intento se vea en vez de ignorarse:
-    // mismo criterio con el que se cerró C-3.
+    // El cliente lo determina la ruta: el campo está prohibido para que el intento se vea en vez de ignorarse.
     $this->patchJson("/api/v1/clientes/{$cliente->id}/direcciones/{$direccion->id}", datosDeDireccion([
         'cliente_id' => $ajeno->id,
     ]), bearer(usuarioCon('cliente.editar')))
@@ -218,8 +208,8 @@ test('no se puede mudar una direccion a otro cliente enviando su id', function (
 | Filtros y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| A-24 y A-25. Los scopes ya tienen su test en ClienteFiltrosTest; estos prueban
-| el cableado entre la URL y el scope, que es lo que estaba roto en el original.
+| Los scopes ya tienen su test en ClienteFiltrosTest; estos prueban el cableado
+| entre la URL y el scope.
 |
 */
 
@@ -339,13 +329,8 @@ test('la ficha de un cliente que no existe es 404', function () {
 | Validación fiscal: rechaza, no vacía
 |--------------------------------------------------------------------------
 |
-| M-31. Los setters originales convertían en cadena vacía lo que no validaba y
-| el dato se guardaba igual; el mensaje resultante decía "es obligatorio", que
-| manda al usuario a completar un campo que sí completó.
-|
-| Estas tres pruebas venían del módulo de personal, donde vivían las reglas
-| fiscales antes de extraerse a App\Support\ReglasFiscales. Ahora la clase la
-| usa ClienteRequest y es acá donde corresponde probarla sobre HTTP.
+| Lo que no valida se rechaza con un mensaje que describe el problema, en lugar
+| de vaciarse. Las reglas son las de App\Support\ReglasFiscales.
 |
 */
 
@@ -442,8 +427,7 @@ test('el mismo numero con otro tipo de documento si se acepta', function () {
 });
 
 test('la cuenta de acceso no se puede asignar desde este modulo', function () {
-    // La invariante rol↔satélite sólo la sabe mantener el módulo de personal, y
-    // en la Etapa 1 ninguna pantalla crea cuentas de tienda.
+    // La cuenta de acceso no se asigna desde este módulo.
     $ajeno = User::factory()->conRol('Cliente')->create();
 
     $this->postJson('/api/v1/clientes', datosDeCliente(['user_id' => $ajeno->id]), bearer(usuarioCon('cliente.crear')))
@@ -518,8 +502,7 @@ test('la primera direccion queda predeterminada y el mensaje lo dice', function 
 });
 
 test('el formulario de la primera direccion llega con el checkbox marcado', function () {
-    // Si llegara destildado, el sistema la marcaría igual y la pantalla habría
-    // dicho una cosa distinta del resultado. Desde el tramo E la casilla la marca pantallas/direcciones.js
+    // Si llegara destildado, el sistema la marcaría igual. La casilla la marca pantallas/direcciones.js
     // con la ficha del cliente: lo que se prueba es lo que la decide (las direcciones que ya tiene).
     $cliente = Cliente::factory()->create();
     $lector  = bearer(usuarioCon('cliente.ver', 'cliente.editar'));
@@ -602,9 +585,7 @@ test('borrar la predeterminada asciende otra y el mensaje lo anuncia', function 
 });
 
 test('una provincia fuera de la lista se rechaza', function () {
-    // Lista cerrada: con texto libre "Santa Cruz", "Sta Cruz" y "SANTA CRUZ"
-    // serían tres provincias, y la cotización de envío de la Etapa 2 necesita
-    // una sola.
+    // Lista cerrada: con texto libre "Santa Cruz", "Sta Cruz" y "SANTA CRUZ" serían tres provincias.
     $cliente = Cliente::factory()->create();
 
     $this->postJson("/api/v1/clientes/{$cliente->id}/direcciones", datosDeDireccion(['provincia' => 'Sta Cruz']), bearer(usuarioCon('cliente.editar')))
@@ -662,15 +643,13 @@ test('un cliente sin ventas ni cuenta se elimina con sus direcciones', function 
 test('un cliente con ventas no se elimina y el mensaje explica por que', function () {
     $cliente = Cliente::factory()->create();
 
-    // La tabla existe desde la Fase 1; el modelo Venta llega en la Fase 6.
     DB::table('ventas')->insert([
         'cliente_id' => $cliente->id,
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
-    // La ReglaDeNegocioException se traduce una sola vez para toda la API (409 regla_de_negocio),
-    // como en la web se traducía a mensaje (M-30, donde toda excepción volvía como un 400 genérico).
+    // La ReglaDeNegocioException se traduce una sola vez para toda la API (409 regla_de_negocio).
     $this->deleteJson("/api/v1/clientes/{$cliente->id}", [], bearer(usuarioCon('cliente.eliminar')))
         ->assertStatus(409)
         ->assertJsonPath('codigo', 'regla_de_negocio')

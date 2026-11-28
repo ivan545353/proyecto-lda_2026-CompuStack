@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * El listado de ventas: el informe de un período, con el total de todas las coincidencias. Desde el
- * tramo H, la misma consulta lista la API e imprime por enlace firmado (D-22).
+ * El listado de ventas: el informe de un período, con el total de todas las coincidencias. La misma
+ * consulta lista la API e imprime por enlace firmado.
  */
 final class ListadoVentas extends Listado implements ImprimiblePorEnlace
 {

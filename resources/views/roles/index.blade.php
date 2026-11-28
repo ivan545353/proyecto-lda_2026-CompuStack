@@ -2,7 +2,7 @@
 
 @section('title', 'Roles y permisos')
 
-{{-- Shell (regla 37): las filas las pide pantallas/roles.js a la API. --}}
+{{-- Las filas las pide pantallas/roles.js a la API. --}}
 @section('content')
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start mb-4 gap-3">
         <div>
@@ -42,7 +42,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila, con un @can por acción; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 <td>

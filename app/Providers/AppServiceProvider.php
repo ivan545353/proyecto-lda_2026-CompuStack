@@ -12,12 +12,8 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 /**
- * Registro de servicios y reglas de autorización.
- *
- * Métodos:
- *   register()  enlaces del contenedor
- *   boot()      Gate::before con la resolución de permisos, el límite de intentos de la
- *               API y la insignia del menú
+ * Registro de servicios y reglas de autorización: Gate::before con la resolución de permisos, el
+ * límite de intentos de la API y la insignia del menú.
  */
 class AppServiceProvider extends ServiceProvider
 {

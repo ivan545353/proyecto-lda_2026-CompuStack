@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; el proveedor lo trae pantallas/proveedores.js. --}}
+{{-- En la edición sólo llega el id; el proveedor lo trae pantallas/proveedores.js. --}}
 @php($esEdicion = isset($proveedorId))
 
 @section('title', $esEdicion ? 'Editar proveedor' : 'Nuevo proveedor')

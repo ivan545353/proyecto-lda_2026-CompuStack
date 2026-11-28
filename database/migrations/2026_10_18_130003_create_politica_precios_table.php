@@ -9,12 +9,9 @@ use Illuminate\Support\Facades\Schema;
  * Los números únicos del comercio: la ganancia de la que cuelga la cascada, el
  * recargo del precio de lista y la política de redondeo.
  *
- * Son columnas y no filas de `factores_costo` por una razón concreta: el plan
- * pide que la ganancia no se pueda borrar, sólo editar, y una columna no se
- * borra desde ninguna pantalla. La restricción CHECK hace lo mismo con la fila:
- * la tabla tiene una y no puede tener dos. Es la diferencia con `venta_numeracion`
- * del sistema viejo (A-18), que era una tabla de una fila sin clave primaria y sin
- * nada que impidiera la segunda.
+ * Son columnas y no filas de `factores_costo` porque la ganancia no se puede borrar,
+ * sólo editar, y una columna no se borra desde ninguna pantalla. La restricción CHECK
+ * hace lo mismo con la fila: la tabla tiene una y no puede tener dos.
  */
 return new class extends Migration
 {

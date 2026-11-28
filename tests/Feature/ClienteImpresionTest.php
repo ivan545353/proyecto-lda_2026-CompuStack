@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// La impresión se pide a la API y se abre por enlace firmado (D-22, tramo E de la Etapa 3).
+// La impresión se pide a la API y se abre por enlace firmado.
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
 

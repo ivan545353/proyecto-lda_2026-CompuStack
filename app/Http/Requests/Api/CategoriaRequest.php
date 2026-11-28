@@ -8,21 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * El alta y la edición de una categoría (tramo D). Rechaza, no corrige (M-31): `activo` viaja
- * siempre, y en la edición también `parent_id`, aunque sea null. Un PATCH que lo omitiera
- * mudaría la categoría a la raíz sin que nadie lo pidiera.
- *
- * Las tres reglas de la jerarquía que la base no puede garantizar:
- *   1. Nombre único dentro del mismo padre: en MariaDB dos NULL nunca colisionan en un UNIQUE.
- *   2. El padre no puede ser la propia categoría ni una descendiente (sería un ciclo).
- *   3. El árbol no pasa de Categoria::PROFUNDIDAD_MAXIMA niveles, contando el subárbol que se mueve.
- *
- * Métodos:
- *   rules()        las reglas
- *   padreValido()  reglas 2 y 3, y que un padre nuevo esté activo
- *   messages()     los mensajes, en español
- */
+/** Valida el alta y la edición de una categoría; en la edición, `parent_id` tiene que venir aunque sea null. */
 class CategoriaRequest extends FormRequest
 {
     public function authorize(): bool
@@ -38,14 +24,13 @@ class CategoriaRequest extends FormRequest
         return [
             'nombre' => [
                 'required', 'string', 'min:2', 'max:100',
-                // Regla 1, con el whereNull escrito a mano: es justo el caso que el índice no cubre.
+                // Único por padre; el whereNull va a mano porque en un UNIQUE dos NULL no colisionan.
                 Rule::unique('categorias', 'nombre')
                     ->where(fn (Builder $query) => $padreId === null
                         ? $query->whereNull('parent_id')
                         : $query->where('parent_id', $padreId))
                     ->ignore($categoria?->id),
             ],
-            // bail: si el padre no existe, no tiene sentido evaluar si forma un ciclo.
             'parent_id' => [
                 'bail', ...($categoria === null ? [] : ['present']), 'nullable', 'integer',
                 'exists:categorias,id', $this->padreValido(...),
@@ -56,6 +41,7 @@ class CategoriaRequest extends FormRequest
         ];
     }
 
+    /** Rechaza un padre que forme un ciclo, que esté inactivo (si cambia) o que pase la profundidad máxima. */
     private function padreValido(string $atributo, mixed $valor, Closure $fallar): void
     {
         $categoria = $this->route('categoria');   // null en el alta

@@ -9,39 +9,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Validación del formulario de personal. Sirve para el alta y para la edición.
- *
- * Cuatro decisiones que vienen de la auditoría y del alcance:
- *
- *   1. En la edición, `rol_id` está PROHIBIDO (C-3). El UserController original
- *      construía el DTO desde el body, que incluía `perfil_id`, y no comparaba
- *      identidades: cualquiera con permiso de edición se asignaba el perfil
- *      Administrador. El cambio de rol es una acción aparte, con su propio
- *      permiso y con la autoasignación bloqueada.
- *
- *   2. En el alta, el rol tiene que ser de ámbito GESTIÓN. Esta pantalla
- *      administra al personal; una cuenta de la tienda no se crea desde acá.
- *      La capacidad existe en UsuarioService y está probada —es la base del
- *      registro de la Etapa 2— pero ninguna pantalla de la Etapa 1 la ofrece,
- *      porque en la Etapa 1 no hay tienda.
- *
- *   3. Rechaza, no corrige (M-31). `setNombre()` convertía en cadena vacía todo
- *      nombre de más de 100 caracteres y `setCorreo()` hacía lo mismo con un
- *      mail inválido; el servicio informaba después "el correo es obligatorio",
- *      que no describe el problema.
- *
- *   4. Como el rol es siempre de gestión, el satélite es siempre `empleados`.
- *      Las reglas fiscales que antes vivían acá se fueron a
- *      App\Support\ReglasFiscales, donde las usa ClienteRequest.
- *
- *   5. En la API (tramo I), `activo` llega como booleano y es obligatorio: ya
- *      no hay casilla que, desmarcada, no se envía. Si falta, se rechaza.
- *
- * Métodos:
- *   authorize()             404 si la cuenta no es del personal; el permiso lo exige la ruta
- *   prepareForValidation()  normaliza el formato del correo
- *   rules()                 cuenta + datos laborales
- *   messages() / attributes()
+ * Valida el alta y la edición del personal. En la edición, el rol y la contraseña están prohibidos:
+ * el rol es una acción aparte. En el alta, el rol tiene que ser de gestión: una cuenta de la tienda no
+ * se crea desde acá. Rechaza, no corrige. `activo` llega como booleano y es obligatorio.
  */
 class PersonalRequest extends FormRequest
 {
@@ -58,6 +28,7 @@ class PersonalRequest extends FormRequest
         return $this->route('usuario');
     }
 
+    /** Normaliza el formato del correo. */
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -81,9 +52,7 @@ class PersonalRequest extends FormRequest
             ],
             'activo'   => [
                 'required', 'boolean',
-                // La sesión sí entra acá: un Form Request es parte de la capa
-                // HTTP. Desactivar la propia cuenta es autoexpulsarse, porque
-                // VerificarUsuarioActivo revalida en cada request (A-5).
+                // Desactivar la propia cuenta es autoexpulsarse: la cuenta se revalida en cada pedido.
                 Rule::prohibitedIf(fn () => $usuario !== null
                     && $usuario->is($this->user())
                     && ! $this->boolean('activo')),
@@ -99,9 +68,8 @@ class PersonalRequest extends FormRequest
             ];
             $reglas['password'] = ['required', 'confirmed', Password::min(8)->letters()->numbers()];
         } else {
-            // C-3. No es un olvido: el rol se cambia en otra pantalla, con otro
-            // permiso. Declararlo prohibido hace que el intento se vea, en vez
-            // de ignorarse en silencio.
+            // El rol se cambia en otra pantalla, con otro permiso. Prohibido, el intento se ve en
+            // vez de ignorarse en silencio.
             $reglas['rol_id']   = ['prohibited'];
             $reglas['password'] = ['prohibited'];
         }

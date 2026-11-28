@@ -14,16 +14,13 @@ beforeEach(function () {
 
 /*
 |--------------------------------------------------------------------------
-| La pantalla de cobro del tramo I
+| La pantalla de cobro
 |--------------------------------------------------------------------------
 |
-| Lo que se fija acá es lo que hace el servidor: la propuesta del efectivo va en el
-| value que rinde Blade, se retira cuando la pantalla vuelve de un rechazo, y nada
-| de lo que agrega el JavaScript —«Total», billetes, vuelto— viaja con el cobro.
-|
-| Desde el tramo H la pantalla es un shell: el saldo y el medio principal llegan en la
-| ficha de la API (`importes.saldo`, `cobro.principal`) y el JS los pone en el value. Lo
-| que el servidor fija es eso, y que el shell no traiga ningún importe propio.
+| El saldo y el medio principal llegan en la ficha de la API (`importes.saldo`,
+| `cobro.principal`) y el JS los pone en el value. Lo que el servidor fija es eso,
+| que la página no traiga ningún importe propio, y que nada de lo que agrega el
+| JavaScript —«Total», billetes, vuelto— viaje con el cobro.
 |
 */
 
@@ -57,7 +54,7 @@ test('el efectivo llega con el saldo en el value que rinde el servidor', functio
 
     app('auth')->forgetGuards();
 
-    // El shell: los tres medios vacíos, con el `name` de la clave de error de la API.
+    // La página: los tres medios vacíos, con el `name` de la clave de error de la API.
     $this->actingAs(usuarioCon('venta.cobrar'))
         ->get(route('pagos.create', $venta))
         ->assertOk()
@@ -71,7 +68,7 @@ test('el efectivo llega con el saldo en el value que rinde el servidor', functio
 test('cobrar al total es enviar el formulario tal como llega', function () {
     $venta = presupuestoParaCobrar();
 
-    // Lo que manda la pantalla si el cajero aprieta Enter sin tocar nada (tramo H: a la API).
+    // Lo que manda la pantalla a la API si el cajero aprieta Enter sin tocar nada.
     $this->postJson("/api/v1/ventas/{$venta->id}/pagos", pagosDelCobro(efectivo: Importe::paraFormulario($venta->saldo())), bearer(usuarioCon('venta.cobrar')))
         ->assertCreated()
         ->assertJsonPath('datos.estado', 'pagada');
@@ -85,10 +82,9 @@ test('al volver de un rechazo muestra lo que se mando y no propone el saldo otra
     // El cajero vació el efectivo y cargó una transferencia que no alcanza: si la
     // pantalla re-propusiera el saldo, el próximo Enter cobraría de más.
     //
-    // Tramo H, la mitad del servidor: el rechazo es un 409 sin errores por campo y la venta
-    // no se cobra. La otra mitad ya no la rinde Blade: la pantalla no se recarga, así que
-    // queda lo que el cajero cargó y no se vuelve a proponer el saldo, ni se pliega
-    // «dividir el pago». Eso lo hace el JS y lo cubre el recorrido manual del tramo.
+    // La mitad del servidor: el rechazo es un 409 sin errores por campo y la venta no se
+    // cobra. La otra mitad es del JS: la pantalla no se recarga, queda lo que el cajero
+    // cargó y no se vuelve a proponer el saldo.
     $this->postJson("/api/v1/ventas/{$venta->id}/pagos", pagosDelCobro(transferencia: '1,00'), bearer(usuarioCon('venta.cobrar')))
         ->assertStatus(409)
         ->assertJsonPath('errores', []);

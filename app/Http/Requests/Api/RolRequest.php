@@ -6,22 +6,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validación del alta y la edición de un rol (`POST /api/v1/roles`, `PATCH /api/v1/roles/{rol}`). Pasó
- * a la API en el tramo I sin cambiar una regla.
- *
- * Sirve para el alta y para la edición. Dos reglas condicionales:
- *
- *   - nombre y ámbito no son obligatorios si el rol es de sistema, porque esos
- *     campos están deshabilitados en el formulario y no viajan
- *   - los permisos son obligatorios sólo para roles de ámbito gestión: uno sin
- *     permisos entra al sistema y recibe 403 en cada pantalla. Los de tienda sí
- *     pueden no tener ninguno, y el rol Cliente es exactamente ese caso
- *
- * Métodos:
- *   authorize()        true; la ruta ya exige el permiso rol.editar
- *   rules()            reglas, con las condicionales
- *   messages()         mensajes en español
- *   ambitoEfectivo()   el ámbito real, porque el de un rol de sistema no viaja
+ * Valida el alta y la edición de un rol. Nombre y ámbito no son obligatorios en un rol de sistema,
+ * porque esos campos no viajan. Los permisos son obligatorios sólo en un rol de gestión: uno sin
+ * permisos recibiría 403 en cada pantalla. Uno de tienda, como el rol Cliente, puede no tener ninguno.
  */
 class RolRequest extends FormRequest
 {

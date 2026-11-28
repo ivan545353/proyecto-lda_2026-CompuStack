@@ -19,15 +19,14 @@ return new class extends Migration
             $table->text('descripcion')->nullable();
             $table->json('imagenes')->nullable();
 
-            // Todo importe en decimal. El original tenía productos.precio en
-            // float(12,2) y acumulaba error de redondeo (hallazgo A-17).
+            // Todo importe en decimal: un float acumula error de redondeo.
             $table->decimal('precio_lista', 12, 2);      // tarjeta / cuotas
             $table->decimal('precio_contado', 12, 2);    // efectivo / transferencia / QR
             $table->decimal('alicuota_iva', 4, 2)->default(21.00);
             $table->decimal('costo_promedio', 12, 2)->default(0);
 
             $table->integer('stock')->default(0);
-            $table->integer('stock_reservado')->default(0);   // checkouts en curso (Etapa 2)
+            $table->integer('stock_reservado')->default(0);   // checkouts en curso
             $table->integer('stock_minimo')->default(0);
             $table->integer('cantidad_reposicion')->default(0);
             $table->unsignedInteger('peso_gramos')->nullable();   // null = usa el de la categoría

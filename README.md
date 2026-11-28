@@ -126,9 +126,6 @@ Cuatro reglas sostienen el diseño:
    permisos por descarte ni valores por omisión permisivos.
 4. **Todo importe es `decimal(12,2)`.** Nunca punto flotante.
 
-La correspondencia entre cada componente del sistema original y su reemplazo en
-Laravel está en `docs/trazabilidad.md`.
-
 ## Modelo de datos
 
 Dieciocho tablas en esta etapa:
@@ -226,6 +223,75 @@ la API. La app también permite registrar cuentas de cliente nuevas.
 
 La cuenta de administrador es aparte y su contraseña nunca se escribe en el
 código.
+
+### Probar los pagos con Mercado Pago (entorno de pruebas)
+
+Los pedidos de la tienda se pagan con **Mercado Pago de prueba**: no se mueve dinero real.
+Cómo está implementado: `docs/guia-mercado-pago.md`.
+
+Las credenciales de esta sección son de **cuentas de prueba** de Mercado Pago y se publican a
+propósito, para que cualquiera pueda probar el sistema: no dan acceso a dinero real. Es la única
+excepción a «ningún secreto en el repositorio»; una credencial real nunca se escribe acá.
+
+**1. Configurar el backend.** En `.env`:
+
+    TIENDA_SIMULADOR=false
+    MERCADOPAGO_ACCESS_TOKEN=APP_USR-289845096639846-111120-629d74ac87ac4e18199e78b302e3e884-3838665934
+
+Después `php artisan config:clear`. Sin el token, la app no ofrece Mercado Pago. Y la tarea
+programada tiene que estar corriendo (`php artisan schedule:work`, ver «Tarea programada»): es
+la que resuelve los pagos que quedan en el aire y cancela los pedidos vencidos.
+
+El token es la credencial de producción del **vendedor de prueba**: por ser de una cuenta de
+prueba, cobra sólo en el entorno de pruebas.
+
+**2. Cuentas de prueba.** Con la **compradora** se paga en la página de Mercado Pago. La
+**vendedora** es la que cobra: entrando con ella se ven los pagos recibidos.
+
+| Cuenta    | Usuario                       | Contraseña   |
+| --------- | ----------------------------- | ------------ |
+| Comprador | `TESTUSER3282602461397936123` | `ADM8R4ryD2` |
+| Vendedor  | `TESTUSER1171539324055463145` | `G9NTNC32KX` |
+
+Si al entrar Mercado Pago pide un código de verificación por correo, se usan los últimos
+6 dígitos del número de usuario de la cuenta de prueba.
+
+**3. Tarjetas de prueba.** Cualquiera de estas, con vencimiento `11/30` y DNI `12345678`:
+
+| Tarjeta              | Número                | Código |
+| -------------------- | --------------------- | ------ |
+| Visa                 | `4509 9535 6623 3704` | `123`  |
+| Mastercard           | `5031 7557 3453 0604` | `123`  |
+| American Express     | `3711 803032 57522`   | `1234` |
+| Visa Débito          | `4002 7686 9439 5619` | `123`  |
+
+**El nombre del titular decide el resultado:**
+
+| Titular | Resultado en Mercado Pago              | Lo que muestra el sistema               |
+| ------- | -------------------------------------- | --------------------------------------- |
+| `APRO`  | Aprobado                               | Pedido «Pagado»                         |
+| `OTHE`  | Rechazado                              | «Pago rechazado: podés reintentar»      |
+| `CONT`  | Pendiente de pago                      | «Esperando la confirmación del pago»    |
+| `FUND`  | Rechazado por monto insuficiente       | «Pago rechazado: podés reintentar»      |
+
+**4. El recorrido.** Con la cuenta `cliente@sistema.local` (contraseña `demo1234`) en la app:
+agregar un producto al carrito → confirmar con «Mercado Pago» → «Pagar con Mercado Pago» →
+en la página de Mercado Pago, entrar con el comprador de prueba y pagar con una tarjeta de
+arriba → volver a la app. Al volver, la app le pregunta al servidor y el servidor a Mercado
+Pago: el resultado aparece sin hacer nada más. Con `OTHE` se puede reintentar sobre el mismo
+pedido, y la mercadería sigue reservada. Sin la app, el mismo recorrido está en Postman en
+`docs/demostracion/` (iniciar el pago, abrir `url_pago` en el navegador, consultar el intento).
+
+**Antes de probar en un teléfono:** cerrar la sesión de cualquier cuenta **real** de Mercado
+Pago en el Chrome del teléfono (o usar el emulador). Si no, el checkout paga con la cuenta real
+y Mercado Pago rechaza mezclar una parte real con una de prueba: «Una de las partes con las que
+intentás hacer el pago es de prueba».
+
+**Para usar tus propias credenciales:** en <https://www.mercadopago.com.ar/developers>, *Tus
+integraciones* → crear una aplicación de Checkout Pro → *Cuentas de prueba*: crear un vendedor
+y un comprador (Argentina). Después, en una ventana de incógnito, entrar con el **vendedor de
+prueba**, crear ahí una aplicación de Checkout Pro y copiar su Access Token de
+*Credenciales de producción* (`APP_USR-…`): ése va en `.env`. Con el comprador se paga.
 
 ## Ejecución
 
@@ -424,23 +490,20 @@ Prácticas aplicadas:
 
 Hallazgos de la auditoría cerrados hasta esta fase:
 
-| Hallazgo                                               | Cómo se cierra                                                                                                |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| A-4 · Secretos versionados                             | `.env` ignorado; credenciales del legacy reemplazadas por marcadores                                          |
-| A-17 · Dinero en `float`                               | Todas las columnas monetarias en `decimal(12,2)`, con test                                                    |
-| A-18 · Numeración de ventas frágil                     | `venta_numeracion` descartada; la numeración fiscal la gobierna AFIP                                          |
-| M-19 · Sin trazabilidad temporal                       | `created_at` / `updated_at` en toda tabla del dominio                                                         |
-| M-20 · Permisos CRUD insuficientes                     | Permisos como claves nombradas con pivote a roles                                                             |
-| C-1 · Hashes de contraseña expuestos                   | `$hidden` en `User`; entrada por Form Request y salida por el modelo (se completa en la Fase 4)               |
-| C-2 · Fallback permisivo en la autorización            | `Gate::before` concede sólo lo asignado; sin regla definida, deniega. Con test de regresión                   |
-| A-5 · El token no se podía revocar                     | Sesión en servidor y revalidación de `activo` en cada request                                                 |
-| A-6 · Sin límite de intentos en el login               | `throttle:5,1`                                                                                                |
-| M-33 · Control de acceso por nombre de rol en el front | Las vistas usan `@can` sobre permisos; el ámbito sale de `roles.ambito`                                       |
-| C-1 · Hashes de contraseña expuestos                   | `$hidden` en `User`, entrada por Form Request y salida por el modelo, y el listado no selecciona la columna   |
-| C-3 · Escalada de privilegios                          | El rol no es campo del formulario de edición; cambiarlo es una acción con permiso propio y sin autoasignación |
-| M-21 · Contraseña bloqueada sin salida                 | Cambio propio sin permiso, más enlace de un solo uso generado por un administrador                            |
-
-El listado completo de hallazgos está en `docs/auditoria.md`.
+| Hallazgo                                        | Cómo se cierra                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Secretos versionados                            | `.env` ignorado; credenciales del legacy reemplazadas por marcadores                                          |
+| Dinero en `float`                               | Todas las columnas monetarias en `decimal(12,2)`, con test                                                    |
+| Numeración de ventas frágil                     | `venta_numeracion` descartada; la numeración fiscal la gobierna AFIP                                          |
+| Sin trazabilidad temporal                       | `created_at` / `updated_at` en toda tabla del dominio                                                         |
+| Permisos CRUD insuficientes                     | Permisos como claves nombradas con pivote a roles                                                             |
+| Hashes de contraseña expuestos                  | `$hidden` en `User`, entrada por Form Request y salida por el modelo, y el listado no selecciona la columna   |
+| Fallback permisivo en la autorización           | `Gate::before` concede sólo lo asignado; sin regla definida, deniega. Con test de regresión                   |
+| El token no se podía revocar                    | Sesión en servidor y revalidación de `activo` en cada request                                                 |
+| Sin límite de intentos en el login              | `throttle:5,1`                                                                                                |
+| Control de acceso por nombre de rol en el front | Las vistas usan `@can` sobre permisos; el ámbito sale de `roles.ambito`                                       |
+| Escalada de privilegios                         | El rol no es campo del formulario de edición; cambiarlo es una acción con permiso propio y sin autoasignación |
+| Contraseña bloqueada sin salida                 | Cambio propio sin permiso, más enlace de un solo uso generado por un administrador                            |
 
 ## Estructura del proyecto
 
@@ -485,8 +548,8 @@ resources/
     │                       dos PDF: comprobante y listado exportado
     └── roles/              index y formulario de permisos
 
-docs/                       auditoría, modelo de datos, planes, trazabilidad, DER,
-                            patrón de módulo, pendientes de usabilidad
+docs/                       modelo de datos, DER, planes, contrato de la API,
+                            guía de Mercado Pago
 legacy/                     sistema original congelado (ver legacy/README.md)
 tests/
 ├── Feature/                rutas, permisos, filtros y flujos completos
@@ -498,11 +561,6 @@ tests/
 El sistema previo a la migración está conservado sin modificaciones en
 `legacy/`, junto con el detalle de qué se le cambió al importarlo y desde qué
 commit sale cada carpeta. Ver `legacy/README.md`.
-
-El seguimiento componente por componente —qué archivo del sistema original
-reemplaza cada pieza de Laravel y en qué estado está— vive en
-`docs/trazabilidad.md` y se actualiza en el mismo commit que migra cada
-componente.
 
 Decisiones de esta fase que conviene tener presentes al leer el código:
 
@@ -536,7 +594,7 @@ Decisiones tomadas a conciencia, con su motivo:
   JSON para la vista previa de los importes. Sirve con el catálogo y el padrón de la
   demostración; con miles de productos o clientes hace falta buscar contra el
   servidor. El componente está preparado para recibir ese modo (`data-buscable-url`),
-  y el punto está anotado como pendiente #39.
+  y es trabajo pendiente.
 - **El bloque de campo se repite en los tres formularios**: etiqueta, campo,
   ayuda y error. Corresponde un componente Blade `<x-campo>`. No se hizo en la
   Fase 3 para no mezclar un refactor con módulos nuevos.
@@ -549,25 +607,19 @@ muestra cuánta plata va a volver antes de enviar. Las dos funcionan sin JavaScr
 propósito, y en el segundo caso hay un motivo de fondo: el monto lo calcula el
 servidor con la parte proporcional del descuento, y duplicar una fórmula de dinero en
 el cliente es más riesgo que el que la vista previa del formulario de venta ya tiene
-asumido. Están anotados como pendientes #41 y #42.
+asumido. Quedan como trabajo pendiente.
 
 ## Documentación
 
 | Documento                       | Contenido                                                   |
 | ------------------------------- | ----------------------------------------------------------- |
-| `docs/auditoria.md`             | Hallazgos del sistema original, por severidad               |
 | `docs/modelo-datos.md`          | Esquema completo y justificación de cada decisión           |
 | `docs/der.puml`                 | Diagrama entidad-relación                                   |
 | `docs/plan-migracion.md`        | Fases, orden y criterios de terminado                       |
-| `docs/plan-accion.md`           | Implementación paso a paso                                  |
-| `docs/trazabilidad.md`          | Componente original → componente Laravel                    |
 | `legacy/README.md`              | Procedencia y estado del sistema congelado                  |
-| `docs/pendientes-usabilidad.md` | Puntos de usabilidad y consistencia a resolver en el cierre |
 | `docs/plan-etapa-2.md`          | Plan de la Etapa 2: decisiones, hallazgos, tramos y su estado |
 | `docs/api.md`                   | El contrato de la API que comparten el backend y la app      |
-| `docs/pruebas-etapa-2.md`       | Qué se probó en la Etapa 2, dificultades y pendientes        |
-| `docs/seguridad-etapa-2.md`     | El riesgo de seguridad detectado y su solución               |
-| `docs/demostracion-etapa-2.md`  | El guion de la defensa de la Etapa 2                         |
+| `docs/guia-mercado-pago.md`     | Cómo se integró Mercado Pago, paso a paso, para repetirlo     |
 
 ---
 

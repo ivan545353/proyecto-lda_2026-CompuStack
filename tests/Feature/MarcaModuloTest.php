@@ -12,8 +12,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
 
-    // Disco en memoria: los tests no escriben en storage/ real ni dejan
-    // archivos huérfanos entre corridas.
+    // Disco falso: los tests no escriben en storage/.
     Storage::fake('public');
 });
 
@@ -22,23 +21,19 @@ beforeEach(function () {
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Cierra C-2 a nivel de módulo. El middleware original traducía cada acción a
-| una de cuatro banderas con `?? "can_update"`, así que una acción podía quedar
-| habilitada por un permiso que no era el suyo. Acá se prueban las dos mitades:
-| con todos los permisos del módulo MENOS el de la ruta, se deniega; con SÓLO
-| el de la ruta, se permite. Si una ruta quedara protegida por el permiso
-| equivocado, falla una de las dos.
+| Con todos los permisos del módulo menos el de la ruta se deniega; con sólo
+| ese, se permite.
 |
 */
 
-// Las pantallas, que quedan en la web como shells (regla 37).
+// Las pantallas web.
 dataset('rutas de marcas', [
     'listado'         => ['get',    'marcas.index',   'marca.ver',      false],
     'formulario alta' => ['get',    'marcas.create',  'marca.crear',    false],
     'formulario edic' => ['get',    'marcas.edit',    'marca.editar',   true],
 ]);
 
-// Las operaciones, en la API (tramo D de la Etapa 3). `{marca}` se reemplaza por la marca del test.
+// Las operaciones de la API. `{marca}` se reemplaza por la marca del test.
 dataset('endpoints de marcas', [
     'listado'   => ['get',    '/api/v1/marcas',           'marca.ver'],
     'impresion' => ['get',    '/api/v1/marcas/impresion', 'marca.ver'],
@@ -88,12 +83,7 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 test('quien solo puede ver no recibe los botones de alta, edicion ni baja', function () {
     $marca = Marca::factory()->create();
 
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se
-    // probó arriba. Esto verifica que la interfaz no ofrezca lo que va a
-    // rechazar (hallazgo M-33: el frontend original mostraba pantallas que el
-    // backend después rechazaba).
-    // Desde el tramo D la fila es una plantilla del shell: lo que se afirma es que la plantilla
-    // no trae el botón. Y en la otra dirección, que sí lo trae para quien tiene el permiso.
+    // La fila es una plantilla: sin el permiso no trae el botón, y con él sí.
     $this->actingAs(usuarioCon('marca.ver'))
         ->get(route('marcas.index'))
         ->assertOk()
@@ -109,7 +99,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertSee('data-listado-eliminar', false);
 });
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura; los datos, por la API.
 test('los shells de marcas no traen datos de negocio', function () {
     $marca   = Marca::factory()->create(['nombre' => 'Marquita Secreta']);
     $usuario = usuarioCon('marca.ver', 'marca.editar');
@@ -127,9 +117,7 @@ test('los shells de marcas no traen datos de negocio', function () {
 | Filtros y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| A-24 y A-25. Los scopes ya tienen su test en MarcaFiltrosTest; estos prueban
-| el cableado entre la URL y el scope, que es exactamente lo que estaba roto en
-| el sistema original.
+| Cada parámetro llega a su scope (los scopes se prueban en MarcaFiltrosTest).
 |
 */
 
@@ -153,7 +141,7 @@ test('el parametro estado llega al listado y filtra', function () {
         ->assertJsonPath('total', 1);
 });
 
-// En la API, el aviso es el 422: el listado no muestra otra cosa que la pedida.
+// Un filtro inválido es 422.
 test('un filtro inexistente se rechaza con aviso', function () {
     $this->getJson('/api/v1/marcas?estado=cualquiera', bearer(usuarioCon('marca.ver')))
         ->assertUnprocessable()
@@ -184,9 +172,7 @@ test('el listado pagina de a 15 y los enlaces conservan el filtro', function () 
 | Validación: rechaza, no vacía
 |--------------------------------------------------------------------------
 |
-| M-31. Los setters originales convertían en cadena vacía lo que no validaba
-| y el dato se guardaba igual. Acá la petición se rechaza, no se guarda nada y
-| el usuario conserva lo que escribió.
+| La petición inválida se rechaza y no se guarda nada.
 |
 */
 
@@ -217,8 +203,7 @@ test('un nombre repetido se rechaza con un mensaje que lo explica', function () 
 });
 
 test('un logo svg se rechaza', function () {
-    // Un SVG puede contener <script>: servido desde el mismo origen sería
-    // XSS almacenado sobre la sesión de todos los personal.
+    // Un SVG puede contener <script>: servido desde el mismo origen sería XSS almacenado.
     $this->post('/api/v1/marcas', [
         'nombre' => 'Corsair',
         'activo' => 1,
@@ -257,7 +242,7 @@ test('reemplazar el logo borra el archivo anterior', function () {
     $anterior = UploadedFile::fake()->image('viejo.png')->store('marcas', 'public');
     $marca    = Marca::factory()->create(['logo' => $anterior]);
 
-    // Con archivo, `POST` + `_method=PATCH`: PHP no lee los archivos de un PATCH multipart (HL-110).
+    // Con archivo, `POST` + `_method=PATCH`: PHP no lee los archivos de un PATCH multipart.
     $this->post("/api/v1/marcas/{$marca->id}", [
         '_method' => 'PATCH',
         'nombre'  => $marca->nombre,
@@ -269,7 +254,7 @@ test('reemplazar el logo borra el archivo anterior', function () {
     Storage::disk('public')->assertExists($marca->fresh()->logo);
 });
 
-// La API no adivina un checkbox ausente (M-31): `activo` viaja siempre, y en falso desactiva.
+// `activo` viaja siempre, y en falso desactiva.
 test('activo en falso desactiva la marca, y sin activo se rechaza', function () {
     $marca      = Marca::factory()->create();
     $encabezado = bearer(usuarioCon('marca.editar'));
@@ -288,8 +273,7 @@ test('activo en falso desactiva la marca, y sin activo se rechaza', function () 
 | Baja física y baja lógica
 |--------------------------------------------------------------------------
 |
-| M-16. El original borraba con un DELETE plano y el ON DELETE CASCADE se
-| llevaba el historial. Lo que está referenciado no se borra.
+| Lo que está referenciado no se borra: se desactiva.
 |
 */
 

@@ -15,20 +15,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El carrito de la tienda, guardado en el servidor. La reserva de stock pasa por StockService.
- *
- * Métodos:
- *   delUsuario()       el carrito vigente, o uno nuevo; con la fila del usuario bloqueada
- *   paraLeer()         el vigente, o uno vacío sin guardar: un GET no crea nada
- *   agregar()          suma un producto; si ya está, suma cantidad
- *   cambiarCantidad()  fija la cantidad de un renglón propio
- *   quitar()           saca un renglón propio
- *   vaciar()           saca todos los renglones
- *   resumen()          renglones, importes, totales y avisos; no escribe nada
- *   iniciarCheckout()  revalida y reserva todo o nada; con cambios, los guarda y recién lanza
- *   confirmar()        el checkout pasa a pedido, con su reserva; el reintento devuelve el mismo
- *   soltarCheckout()   libera la reserva y vuelve a `activo`
- *   soltarCheckoutsVencidos()  lo de arriba para los que pasaron `reservado_hasta` (cada minuto)
+ * El carrito de la tienda, guardado en el servidor: sus renglones, el checkout con su reserva y la
+ * conversión en pedido. La reserva de stock pasa por StockService.
  */
 class CarritoService
 {
@@ -57,6 +45,7 @@ class CarritoService
         });
     }
 
+    /** El carrito vigente, o uno vacío sin guardar: un GET no crea nada. */
     public function paraLeer(User $usuario): Carrito
     {
         return Carrito::where('user_id', $usuario->id)->vigente()->latest('id')->first()
@@ -86,7 +75,7 @@ class CarritoService
             $total = $linea->cantidad + $cantidad;
             $this->exigirCantidad($producto->fresh(), $total);
 
-            // Quien agrega acaba de ver el precio vigente: esa es la referencia (D-11).
+            // Quien agrega acaba de ver el precio vigente: esa es la referencia.
             $linea->cantidad           = $total;
             $linea->contado_referencia = $producto->precio_contado;
             $linea->lista_referencia   = $producto->precio_lista;
@@ -119,6 +108,7 @@ class CarritoService
         });
     }
 
+    /** Saca un renglón propio. */
     public function quitar(User $usuario, int $lineaId): void
     {
         DB::transaction(function () use ($usuario, $lineaId) {
@@ -130,6 +120,7 @@ class CarritoService
         });
     }
 
+    /** Saca todos los renglones. */
     public function vaciar(User $usuario): void
     {
         DB::transaction(function () use ($usuario) {
@@ -206,7 +197,7 @@ class CarritoService
     /**
      * Revalida y reserva. Si encontró cambios, actualiza las referencias, **confirma** y recién
      * después lanza: lanzando adentro, el rollback se llevaría la actualización y el segundo
-     * intento volvería a fallar (D-11). Sin cambios, reserva cada renglón, todo o nada.
+     * intento volvería a fallar. Sin cambios, reserva cada renglón, todo o nada.
      *
      * @throws CarritoCambioException
      * @throws StockInsuficienteException
@@ -257,9 +248,9 @@ class CarritoService
     }
 
     /**
-     * Convierte el checkout en pedido. La reserva cambia de dueño sin moverse (HL-4): el pedido
-     * nace con ella y el carrito queda `convertido`, en la misma transacción. Un carrito ya
-     * convertido devuelve su pedido con `creada = false` (D-8): el reintento no crea dos.
+     * Convierte el checkout en pedido. La reserva cambia de dueño sin moverse: el pedido nace con
+     * ella y el carrito queda `convertido`, en la misma transacción. Un carrito ya convertido
+     * devuelve su pedido con `creada = false`: el reintento no crea dos.
      *
      * @param  array{carrito_id: int, medio_pago: string, modo_entrega: string, direccion?: array<string, string|null>|null}  $datos
      * @return array{venta: Venta, creada: bool}

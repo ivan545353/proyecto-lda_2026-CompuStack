@@ -74,8 +74,8 @@ test('el numero de la tarjeta y el listado del enlace cuentan lo mismo', functio
     $usuario    = usuarioCon('panel.ver_global', 'compra.ver');
     $credencial = bearer($usuario);
 
-    // Tramo H: los dos números, de la API; la nota de los borradores la arma el JS con el segundo
-    // («1 borrador lo generó la reposición…») en el lugar que el shell le deja, con su enlace.
+    // Los dos números, de la API; la nota de los borradores la arma el JS con el segundo
+    // («1 borrador lo generó la reposición…») en el lugar que la página le deja, con su enlace.
     $this->getJson('/api/v1/panel/general', $credencial)
         ->assertJsonPath('datos.compras_abiertas', 2)
         ->assertJsonPath('datos.borradores_de_reposicion', 1);
@@ -87,7 +87,7 @@ test('el numero de la tarjeta y el listado del enlace cuentan lo mismo', functio
         ->assertSee('data-texto-detalle', false)
         ->assertSee(e(route('compras.index', ['estado' => 'borrador', 'origen' => 'reposicion'])), false);
 
-    // Desde el tramo G el listado del enlace es la API: el mismo filtro, el mismo número.
+    // El listado del enlace es la API: el mismo filtro, el mismo número.
     app('auth')->forgetGuards();
 
     $this->getJson('/api/v1/compras?estado='.OrdenCompra::ABIERTAS, $credencial)
@@ -100,7 +100,7 @@ test('el numero de la tarjeta y el listado del enlace cuentan lo mismo', functio
 test('sin borradores de la reposicion la tarjeta no agrega la nota', function () {
     OrdenCompra::factory()->create();   // la cargó una persona
 
-    // Tramo H: sin borradores de la reposición, la nota (que nace oculta) no se muestra.
+    // Sin borradores de la reposición, la nota (que nace oculta) no se muestra.
     $this->getJson('/api/v1/panel/general', bearer(usuarioCon('panel.ver_global', 'compra.ver')))
         ->assertOk()
         ->assertJsonPath('datos.borradores_de_reposicion', 0);
@@ -142,7 +142,7 @@ test('cada numero del periodo dice contra que periodo se compara', function () {
     ventaCobrada($producto, 3);
     $this->travelBack();
 
-    // Tramo H: la frase la arma el servidor (`Comparacion`) y llega en `comparaciones`.
+    // La frase la arma el servidor (`Comparacion`) y llega en `comparaciones`.
     $comparaciones = $this->getJson('/api/v1/panel/general?desde=2026-03-01&hasta=2026-03-31', bearer(usuarioCon('panel.ver_global')))
         ->assertOk()
         ->json('datos.comparaciones');
@@ -182,7 +182,7 @@ test('los presupuestos abiertos enlazan a los propios para quien ve ventas', fun
 
     $destino = route('ventas.index', ['estado' => 'presupuesto', 'vendedor_id' => $vendedor->id]);
 
-    // Tramo H: el número, de la API; el enlace, del shell (lleva el id de quien entra).
+    // El número, de la API; el enlace, de la página (lleva el id de quien entra).
     $this->getJson('/api/v1/panel', bearer($vendedor))
         ->assertOk()
         ->assertJsonPath('datos.presupuestos_abiertos', 1);
@@ -196,7 +196,7 @@ test('los presupuestos abiertos enlazan a los propios para quien ve ventas', fun
 
     expect(($this->enlazaA)($html, $destino))->toBeTrue();
 
-    // Tramo H: el listado es un shell; lo que el enlace filtra se pide a la API con la misma consulta.
+    // Lo que el enlace filtra, el listado lo pide a la API con la misma consulta.
     app('auth')->forgetGuards();
 
     $this->getJson("/api/v1/ventas?estado=presupuesto&vendedor_id={$vendedor->id}", bearer($vendedor))

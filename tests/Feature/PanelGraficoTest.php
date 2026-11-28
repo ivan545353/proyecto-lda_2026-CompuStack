@@ -46,8 +46,8 @@ beforeEach(function () {
 | mismos números. Plegarlas no puede romper esa promesa, y el pliegue es un <details>
 | porque un collapse de Bootstrap sin JavaScript queda cerrado para siempre.
 |
-| Desde el tramo H las filas de las dos tablas y la serie del gráfico llegan por la API
-| (`por_dia`, `por_metodo`): el shell trae los <details> plegados y sus plantillas.
+| Las filas de las dos tablas y la serie del gráfico llegan por la API (`por_dia`,
+| `por_metodo`): la página trae los <details> plegados y sus plantillas.
 |
 */
 
@@ -74,7 +74,7 @@ test('cobrado por medio de pago es una tabla plegada', function () {
     $plegado = ($this->plegado)(($this->html)());
     $medios  = collect(($this->datos)()['por_metodo'])->keyBy('metodo');
 
-    // La tabla plegada es del shell; sus filas, de la API.
+    // La tabla plegada es de la página; sus filas, de la API.
     expect($plegado)->toContain('Neto cobrado por medio de pago')
         ->and($plegado)->toContain('data-filas="por_metodo"')
         ->and($medios['transferencia']['metodo_texto'])->toBe('Transferencia')
@@ -85,8 +85,8 @@ test('lo plegado lo rinde el servidor y se abre sin javascript', function () {
     $html  = ($this->html)();
     $datos = ($this->datos)();
 
-    // Tramo H: los dos <details> siguen siendo del servidor y se abren sin Bootstrap, pero sus
-    // números ya no vienen en el HTML (regla 37): son las filas de la API que el JS escribe.
+    // Los dos <details> son del servidor y se abren sin Bootstrap, pero sus números no vienen
+    // en el HTML: son las filas de la API que el JS escribe.
     expect(preg_match_all('/<details\b[^>]*\bdata-numeros\b/', $html))->toBe(2)
         ->and(($this->plegado)($html))->toContain('data-filas="por_dia"')
         ->and(array_sum(array_map('floatval', array_column($datos['por_dia'], 'facturado'))))->toBe(5000.0);

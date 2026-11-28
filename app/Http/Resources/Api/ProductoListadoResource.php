@@ -7,10 +7,7 @@ use App\Support\Api\Precios;
 use App\Support\Api\TextosTienda;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Un producto en el listado. Las claves se enumeran una por una: lo que no está acá no viaja
- * (costo, ganancia, stock). Los precios, sólo con `tienda.ver_precios`.
- */
+/** Un producto en el listado de la tienda; los precios viajan sólo con `tienda.ver_precios`. */
 class ProductoListadoResource extends JsonResource
 {
     public function toArray($request): array
@@ -28,7 +25,7 @@ class ProductoListadoResource extends JsonResource
             'es_destacado'         => (bool) $this->destacado,
             'disponibilidad'       => $disponibilidad,
             'disponibilidad_texto' => TextosTienda::disponibilidad($disponibilidad),
-            // `when` omite la clave: sin el permiso no viaja, ni en null (regla 21).
+            // Sin el permiso la clave no viaja, ni en null.
             'precios'              => $this->when(
                 $request->user()?->can('tienda.ver_precios') === true,
                 fn () => Precios::de($this->resource),
@@ -36,7 +33,7 @@ class ProductoListadoResource extends JsonResource
         ];
     }
 
-    /** La marca que dejó `Producto::paginaEnTienda` (una consulta por pedido); sola, la calcula. */
+    /** Si es novedad: la marca que dejó `Producto::paginaEnTienda` o, si no está, la calcula. */
     protected function esNovedadMarcada(): bool
     {
         return (bool) ($this->resource->getAttribute('es_novedad') ?? $this->esNovedad());

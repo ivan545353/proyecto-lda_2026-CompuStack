@@ -1,7 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; el cliente, sus direcciones y su cuenta los trae
-     pantallas/clientes.js por la API. --}}
+{{-- En la edición sólo llega el id; el cliente, sus direcciones y su cuenta los trae pantallas/clientes.js. --}}
 @php($esEdicion = isset($clienteId))
 
 @section('title', $esEdicion ? 'Editar cliente' : 'Nuevo cliente')
@@ -44,7 +43,7 @@
     </form>
 
     @if ($esEdicion)
-        {{-- El enlace de la cuenta nueva (D-26): viaja sólo en la respuesta del alta de la cuenta y no se vuelve
+        {{-- El enlace de la cuenta nueva: viaja sólo en la respuesta del alta de la cuenta y no se vuelve
              a mostrar. Afuera del formulario de arriba: un formulario no puede ir dentro de otro. --}}
         <div class="alert alert-warning mt-4" role="alert" data-enlace-tienda hidden>
             <p class="fw-semibold mb-1">
@@ -59,7 +58,7 @@
                 aria-label="Enlace para elegir la contraseña" onfocus="this.select()">
         </div>
 
-        {{-- La cuenta de la tienda para un cliente del mostrador (D-26). Sólo con el permiso; el JS la muestra
+        {{-- La cuenta de la tienda para un cliente del mostrador. Sólo con el permiso; el JS la muestra
              si el cliente es de mostrador, y le dice a quien no tiene correo que lo cargue primero. --}}
         @can('cliente.dar_acceso_tienda')
             <div class="card card-body border-0 shadow-sm mt-4" data-acceso-tienda hidden>

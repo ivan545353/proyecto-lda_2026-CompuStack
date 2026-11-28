@@ -2,7 +2,7 @@
 
 @section('title', 'Productos más vendidos')
 
-{{-- Shell (tramo H, regla 37): las filas y el período llegan por `GET /api/v1/informes/productos`. --}}
+{{-- Las filas y el período llegan por `GET /api/v1/informes/productos`. --}}
 @section('content')
     <div data-pantalla="informe" data-ruta="/informes/productos">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">

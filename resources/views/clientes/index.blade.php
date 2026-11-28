@@ -63,7 +63,7 @@
         </div>
     </form>
 
-    {{-- La tabla llega vacía: las filas las pide pantallas/clientes.js a la API (regla 37). --}}
+    {{-- La tabla llega vacía: las filas las pide pantallas/clientes.js a la API. --}}
     <div data-pantalla="clientes">
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
@@ -88,7 +88,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 <td>

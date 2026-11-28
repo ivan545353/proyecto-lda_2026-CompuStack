@@ -17,8 +17,8 @@
       campo        nombre del campo de archivo (imagenes, logo…)
       campoQuitar  sólo con max = 1: campo que pide quitar la imagen
       etiquetaAgregar  texto de la tarjeta de agregar
-      enTienda     el orden es el de la galería de la tienda, y la ayuda lo dice (HL-87)
-      diferido     las imágenes llegan por la API: lo arranca su pantalla (tramo D)
+      enTienda     el orden es el de la galería de la tienda, y la ayuda lo dice
+      diferido     las imágenes llegan por la API: lo arranca su pantalla
 --}}
 @props([
     'actuales' => [],

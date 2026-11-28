@@ -7,12 +7,10 @@ use App\Support\MaquinaEstadosVenta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
-/**
- * La pantalla de cobro de una venta. Registrar el cobro pasó a la API en el tramo H.
- */
+/** La pantalla de cobro de una venta; el cobro se registra por la API. */
 class PagoController extends Controller
 {
-    /** El shell del cobro (tramo H): el saldo y los avisos llegan en la ficha; cobrar es `POST /api/v1/ventas/{venta}/pagos`. */
+    /** La página del cobro; el saldo y los avisos llegan en la ficha, por la API. */
     public function create(Venta $venta): View|RedirectResponse
     {
         // La API vuelve a exigirlo al cobrar; esto es la red para una URL guardada en favoritos.

@@ -13,12 +13,12 @@ beforeEach(function () {
 
 /*
 |--------------------------------------------------------------------------
-| El alta de cliente desde la venta (tramo I)
+| El alta de cliente desde la venta
 |--------------------------------------------------------------------------
 |
 | La ventana flotante postea al mismo endpoint que el formulario de clientes
-| (`POST /api/v1/clientes`, tramo E): el alta rápida y el alta normal son dos
-| clientes del mismo camino. Estos tests fijan las dos mitades de esa decisión
+| (`POST /api/v1/clientes`): el alta rápida y el alta normal son dos clientes
+| del mismo camino. Estos tests fijan las dos mitades de esa decisión
 | —que las reglas son las mismas, y que la fila que vuelve es la misma que
 | traería una búsqueda— y el permiso de la acción.
 |
@@ -30,7 +30,7 @@ test('el alta pedida en json devuelve 201 con la misma fila que traeria una busq
     $alta = $this->postJson('/api/v1/clientes', datosDeCliente(), bearer($usuario))
         ->assertCreated();
 
-    // Desde el tramo D la búsqueda es el listado de clientes de la API.
+    // La búsqueda es el listado de clientes de la API.
     $busqueda = $this->getJson('/api/v1/clientes?q=tilos', bearer($usuario))
         ->assertOk();
 
@@ -117,7 +117,7 @@ test('la ventana del cliente vive afuera del formulario de la venta', function (
         ->assertOk()
         ->getContent();
 
-    // Tramo H: el formulario de la venta ya no tiene `action`, lo manda el JS a la API.
+    // El formulario de la venta no tiene `action`: lo manda el JS a la API.
     $venta   = strpos($html, 'data-formulario-venta');
     $cierre  = strpos($html, '</form>', $venta);
     $ventana = strpos($html, 'data-alta-rapida="');

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /*
-| La sesión común de la Etapa 3 (tramo B): las cuentas de gestión y las de tienda entran por el
+| La sesión común: las cuentas de gestión y las de tienda entran por el
 | mismo endpoint, y `GET /yo` le dice a cada cliente quién es, con qué rol y qué puede hacer.
 */
 

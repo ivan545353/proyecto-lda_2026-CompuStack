@@ -25,7 +25,7 @@ final class Consulta
         }
     }
 
-    /** Sin respuesta del proveedor: el intento sigue como estaba (regla 16). */
+    /** Sin respuesta del proveedor: el intento sigue como estaba. */
     public static function sinRespuesta(?string $detalle = null): self
     {
         return new self('pendiente', detalle: $detalle, respondida: false);

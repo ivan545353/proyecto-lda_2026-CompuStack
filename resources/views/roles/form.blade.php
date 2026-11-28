@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id. El rol, sus permisos y el catálogo de permisos los trae
+{{-- En la edición sólo llega el id. El rol, sus permisos y el catálogo de permisos los trae
      pantallas/roles.js por la API, y arma ahí las casillas por módulo. --}}
 @php($esEdicion = isset($rolId))
 

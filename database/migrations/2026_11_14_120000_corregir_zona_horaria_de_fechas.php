@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Corre tres horas para atrás las fechas guardadas mientras PHP estuvo en UTC (D-24, HL-86).
+ * Corre tres horas para atrás las fechas guardadas mientras PHP estuvo en UTC.
  *
  * `config/app.php` fijaba 'UTC' a mano: Laravel escribía la hora UTC y MariaDB, con la sesión en
  * `SYSTEM` (Buenos Aires), la guardaba como si fuera local. No cambia ningún hecho: cambia cómo
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * La lista está escrita y no se descubre al correr, para que el diff diga qué se toca. Queda
  * afuera `failed_jobs.failed_at`: es del framework y la llena la base, ya en hora local.
  * `pagos.fecha` e `intentos_pago.vence_at` tienen valor por omisión de la base, pero todas sus
- * filas las escribió Laravel (los 10.150 pagos tenían `fecha` igual a `created_at`, HL-91).
+ * filas las escribió Laravel (los pagos tenían `fecha` igual a `created_at`).
  */
 return new class extends Migration
 {

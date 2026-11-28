@@ -1,6 +1,4 @@
-// Las pantallas de clientes, por la API (tramo E): el listado, y el formulario con sus direcciones y
-// el acceso a la tienda. El shell trae la estructura; los datos, el envío y los avisos pasan por el
-// módulo central.
+// Pantallas de clientes: el listado, y el formulario con sus direcciones y el acceso a la tienda.
 
 import { api } from '../api/cliente';
 import { cargando, completado, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -181,7 +179,7 @@ export function iniciarFormularioDeCliente() {
         }
     });
 
-    // El acceso a la tienda: el enlace viaja sólo en esta respuesta y se muestra una vez (D-26).
+    // El acceso a la tienda: el enlace viaja sólo en esta respuesta y se muestra una vez.
     const formularioAcceso = acceso?.querySelector('form[data-formulario-acceso]');
     formularioAcceso?.addEventListener('submit', async (evento) => {
         evento.preventDefault();

@@ -1,5 +1,5 @@
 // Los mismos formatos que App\Support\Importe, para las pantallas que pintan lo que trae la API: el JSON
-// trae cadenas con punto y sin miles (regla 13), y la pantalla sólo formatea.
+// trae cadenas con punto y sin miles, y la pantalla sólo formatea.
 
 const conDecimales = (decimales) => new Intl.NumberFormat('es-AR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
 const dosDecimales = conDecimales(2);

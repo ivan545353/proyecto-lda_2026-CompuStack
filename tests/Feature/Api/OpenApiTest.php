@@ -5,10 +5,10 @@ use Symfony\Component\Yaml\Yaml;
 
 /*
 |--------------------------------------------------------------------------
-| docs/openapi.yaml contra las rutas reales de /api/v1 (tramo K)
+| docs/openapi.yaml contra las rutas reales de /api/v1
 |--------------------------------------------------------------------------
 |
-| El documento no puede afirmar lo que el servidor no hace (regla 16): cada operación es una
+| El documento no puede afirmar lo que el servidor no hace: cada operación es una
 | ruta, cada ruta es una operación, la seguridad es la del middleware y cada `x-permiso` es el
 | `can:` de su ruta. No toca la base: lee el archivo y el enrutador.
 |
@@ -50,7 +50,7 @@ test('el documento es OpenAPI 3.1 y su versión es la revisión de api.md', func
 });
 
 test('cada operación del documento es una ruta de /api/v1', function () {
-    // El simulador existe sólo con su llave encendida (D-13): el documento lo marca como condicional.
+    // El simulador existe sólo con su llave encendida: el documento lo marca como condicional.
     $sobran = $this->operaciones
         ->reject(fn ($par, $clave) => $this->rutas->has($clave))
         ->reject(fn ($par) => ($par[0]['x-condicional'] ?? null) === 'TIENDA_SIMULADOR' && ! config('tienda.pagos.simulador'))

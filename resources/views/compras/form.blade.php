@@ -17,9 +17,8 @@
         </p>
     </div>
 
-    {{-- Shell (tramo G, regla 37): la orden llega por `GET /api/v1/compras/{orden}`, los proveedores por
-         `GET /api/v1/compras/proveedores` y guardar es `PATCH /api/v1/compras/{orden}`. Del servidor sólo
-         vienen el id de la orden y el de su proveedor, para la primera URL del buscador. --}}
+    {{-- La orden y los proveedores los trae componentes/lineas-orden.js; del servidor sólo vienen el id de
+         la orden y el de su proveedor, para la primera URL del buscador. --}}
     <noscript>
         <div class="alert alert-warning d-flex gap-2" role="alert">
             <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1" aria-hidden="true"></i>

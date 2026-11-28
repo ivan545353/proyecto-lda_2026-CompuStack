@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
-/**
- * Las categorías que se pueden elegir como padre (tramo D): de una existente (`categoria`) o de
- * una nueva (sin `categoria`). Es comodidad del formulario; el control es CategoriaRequest.
- */
+/** Los parámetros de los padres posibles: de una categoría existente (`categoria`) o de una nueva. */
 class PadresPosiblesRequest extends PaginadoRequest
 {
     public function rules(): array

@@ -43,7 +43,7 @@ dataset('rutas de la entrega', [
     'pantalla de entrega parcial' => ['ventas.entrega', 'venta.entregar'],
 ]);
 
-// Tramo H: el comprobante de entrega se pide a la API, que da el enlace firmado (D-22, HL-130).
+// El comprobante de entrega se pide a la API, que da el enlace firmado.
 test('ningun otro permiso de ventas habilita el enlace del comprobante de entrega', function () {
     $entrega = $this->service->entregar($this->venta, admin(), [$this->mouse->id => 1])->entregas->last();
     $otros   = array_values(array_diff(permisosDelModulo('venta'), ['venta.ver']));
@@ -84,7 +84,7 @@ test('el permiso de la ruta alcanza para las rutas de la entrega', function (str
 */
 
 test('la pantalla ofrece un campo por renglon pendiente', function () {
-    // Tramo H: lo pendiente de cada renglón, de la API; el JS arma una fila por renglón con su campo
+    // Lo pendiente de cada renglón, de la API; el JS arma una fila por renglón con su campo
     // `cantidades.{renglón}`, y un renglón completo lleva la insignia en lugar del campo.
     $lineas = collect($this->getJson("/api/v1/ventas/{$this->venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
@@ -173,7 +173,7 @@ test('entregar mas de lo pendiente vuelve con el error y no entrega nada', funct
 test('la ficha lista las entregas con su comprobante', function () {
     $entrega = $this->service->entregar($this->venta, admin(), [$this->mouse->id => 2])->entregas->last();
 
-    // Tramo H: las entregas y lo que el estado admite, de la API; los botones, del shell con su @can.
+    // Las entregas y lo que el estado admite, de la API; los botones, de la página con su @can.
     $this->getJson("/api/v1/ventas/{$this->venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonPath('datos.entregas.0.numero', $entrega->numeroFormateado())
@@ -207,6 +207,36 @@ test('con una sola unidad pendiente no se ofrece entregar una parte', function (
         ->assertOk()
         ->assertJsonPath('datos.unidades_pendientes_de_entregar', 1)
         ->assertJsonPath('datos.acciones.entregar', true)
+        ->assertJsonPath('datos.acciones.entregar_parte', false);
+});
+
+test('una venta devuelta en parte con unidades sin entregar ofrece entregarlas', function () {
+    $this->service->entregar($this->venta, admin(), [$this->mouse->id => 2]);
+    $this->service->devolver($this->venta, ['cantidades' => [$this->mouse->id => 1], 'metodo' => 'efectivo'], admin());
+
+    $this->getJson("/api/v1/ventas/{$this->venta->id}", bearer(usuarioCon('venta.ver')))
+        ->assertOk()
+        ->assertJsonPath('datos.estado', 'devuelta_parcial')
+        ->assertJsonPath('datos.unidades_pendientes_de_entregar', 3)
+        ->assertJsonPath('datos.acciones.entregar', true)
+        ->assertJsonPath('datos.acciones.entregar_parte', true)
+        ->assertJsonPath('datos.acciones.devolver', true);
+
+    app('auth')->forgetGuards();
+
+    $this->actingAs(usuarioCon('venta.ver', 'venta.entregar'))
+        ->get(route('ventas.entrega', $this->venta))
+        ->assertOk();
+});
+
+test('una venta devuelta en parte sin nada por entregar no ofrece la entrega', function () {
+    $this->service->entregar($this->venta, admin());
+    $this->service->devolver($this->venta, ['cantidades' => [$this->mouse->id => 1], 'metodo' => 'efectivo'], admin());
+
+    $this->getJson("/api/v1/ventas/{$this->venta->id}", bearer(usuarioCon('venta.ver')))
+        ->assertOk()
+        ->assertJsonPath('datos.unidades_pendientes_de_entregar', 0)
+        ->assertJsonPath('datos.acciones.entregar', false)
         ->assertJsonPath('datos.acciones.entregar_parte', false);
 });
 

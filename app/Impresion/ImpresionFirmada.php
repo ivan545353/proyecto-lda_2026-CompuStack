@@ -10,21 +10,17 @@ use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * La impresión de un listado por la API (D-22): el endpoint del módulo pide el enlace con la
+ * La impresión de un listado por la API: el endpoint del módulo pide el enlace con la
  * credencial, y el navegador lo abre sin ella. La firma cubre quién lo pidió, los filtros y las
- * opciones; al abrirlo se vuelve a exigir que esa cuenta siga activa y con el permiso.
- *
- * Métodos:
- *   enlace()    valida las opciones (422) y devuelve la URL firmada y temporal
- *   descarga()  el PDF o el CSV de un enlace ya verificado por el middleware `signed`
- *   archivo()   el PDF o el CSV de una consulta (desde el tramo H, el único camino: no queda impresión por la web)
+ * opciones; al abrirlo se vuelve a exigir que esa cuenta siga activa y con el permiso. Es el único
+ * camino de impresión: no queda ninguno por la web.
  */
 final class ImpresionFirmada
 {
     /** El nombre de la ruta firmada (routes/api.php). */
     public const RUTA = 'api.v1.impresiones.descarga';
 
-    /** Los listados que se imprimen por enlace, por su clave en la URL. Cada tramo suma los suyos. */
+    /** Los listados que se imprimen por enlace, por su clave en la URL. */
     public const LISTADOS = [
         'marcas'      => ListadoMarcas::class,
         'categorias'  => ListadoCategorias::class,

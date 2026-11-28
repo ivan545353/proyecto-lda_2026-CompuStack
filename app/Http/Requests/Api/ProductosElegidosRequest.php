@@ -5,13 +5,7 @@ namespace App\Http\Requests\Api;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * Con qué sugeridos entra el armador (tramo G, HL-124): `productos[]`, hasta el tope del documento, o nada
- * si se abre a mano. Una lista inválida es 422 en lugar de abrir el armador vacío (M-31, HL-120).
- *
- * Métodos:
- *   elegidos()  los ids pedidos, como enteros
- */
+/** Los sugeridos con que se abre el armador (`productos[]`, hasta un tope), o ninguno; una lista inválida es 422. */
 class ProductosElegidosRequest extends FormRequest
 {
     public function authorize(): bool
@@ -38,7 +32,11 @@ class ProductosElegidosRequest extends FormRequest
         ];
     }
 
-    /** @return array<int, int> */
+    /**
+     * Los ids pedidos, como enteros.
+     *
+     * @return array<int, int>
+     */
     public function elegidos(): array
     {
         return array_map('intval', (array) ($this->validated('productos') ?? []));

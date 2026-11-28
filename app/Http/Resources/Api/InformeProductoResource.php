@@ -6,7 +6,7 @@ use App\Support\Importe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Una fila de los productos más vendidos (tramo H): unidades netas de lo devuelto, agrupadas por la base. */
+/** Una fila de los productos más vendidos: unidades netas de lo devuelto, agrupadas por la base. */
 class InformeProductoResource extends JsonResource
 {
     public function toArray(Request $request): array

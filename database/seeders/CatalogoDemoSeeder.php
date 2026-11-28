@@ -10,13 +10,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Datos ficticios para la demostración (los pide la consigna).
- *
- * El catálogo se arma a mano y no con factories: para defender la migración hay
- * que poder comparar contra el sistema original, y para eso conviene que los
- * productos sean reconocibles. Se toman los del dump lp_2025, descartando las
- * filas basura ('asdasdas', 'afsadgasdgsdfg') que el original no validaba
- * (hallazgo B-23).
+ * Datos ficticios para la demostración. El catálogo se arma a mano y no con
+ * factories: en la demostración conviene que los productos sean reconocibles.
  */
 class CatalogoDemoSeeder extends Seeder
 {

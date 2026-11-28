@@ -13,12 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * La cuenta de la credencial (tramos B e I). Sin permiso propio: saber quién soy y cambiar la contraseña
- * propia son de toda cuenta (M-21).
- *
- * Métodos:
- *   show()        la cuenta, su rol y sus permisos
- *   contrasena()  cambia la contraseña propia y rota la credencial (HL-132)
+ * La cuenta de la credencial. Sin permiso propio: saber quién soy y cambiar la contraseña propia son de
+ * toda cuenta.
  */
 class YoController extends Controller
 {

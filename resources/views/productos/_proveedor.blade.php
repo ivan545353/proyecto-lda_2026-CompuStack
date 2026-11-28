@@ -1,10 +1,5 @@
-{{--
-    El vínculo de un producto con un proveedor, como shell (tramo D). Alta y edición comparten este
-    formulario: el alta lo muestra el comparador y la edición su propia pantalla. Los valores, las
-    opciones y la ayuda de la preferencia los pone la pantalla con lo que trae la API.
-
-    Parámetros: $productoId, $esEdicion; en la edición, $proveedorId.
---}}
+{{-- Formulario del vínculo con un proveedor, compartido por el alta y la edición.
+     Parámetros: $productoId, $esEdicion; en la edición, $proveedorId. --}}
 <form novalidate data-formulario-vinculo data-producto="{{ $productoId }}"
     @if ($esEdicion) data-proveedor="{{ $proveedorId }}" data-volver="{{ route('producto-proveedores.index', $productoId) }}" @endif>
     <p class="text-danger small" data-errores-formulario hidden></p>
@@ -12,8 +7,7 @@
     <div class="row g-3">
         <div class="col-12 col-md-5">
             @if ($esEdicion)
-                {{-- En la edición el proveedor no es un campo: lo determina la URL, y la API lo
-                     declara prohibido en el cuerpo. --}}
+                {{-- En la edición el proveedor no es un campo: lo da la URL. --}}
                 <div class="form-label">Proveedor</div>
                 <p class="form-control-plaintext fw-semibold mb-0" data-dato="proveedor"></p>
                 <div class="form-text">

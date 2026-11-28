@@ -4,7 +4,7 @@ import { paraFormulario } from '../pantallas/formato';
 import { iniciarSelectsBuscables } from './selects-buscables';
 
 /**
- * El armador de pedido: líneas con su proveedor, agrupadas por proveedor. Desde el tramo G es un
+ * El armador de pedido: líneas con su proveedor, agrupadas por proveedor. Es un
  * cliente de la API: los renglones con los que se entra vienen de `GET /compras/armador` (los
  * sugeridos elegidos, en `?productos[]=`) y guardar es `POST /compras`.
  */
@@ -34,7 +34,7 @@ export function iniciarArmadorDePedido(raiz = document) {
     const cacheProveedores = new Map();
 
     // El nombre de cada proveedor, para la cabecera de su grupo: lo dice la API al contestar
-    // quién provee cada producto (el shell no trae la lista, regla 37).
+    // quién provee cada producto (la página no trae la lista).
     const nombres = new Map();
 
     let proximoIndice = Number(armador.dataset.proximoIndice ?? 0);
@@ -67,8 +67,8 @@ export function iniciarArmadorDePedido(raiz = document) {
         if (cacheProveedores.has(productoId)) return cacheProveedores.get(productoId);
 
         try {
-            // Por el módulo central: el error ya lo trató y lo mostró él (tramo C).
-            // Tramo D: `GET /productos/{p}/proveedores`, ya en el orden en que conviene elegir.
+            // Por el módulo central: el error ya lo trató y lo mostró él.
+            // `GET /productos/{p}/proveedores`, ya en el orden en que conviene elegir.
             const cuerpo = await api.get(urlProveedores.replace('__ID__', productoId));
 
             (cuerpo.datos ?? []).forEach((proveedor) => nombres.set(String(proveedor.id), proveedor.razon_social));
@@ -191,8 +191,7 @@ export function iniciarArmadorDePedido(raiz = document) {
             : '';
 
         // Se sobrescribe lo vacío y lo que el sistema mismo sugirió antes. Lo que el
-        // usuario escribió NO se toca: corregirle un valor que cargó a mano es el
-        // error de M-31 trasladado a la pantalla.
+        // usuario escribió NO se toca: la pantalla no le corrige un valor que cargó a mano.
         const escrito = campo.value.trim();
 
         if (escrito === '' || escrito === (fila.dataset.costoSugerido ?? '')) {
@@ -415,7 +414,7 @@ export function iniciarArmadorDePedido(raiz = document) {
         mostrar(sobre.hay_pedibles);
         if (!sobre.hay_pedibles) return;
 
-        // Rechaza, no corrige (M-31): lo que dejó de hacer falta no entra, y se dice.
+        // Rechaza, no corrige: lo que dejó de hacer falta no entra, y se dice.
         if (sobre.aviso) avisar('aviso', sobre.aviso);
 
         for (const linea of sobre.datos) await agregar(linea);

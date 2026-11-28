@@ -7,33 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validación del vínculo entre un producto y un proveedor. Alta y edición.
- *
- * El PRODUCTO lo determina la ruta, nunca el cuerpo: `producto_id` está
- * prohibido, igual que `cliente_id` en DireccionRequest. Si se leyera del cuerpo,
- * alguien podría mover un vínculo a otro producto mandando un id distinto. El
- * servicio tampoco lo escribiría —recibe el producto como argumento—, pero
- * declararlo prohibido hace que el intento se vea en lugar de ignorarse: mismo
- * criterio con el que se cerró C-3.
- *
- * En la EDICIÓN el proveedor también lo determina la ruta, así que `proveedor_id`
- * pasa a `prohibited`. Cambiarle el proveedor a un vínculo no es editarlo: es
- * quitar uno y agregar otro, y cada una de esas dos cosas tiene su propia acción,
- * su propio mensaje y sus propias reglas —quitar puede estar bloqueado por un
- * pedido en curso, agregar exige que el proveedor esté activo—.
- *
- * `costo_ultimo` y `codigo_proveedor` son **`present` y no sólo `nullable`**. Es
- * la diferencia entre «lo quiero vacío» y «no mandé el campo»: sin `present`, una
- * petición que omite el costo blanquearía el que estaba guardado, que es M-31 con
- * otra ropa. Con `present`, omitirlo es un rechazo.
- *
- * En la API (tramo D) `es_preferido` tiene que venir: la ausencia ya no es «no» (M-31).
- *
- * Métodos:
- *   authorize()             true; las rutas exigen producto.editar
- *   prepareForValidation()  normaliza el importe y recorta el código
- *   rules()                 las reglas; el proveedor sólo llega en el alta
- *   messages() / attributes()
+ * Valida el alta y la edición del vínculo entre un producto y un proveedor. El producto lo da la
+ * ruta, y en la edición también el proveedor: en el cuerpo están prohibidos. `costo_ultimo`,
+ * `codigo_proveedor` y `es_preferido` tienen que venir, para que omitirlos no blanquee lo guardado.
  */
 class ProductoProveedorRequest extends FormRequest
 {
@@ -47,19 +23,13 @@ class ProductoProveedorRequest extends FormRequest
         $merge = [];
 
         if ($this->has('costo_ultimo')) {
-            // "25.000,50" → "25000.50". Lo ambiguo llega sin tocar y lo rechaza la
-            // regla `numeric`: leer "1.500" como 1,5 guardaría un costo de mil
-            // quinientos pesos como uno con cincuenta sin reportar ningún error.
+            // "25.000,50" → "25000.50"; lo ambiguo llega sin tocar y lo rechaza la regla `numeric`.
             $merge['costo_ultimo'] = Importe::normalizar($this->input('costo_ultimo'));
         }
 
         if ($this->has('codigo_proveedor')) {
             $codigo = $this->input('codigo_proveedor');
-            // Se recorta y nada más. A diferencia de `productos.codigo`, que se
-            // pasa a mayúsculas porque es NUESTRO código y tiene un UNIQUE donde
-            // "g505" y "G505" serían dos filas distintas, éste es el código del
-            // PROVEEDOR y no tiene índice: cambiarle la caja sería editar el dato
-            // de un tercero, no normalizar un formato.
+            // Sólo se recorta: es el código del proveedor, y cambiarle la caja sería editar su dato.
             $merge['codigo_proveedor'] = is_string($codigo) ? trim($codigo) : $codigo;
         }
 
@@ -72,41 +42,25 @@ class ProductoProveedorRequest extends FormRequest
         $esEdicion = $this->route('proveedor') !== null;
 
         return [
-            // En el alta se exige ACTIVO: vincular un proveedor es preparar una
-            // compra, y no corresponde preparar una con alguien dado de baja. Es
-            // el criterio de OrdenCompraRequest, y el contrario al de
-            // ProductoRequest, donde una referencia que se desactivó después tiene
-            // que poder seguir editándose. Acá esa excepción no hace falta: en la
-            // edición el proveedor no viene del cuerpo, así que un vínculo con un
-            // proveedor inactivo se sigue pudiendo editar igual.
+            // En el alta el proveedor tiene que estar activo: vincularlo es preparar una compra.
             'proveedor_id' => $esEdicion
                 ? ['prohibited']
                 : [
                     'required', 'integer',
                     Rule::exists('proveedores', 'id')->where('activo', true),
 
-                    // Primera barrera de la PK compuesta, la que produce un mensaje
-                    // en español. La segunda está en ProductoProveedorService, que
-                    // rechaza dentro del bloqueo: entre que esta regla consulta y
-                    // el insert ocurre, otra pestaña puede insertar el mismo par.
+                    // El servicio lo vuelve a revisar dentro del bloqueo, por si otra pestaña inserta el mismo par.
                     Rule::unique('producto_proveedor', 'proveedor_id')
                         ->where('producto_id', $producto->id),
                 ],
 
-            // `present` a propósito: ver el docblock de la clase.
-            //
-            // `gt:0` y no `min:0`: cero no significa «no sé cuánto cobra», para eso
-            // está vacío. Un costo de cero diría que lo regala, y la comparación de
-            // precios lo pondría primero. 9.999.999.999,99 es el máximo que entra
-            // en decimal(12,2), y `decimal:0,2` rechaza un tercer decimal en vez de
-            // dejar que la base lo redondee en silencio.
+            // `gt:0`: «no sé cuánto cobra» es vacío, no cero. El máximo es el de decimal(12,2).
             'costo_ultimo' => ['present', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
 
             'codigo_proveedor' => ['present', 'nullable', 'string', 'max:40'],
 
             'es_preferido' => ['required', 'boolean'],
 
-            // El producto lo determina la ruta, no el cuerpo de la petición.
             'producto_id' => ['prohibited'],
         ];
     }

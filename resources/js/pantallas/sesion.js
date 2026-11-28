@@ -1,4 +1,4 @@
-// El ingreso y la salida de la administración, por la API (tramo C), y las dos contraseñas (tramo I): la
+// El ingreso y la salida de la administración, por la API, y las dos contraseñas: la
 // propia y la que se fija con el enlace. La credencial la maneja el módulo central: estas pantallas nunca
 // la ven.
 
@@ -85,7 +85,7 @@ export function iniciarCambioDeContrasena() {
 
 /**
  * Fijar la contraseña con el enlace. No abre sesión: una cuenta de gestión va al ingreso con el aviso;
- * una de la tienda ve que ya puede entrar desde la app (D-26).
+ * una de la tienda ve que ya puede entrar desde la app.
  */
 export function iniciarRestablecimiento() {
     const formulario = document.querySelector('form[data-formulario-restablecer]');

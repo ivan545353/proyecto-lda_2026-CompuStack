@@ -9,10 +9,7 @@ use App\Models\Venta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
-/**
- * El kardex: cada entrada y salida de stock, con lo que había antes y lo que quedó. Desde el tramo F
- * se imprime por enlace firmado (D-22), con la misma consulta que lista la API.
- */
+/** El kardex imprimible: cada entrada y salida de stock, con lo que había antes y lo que quedó. */
 final class ListadoMovimientos extends Listado implements ImprimiblePorEnlace
 {
     public function permiso(): string
@@ -20,7 +17,7 @@ final class ListadoMovimientos extends Listado implements ImprimiblePorEnlace
         return 'stock.ver';
     }
 
-    /** La del kardex de la pantalla: del más nuevo al más viejo, con el id para desempatar. */
+    /** La consulta del kardex, la misma para la pantalla y para imprimir: del más nuevo al más viejo. */
     public function consulta(array $filtros): Builder
     {
         return MovimientoStock::query()
@@ -65,7 +62,7 @@ final class ListadoMovimientos extends Listado implements ImprimiblePorEnlace
         return true;
     }
 
-    /** Sin total de cantidades: sumar unidades de productos distintos no da un número que signifique algo. */
+    /** Las columnas, sin total: sumar unidades de productos distintos no significa nada. */
     public function columnas(): array
     {
         return [
@@ -75,7 +72,7 @@ final class ListadoMovimientos extends Listado implements ImprimiblePorEnlace
             new Columna('tipo', 'Tipo', fn (MovimientoStock $movimiento) => $movimiento->tipoTexto()),
             new Columna('cantidad', 'Cantidad', fn (MovimientoStock $movimiento) => $movimiento->cantidad,
                 Columna::ENTERO),
-            // «12 → 15», como en la pantalla: el stock que había y el que quedó (tramo B).
+            // «12 → 15»: el stock que había y el que quedó.
             new Columna('stock', 'Stock',
                 fn (MovimientoStock $movimiento) => "{$movimiento->stock_anterior} → {$movimiento->stock_resultante}"),
             new Columna('anterior', 'Stock anterior', fn (MovimientoStock $movimiento) => $movimiento->stock_anterior,

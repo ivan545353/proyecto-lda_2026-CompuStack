@@ -13,10 +13,7 @@ Artisan::command('inspire', function () {
 | Tareas programadas
 |--------------------------------------------------------------------------
 |
-| El sistema original no tenía nada parecido: la reposición se hacía mirando el
-| listado de productos a ojo.
-|
-| A las siete de la mañana, antes de que abra el negocio: el administrativo
+| La reposición: a las siete de la mañana, antes de que abra el negocio: el administrativo
 | llega y encuentra los borradores esperando aprobación, con el día entero por
 | delante para llamar al proveedor. A una hora de movimiento, el stock cambia
 | mientras el comando lo lee.
@@ -32,7 +29,7 @@ Artisan::command('inspire', function () {
 Schedule::command('compras:generar-reposicion --isolated')->dailyAt('07:00');
 
 /*
-| Cada minuto, las reservas vencidas de la tienda (tramo E: los checkouts). La reserva de un
+| Cada minuto, las reservas vencidas de los checkouts de la tienda. La reserva de un
 | checkout dura 20 minutos y baja el disponible que ve el cajero: barrer cada hora dejaría ese
 | stock trabado hasta tres veces su plazo. Un minuto es lo más fino que da el cron, y la
 | consulta usa el índice (`estado`, `reservado_hasta`): sin nada vencido, no lee ninguna fila.

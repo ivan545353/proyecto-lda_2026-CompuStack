@@ -72,7 +72,7 @@ function admin(): \App\Models\User
 
 /**
  * El encabezado con una credencial real de esa cuenta, emitida como en `POST /api/v1/sesion`.
- * Es el helper de la Etapa 3 para llamar a la API (tramo B): con `actingAs($u, 'sanctum')` no
+ * Es el helper para llamar a la API: con `actingAs($u, 'sanctum')` no
  * hay credencial, y la vigencia, la revocación y el cierre de sesión quedarían sin probar.
  * Uso: `$this->getJson('/api/v1/yo', bearer(usuarioCon('venta.crear')))`.
  */
@@ -82,9 +82,9 @@ function bearer(\App\Models\User $usuario): array
 }
 
 /**
- * Entra a la administración como el formulario (tramo C, D-30): la API emite la credencial y,
- * si la emitió, la cookie la lleva a la portada. Devuelve la respuesta del ingreso. Cada pedido
- * empieza sin guard en memoria, como en producción. Es lo que reemplaza a `post(route('login.attempt'))`.
+ * Entra a la administración como el formulario: la API emite la credencial y, si la emitió, la
+ * cookie la lleva a la portada. Devuelve la respuesta del ingreso. Cada pedido empieza sin guard
+ * en memoria, como en producción.
  */
 function ingresoAdministracion($test, string $email, string $password)
 {
@@ -167,7 +167,7 @@ function datosDeClienteDeTienda(array $sobreescribir = []): array
 /**
  * Datos válidos para EDITAR a una persona ya existente.
  *
- * Sin `password` ni `rol_id`: los dos están prohibidos en la edición (C-3), así
+ * Sin `password` ni `rol_id`: los dos están prohibidos en la edición, así
  * que un payload de edición que los incluyera no sería un payload válido.
  */
 function datosDeEdicionDe(\App\Models\User $usuario, array $sobreescribir = []): array
@@ -321,7 +321,7 @@ function lineaDePedido(
  * Datos válidos de una venta de mostrador, tal como los va a dejar el Form Request.
  *
  * No hay modalidad de precio: el mostrador cotiza con `precio_contado` y eso no se
- * elige. `precio_lista` es del canal online de la Etapa 2.
+ * elige. `precio_lista` es del canal online.
  */
 function datosDeVenta(array $lineas, array $sobreescribir = []): array
 {
@@ -377,8 +377,7 @@ function ventaCobrada(
     ?\App\Models\User $cajero = null,
     string $metodo = 'efectivo',
 ): \App\Models\Venta {
-    // Por omisión cada uno es un administrador distinto, como antes de que el panel
-    // necesitara distinguirlos: quién vendió y quién cobró son dos preguntas (M-19).
+    // Por omisión cada uno es un administrador distinto: quién vendió y quién cobró son dos preguntas.
     $vendedor ??= admin();
     $cajero   ??= admin();
 
@@ -533,7 +532,7 @@ function loteDePrueba(array $cambios = []): \App\Models\LoteAjuste
  * Las claves de permiso de un módulo, leídas de la base.
  *
  * La usan los datasets de permisos para armar «todos los permisos del módulo menos
- * el de esta ruta», que es la primera mitad de C-2. Sale del seeder y no de una
+ * el de esta ruta», que es la primera mitad de la prueba de un permiso. Sale del seeder y no de una
  * lista escrita en el test: una lista copiada se desactualiza el día que el módulo
  * gana una acción, y ese día es justamente cuando el test tendría que cubrirla.
  *

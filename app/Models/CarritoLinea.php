@@ -7,11 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Renglón del carrito: un producto y una cantidad. Los precios se leen del producto vigente;
- * las referencias sólo detectan que cambiaron (D-11).
- *
- * Relaciones:
- *   carrito()   BelongsTo
- *   producto()  BelongsTo
+ * las referencias sólo detectan que cambiaron.
  */
 class CarritoLinea extends Model
 {

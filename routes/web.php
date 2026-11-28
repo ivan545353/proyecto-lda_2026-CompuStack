@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 | exige. Un permiso mal escrito acá deniega el acceso; nunca lo concede.
 |
 | Grupos:
-|   guest            el formulario de ingreso (entrar y salir van por la API: tramo C, D-30)
+|   guest            el formulario de ingreso (entrar y salir van por la API)
 |   auth             la cuenta propia (sólo la página)
 |   auth + gestion   todo el sistema de gestión
 |
@@ -49,14 +49,14 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/restablecer/{token}', [RestablecerPasswordController::class, 'mostrar'])
         ->name('password.reset');
-    // Fijar la contraseña con el enlace: POST /api/v1/contrasena/restablecer (tramo I).
+    // Fijar la contraseña con el enlace: POST /api/v1/contrasena/restablecer.
 });
 
 // CUENTA PROPIA
 Route::middleware('auth')->group(function () {
     Route::get('/cuenta/password', [CuentaController::class, 'editarPassword'])
         ->name('cuenta.password.edit');
-    // El cambio: PUT /api/v1/yo/contrasena, que rota la credencial (tramo I, HL-132).
+    // El cambio: PUT /api/v1/yo/contrasena, que rota la credencial.
 });
 
 // Sistema de gestión
@@ -70,7 +70,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/panel/general', [PanelController::class, 'general'])
         ->middleware('can:panel.ver_global')->name('panel.general');
 
-    // Catálogo — Marcas: sólo pantallas; las operaciones van por la API (tramo D)
+    // Catálogo — Marcas: sólo pantallas; las operaciones van por la API
     Route::get('/marcas', [MarcaController::class, 'index'])
         ->middleware('can:marca.ver')
         ->name('marcas.index');
@@ -87,14 +87,14 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/productos', [ProductoController::class, 'index'])
         ->middleware('can:producto.ver')->name('productos.index');
 
-    // Las operaciones y la impresión, por la API (tramo D): acá sólo quedan las pantallas.
+    // Las operaciones y la impresión, por la API: acá sólo quedan las pantallas.
     Route::get('/productos/crear', [ProductoController::class, 'create'])
         ->middleware('can:producto.crear')->name('productos.create');
 
     Route::get('/productos/{producto}/editar', [ProductoController::class, 'edit'])
         ->middleware('can:producto.editar')->name('productos.edit');
 
-    // Proveedores de un producto: el comparador de precios. Las operaciones, por la API (tramo D).
+    // Proveedores de un producto: el comparador de precios. Las operaciones, por la API.
     Route::middleware('can:producto.editar')->group(function () {
     Route::get('/productos/{producto}/proveedores', [ProductoProveedorController::class, 'index'])
         ->name('producto-proveedores.index');
@@ -104,7 +104,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
 });
 
     // Personas — Personal (cuentas de ámbito gestión): sólo las páginas; el alta, la edición, la baja,
-    // el cambio de rol y el enlace de restablecimiento, por la API (tramo I).
+    // el cambio de rol y el enlace de restablecimiento, por la API.
     Route::get('/personal', [PersonalController::class, 'index'])
         ->middleware('can:usuario.ver')->name('personal.index');
 
@@ -117,7 +117,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/personal/{usuario}/rol', [PersonalController::class, 'editarRol'])
         ->middleware('can:usuario.cambiar_rol')->name('personal.rol.edit');
 
-    // Personas — Clientes: sólo las páginas; las operaciones y la impresión, por la API (tramo E).
+    // Personas — Clientes: sólo las páginas; las operaciones y la impresión, por la API.
     Route::get('/clientes', [ClienteController::class, 'index'])
         ->middleware('can:cliente.ver')->name('clientes.index');
 
@@ -127,7 +127,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/clientes/{cliente}/editar', [ClienteController::class, 'edit'])
         ->middleware('can:cliente.editar')->name('clientes.edit');
 
-    // Direcciones del cliente: sólo las páginas; las operaciones, por la API (tramo E).
+    // Direcciones del cliente: sólo las páginas; las operaciones, por la API.
     Route::middleware('can:cliente.editar')->group(function () {
         Route::get('/clientes/{cliente}/direcciones/crear', [DireccionController::class, 'create'])
             ->name('direcciones.create');
@@ -151,21 +151,21 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/proveedores', [ProveedorController::class, 'index'])
         ->middleware('can:proveedor.ver')->name('proveedores.index');
 
-    // Sólo las páginas: las operaciones y la impresión, por la API (tramo E).
+    // Sólo las páginas: las operaciones y la impresión, por la API.
     Route::get('/proveedores/crear', [ProveedorController::class, 'create'])
         ->middleware('can:proveedor.crear')->name('proveedores.create');
 
     Route::get('/proveedores/{proveedor}/editar', [ProveedorController::class, 'edit'])
         ->middleware('can:proveedor.editar')->name('proveedores.edit');
 
-    // Compras — Stock y kardex: las pantallas. El kardex, su impresión y el ajuste están en la API (tramo F).
+    // Compras — Stock y kardex: las pantallas. El kardex, su impresión y el ajuste están en la API.
     Route::get('/stock', [StockController::class, 'index'])
         ->middleware('can:stock.ver')->name('stock.index');
 
     Route::get('/stock/{producto}/ajuste', [StockController::class, 'crearAjuste'])
         ->middleware('can:stock.ajustar')->name('stock.ajuste.create');
 
-    // Compras. Desde el tramo G sólo las pantallas: toda escritura y el PDF van por `/api/v1/compras`.
+    // Compras. Sólo las pantallas: toda escritura y el PDF van por `/api/v1/compras`.
     Route::get('/compras', [CompraController::class, 'index'])
         ->middleware('can:compra.ver')->name('compras.index');
 
@@ -187,7 +187,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
         ->whereNumber('orden')
         ->middleware('can:compra.recibir')->name('compras.recepcion');
 
-    // Ventas: sólo páginas. Las escrituras y las descargas van por /api/v1/ventas (tramo H).
+    // Ventas: sólo páginas. Las escrituras y las descargas van por /api/v1/ventas.
     Route::get('/ventas', [VentaController::class, 'index'])
         ->middleware('can:venta.ver')->name('ventas.index');
         
@@ -234,14 +234,14 @@ Route::middleware(['auth', 'gestion'])->group(function () {
     Route::get('/precios/simulador', [PrecioController::class, 'simulador'])
         ->middleware('can:precio.ver')->name('precios.simulador');
 
-    // Precios — ajuste masivo: las pantallas; aplicar y deshacer están en la API (tramo F).
+    // Precios — ajuste masivo: las pantallas; aplicar y deshacer están en la API.
     Route::get('/precios/ajuste', [AjusteMasivoController::class, 'index'])
         ->middleware('can:precio.ajustar_masivo')->name('precios.ajuste');
 
     Route::get('/precios/lotes', [AjusteMasivoController::class, 'lotes'])
         ->middleware('can:precio.ver')->name('precios.lotes');
 
-    // Las pantallas de edición; las operaciones están en la API (tramo F).
+    // Las pantallas de edición; las operaciones están en la API.
     Route::middleware('can:precio.editar')->group(function () {
             Route::get('/precios/impuestos/crear', [PrecioController::class, 'crearImpuesto'])
                 ->name('precios.impuestos.create');
@@ -256,7 +256,7 @@ Route::middleware(['auth', 'gestion'])->group(function () {
                 ->name('precios.factores.edit');
         });
 
-    // Roles: sólo las páginas; el alta, la edición y la baja, por la API (tramo I).
+    // Roles: sólo las páginas; el alta, la edición y la baja, por la API.
     Route::middleware('can:rol.editar')->group(function () {
         Route::get('/roles/crear', [RolController::class, 'create'])->name('roles.create');
         Route::get('/roles/{rol}/editar', [RolController::class, 'edit'])->name('roles.edit');

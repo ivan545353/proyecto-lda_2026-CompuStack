@@ -1,4 +1,4 @@
-// Los dos informes de ventas, por la API (tramo H): `GET /informes/vendedores` y `GET /informes/productos`.
+// Los dos informes de ventas, por la API: `GET /informes/vendedores` y `GET /informes/productos`.
 // Son listados paginados con el período del panel; el filtro es un GET a la misma pantalla.
 
 import { pesos } from './formato';

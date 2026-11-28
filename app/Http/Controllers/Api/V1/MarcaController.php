@@ -15,23 +15,14 @@ use App\Services\MarcaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Las marcas (tramo D): traduce entre el contrato y MarcaService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()      listado filtrado y paginado, con cuántos productos tiene cada una
- *   impresion()  el enlace firmado del mismo listado, en PDF o CSV (D-22)
- *   show()       una marca
- *   store()      alta (201)
- *   update()     edición; el mensaje dice qué pasó con los productos al desactivarla
- *   destroy()    baja física o lógica, según tenga productos; el mensaje dice cuál fue
- */
+/** Endpoints de marcas. */
 class MarcaController extends Controller
 {
     public function __construct(private MarcaService $service)
     {
     }
 
+    /** El listado filtrado y paginado, con la cantidad de productos de cada marca. */
     public function index(MarcaFiltroRequest $request, ListadoMarcas $listado): JsonResponse
     {
         $pagina = $listado->consulta($request->validated())
@@ -42,6 +33,7 @@ class MarcaController extends Controller
         return Paginado::respuesta($pagina, MarcaResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(MarcaFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -49,11 +41,13 @@ class MarcaController extends Controller
         ));
     }
 
+    /** Una marca, con la cantidad de productos. */
     public function show(Marca $marca): JsonResponse
     {
         return Recurso::respuesta(new MarcaResource($marca->loadCount('productos')));
     }
 
+    /** Crea una marca (201). */
     public function store(MarcaRequest $request): JsonResponse
     {
         $marca = $this->service->crear($this->datos($request), $request->file('logo'));
@@ -61,6 +55,7 @@ class MarcaController extends Controller
         return Recurso::respuesta(new MarcaResource($marca), 201, "Marca «{$marca->nombre}» creada.");
     }
 
+    /** Actualiza una marca; el mensaje dice qué pasó con sus productos si se desactivó. */
     public function update(MarcaRequest $request, Marca $marca): JsonResponse
     {
         $activos     = $marca->productosActivos();
@@ -84,7 +79,7 @@ class MarcaController extends Controller
         return Recurso::respuesta(new MarcaResource($marca->loadCount('productos')), 200, $mensaje);
     }
 
-    /** No miente sobre lo que pasó: «eliminada» sólo si de verdad se borró la fila (regla 2). */
+    /** Borra o desactiva la marca y dice cuál de las dos. */
     public function destroy(Marca $marca): JsonResponse
     {
         $id      = $marca->id;

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): los lotes y cuál se puede deshacer los trae pantallas/ajuste-masivo.js. --}}
+{{-- Los lotes y cuál se puede deshacer los trae pantallas/ajuste-masivo.js. --}}
 
 @section('title', 'Historial de ajustes')
 

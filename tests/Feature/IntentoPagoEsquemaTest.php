@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 uses(RefreshDatabase::class);
 
 /**
- * El esquema de los intentos de pago (tramo G), con `Schema::getColumns()` para correr solo.
+ * El esquema de los intentos de pago, con `Schema::getColumns()` para correr solo.
  */
 
 beforeEach(function () {
@@ -49,7 +49,7 @@ test('lo que todavia no se sabe es nulo', function () {
 });
 
 test('actualizar un intento no le pisa el vencimiento', function () {
-    // HL-73: un TIMESTAMP NOT NULL sin DEFAULT recibía ON UPDATE CURRENT_TIMESTAMP en MariaDB.
+    // Un TIMESTAMP NOT NULL sin DEFAULT recibe ON UPDATE CURRENT_TIMESTAMP en MariaDB.
     $intento = new IntentoPago;
     $intento->venta_id   = \App\Models\Venta::factory()->create()->id;
     $intento->pasarela   = 'mercadopago';
@@ -66,7 +66,7 @@ test('actualizar un intento no le pisa el vencimiento', function () {
 });
 
 test('actualizar un pago no le pisa la fecha del hecho', function () {
-    // HL-73, la misma trampa en `pagos.fecha` (Etapa 1): la fecha impresa es la del cobro.
+    // La misma trampa en `pagos.fecha`: la fecha impresa es la del cobro.
     $pago = (\App\Models\Venta::factory()->create())->pagos()->make(['metodo' => 'efectivo', 'monto' => '100.00']);
     $pago->fecha = now()->subDay()->startOfSecond();
     $pago->save();

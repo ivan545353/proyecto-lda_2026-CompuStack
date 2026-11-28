@@ -26,9 +26,7 @@ test('el administrador tiene todos los permisos', function () {
 });
 
 test('un vendedor no puede cobrar ni anular', function () {
-    // Regresión del hallazgo C-2. En el sistema original 'cobrar' y
-    // 'updateEstado' caían en el fallback `?? "can_update"`, y el vendedor tenía
-    // can_update = 1 sobre el módulo sale: podía anular ventas ya cobradas.
+    // Cobrar y anular son permisos propios: poder editar no los concede.
     $claves = Rol::where('nombre', 'Vendedor')->first()->permisos()->pluck('clave');
 
     expect($claves)->toContain('venta.crear');
@@ -67,7 +65,7 @@ test('el mostrador entrega y el administrativo no', function () {
 });
 
 test('solo el administrador puede cambiar roles', function () {
-    // Cierra el camino del hallazgo C-3: el cambio de rol es un permiso propio,
+    // El cambio de rol es un permiso propio,
     // no una consecuencia de poder editar un usuario.
     $conPermiso = Rol::whereHas('permisos', fn ($q) => $q->where('clave', 'usuario.cambiar_rol'))
         ->pluck('nombre');
@@ -79,11 +77,10 @@ test('el rol Cliente es de tienda y no tiene permisos de gestion', function () {
     $cliente = Rol::where('nombre', 'Cliente')->first();
 
     expect($cliente->ambito)->toBe('tienda');
-    // Lo que fijaba la Etapa 1 sigue: ningún permiso de gestión. Desde el tramo D tiene
-    // exactamente los de la tienda (HL-52).
+    // Ningún permiso de gestión, y exactamente los de la tienda.
     expect($cliente->permisos()->where('modulo', '!=', 'tienda')->count())->toBe(0);
     expect($cliente->permisos()->pluck('clave')->sort()->values()->all())
-        ->toBe(['tienda.cargar_comprobante', 'tienda.comprar', 'tienda.ver_pedidos', 'tienda.ver_precios']);   // + tramo L (D-27)
+        ->toBe(['tienda.cargar_comprobante', 'tienda.comprar', 'tienda.ver_pedidos', 'tienda.ver_precios']);
 });
 
 test('el vendedor solo ve su propio panel', function () {
@@ -113,7 +110,7 @@ test('el administrador se crea con su fila de empleado', function () {
 });
 
 test('el hash de contrasena queda oculto al serializar el usuario', function () {
-    // Hallazgo C-1: el DTO del original devolvía la clave en toArray().
+    // El hash no sale al serializar.
     $this->seed(UsuarioAdministradorSeeder::class);
 
     $usuario = User::whereHas('rol', fn ($q) => $q->where('nombre', 'Administrador'))->firstOrFail();

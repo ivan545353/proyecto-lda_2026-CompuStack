@@ -22,6 +22,7 @@ class Empleado extends Model
         ];
     }
 
+    /** La cuenta de la persona. */
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -30,19 +30,15 @@ function datosDeEdicionDelVinculo(array $sobreescribir = []): array
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Las seis exigen producto.editar. Se prueban las dos mitades: con todos los
-| permisos del módulo MENOS producto.editar se deniega, y con sólo producto.editar
-| se permite. Sin la primera mitad, una ruta protegida por el permiso equivocado
-| pasaría desapercibida (C-2).
+| Todas exigen producto.editar: con todos los permisos del módulo menos ése se
+| deniega, y con sólo ése se permite.
 |
-| PERMISOS_PRODUCTO se reutiliza de ProductoModuloTest: Pest carga todos los
-| archivos en el mismo proceso, así que declararla de nuevo sería un error fatal.
-| Y es correcto que sea la misma lista: éstas son rutas del módulo de productos.
+| PERMISOS_PRODUCTO viene de ProductoModuloTest: Pest carga todos los archivos en
+| el mismo proceso, y declararla de nuevo sería un error fatal.
 |
 */
 
-// Desde el tramo D las dos pantallas son shells y las acciones son de la API (las de escritura se
-// retiraron de la web). Se prueban las mismas dos mitades sobre cada camino.
+// Las pantallas web y las acciones de la API, con las mismas dos mitades.
 dataset('rutas de proveedores del producto', [
     'comparador'         => ['get', 'producto-proveedores.index', false],
     'formulario edicion' => ['get', 'producto-proveedores.edit',  true],
@@ -111,9 +107,7 @@ test('el permiso del endpoint alcanza para pasar', function (string $metodo, str
 test('quien solo puede ver productos no recibe el enlace al comparador', function () {
     $producto = Producto::factory()->create();
 
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la interfaz no ofrezca lo que va a rechazar (M-33).
-    // Desde el tramo D la fila es una plantilla: el enlace lleva __ID__. Y en la otra dirección, sí.
+    // La fila es una plantilla, con el enlace en __ID__: sin el permiso no lo trae, y con él sí.
     $enlace = route('producto-proveedores.index', '__ID__');
 
     $this->actingAs(usuarioCon('producto.ver'))
@@ -127,7 +121,7 @@ test('quien solo puede ver productos no recibe el enlace al comparador', functio
         ->assertSee($enlace, false);
 });
 
-// Regla 37: los shells llegan sin el producto ni sus proveedores.
+// Las pantallas llegan sin el producto ni sus proveedores.
 test('los shells del comparador no traen datos de negocio', function () {
     $producto  = Producto::factory()->create(['nombre' => 'Producto Secreto']);
     $proveedor = Proveedor::factory()->create(['razon_social' => 'Austral Secreta']);
@@ -172,7 +166,7 @@ test('el comparador ordena por costo, marca el mas barato y marca el elegido', f
         ->assertJsonPath('datos.0.costo_ultimo', '10000.00')
         ->assertJsonPath('datos.2.costo_ultimo', null);
 
-    // Los textos de las dos marcas siguen en la plantilla del shell.
+    // Los textos de las dos marcas siguen en la plantilla de la página.
     $this->actingAs(usuarioCon('producto.editar'))
         ->get(route('producto-proveedores.index', $producto))
         ->assertSee('Más barato')
@@ -294,8 +288,7 @@ test('omitir el costo se rechaza en vez de blanquear el guardado', function () {
 
     $this->service->vincular($producto, datosDeVinculo($proveedor));
 
-    // La diferencia entre «lo quiero vacío» y «no mandé el campo». Sin `present`,
-    // esto guardaría null sin que nadie lo pidiera: M-31 con otra ropa.
+    // «No mandé el campo» no es «lo quiero vacío»: omitirlo se rechaza.
     $datos = datosDeEdicionDelVinculo();
     unset($datos['costo_ultimo']);
 
@@ -339,7 +332,7 @@ test('rechaza el intento de mover el vinculo a otro producto', function () {
         ->assertJsonValidationErrors('producto_id', 'errores');
 });
 
-// En la API el checkbox no se adivina: sin `es_preferido`, el alta se rechaza (M-31).
+// Sin `es_preferido`, el alta se rechaza.
 test('la API pide la preferencia en vez de suponerla', function () {
     $producto  = Producto::factory()->create();
     $proveedor = Proveedor::factory()->create();
@@ -411,8 +404,7 @@ test('la baja bloqueada por un pedido en curso vuelve con el motivo', function (
 
     OrdenCompra::factory()->conLinea($producto, 5)->create(['proveedor_id' => $proveedor->id]);
 
-    // La ReglaDeNegocioException se traduce en bootstrap/app.php, no en el
-    // controlador: no hay try/catch en ningún lado (M-30). En la API es un 409 con su motivo.
+    // La ReglaDeNegocioException llega como 409 con su motivo.
     $this->deleteJson("/api/v1/productos/{$producto->id}/proveedores/{$proveedor->id}", [], bearer(usuarioCon('producto.editar')))
         ->assertConflict()
         ->assertJsonPath('codigo', 'regla_de_negocio');
@@ -428,9 +420,7 @@ test('la pantalla no ofrece quitar un proveedor con pedido en curso', function (
 
     OrdenCompra::factory()->conLinea($producto, 5)->create(['proveedor_id' => $proveedor->id]);
 
-    // No se ofrece el camino que el sistema va a negar, y el botón se reemplaza
-    // por el motivo en lugar de desaparecer sin explicación.
-    // Desde el tramo D la fila la arma la pantalla: lo que decide es `pedido_en_curso`.
+    // La pantalla reemplaza el botón por el motivo según `pedido_en_curso`.
     $orden = OrdenCompra::query()->latest('id')->first();
 
     $this->getJson("/api/v1/productos/{$producto->id}/proveedores?forma=comparador", bearer(usuarioCon('producto.editar')))

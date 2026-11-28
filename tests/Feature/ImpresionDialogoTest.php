@@ -17,20 +17,16 @@ beforeEach(function () {
     };
 });
 
-// Los migrados a la API (tramo D): el botón y el diálogo piden el enlace firmado al endpoint.
-// Ya no funcionan sin JavaScript: la credencial viaja como Bearer, y sólo la manda el JS (HL-111).
+// El botón y el diálogo piden el enlace firmado al endpoint. No funcionan sin JavaScript: la
+// credencial viaja como Bearer, y sólo la manda el JS.
 dataset('listados con dialogo por la API', [
     'catálogo'   => ['productos.index', '/productos/impresion', 'producto.ver'],
     'categorías' => ['categorias.index', '/categorias/impresion', 'categoria.ver'],
     'marcas'     => ['marcas.index', '/marcas/impresion', 'marca.ver'],
     'proveedores' => ['proveedores.index', '/proveedores/impresion', 'proveedor.ver'],
     'clientes'   => ['clientes.index', '/clientes/impresion', 'cliente.ver'],
-    // Tramo F.
     'kardex'     => ['stock.index', '/stock/movimientos/impresion', 'stock.ver'],
-    // Tramo G.
     'compras'    => ['compras.index', '/compras/impresion', 'compra.ver'],
-    // Tramo H: era el último listado con el diálogo de la web. Sus dos tests de «funciona sin
-    // JavaScript» salieron con él: las mismas aserciones viven en los dos de abajo, contra el endpoint.
     'ventas'     => ['ventas.index', '/ventas/impresion', 'venta.ver'],
 ]);
 

@@ -18,17 +18,12 @@ beforeEach(function () {
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Cierra C-2 sobre este módulo. El AuthorizationHandlerMiddleware original
-| traducía cada acción a una de cuatro banderas CRUD con `?? "can_update"`, así
-| que toda acción fuera del CRUD —y cambiar el rol es exactamente eso— heredaba
-| el permiso de actualizar.
-|
 | Se prueban las dos mitades: con todos los permisos del módulo MENOS el de la
 | ruta se deniega, y con SÓLO el de la ruta se permite. Sin la primera mitad,
 | una ruta protegida por el permiso equivocado pasaría desapercibida.
 |
-| Desde el tramo I las pantallas siguen en la web y las operaciones están en la
-| API: las dos mitades se prueban sobre cada una.
+| Las pantallas están en la web y las operaciones en la API: las dos mitades se
+| prueban sobre cada una.
 |
 */
 
@@ -40,7 +35,7 @@ dataset('rutas de usuarios', [
     'pantalla de rol'   => ['get', 'personal.rol.edit', 'usuario.cambiar_rol', true],
 ]);
 
-// Las operaciones, en la API (tramo I). `{usuario}` se reemplaza por el del test.
+// Las operaciones, en la API. `{usuario}` se reemplaza por el del test.
 dataset('endpoints del personal', [
     'listado'          => ['get',    '/api/v1/personal',                                   'usuario.ver'],
     'ficha'            => ['get',    '/api/v1/personal/{usuario}',                         'usuario.ver'],
@@ -107,8 +102,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
     $objetivo = User::factory()->conRol('Vendedor')->create();
 
     // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la interfaz no ofrezca lo que va a rechazar
-    // (M-33: el frontend original mostraba pantallas que el backend rechazaba).
+    // arriba. Esto verifica que la interfaz no ofrezca lo que va a rechazar.
     $this->actingAs(usuarioCon('usuario.ver'))
         ->get(route('personal.index'))
         ->assertOk()
@@ -117,7 +111,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertDontSee('data-accion="editar"', false)
         ->assertDontSee('data-listado-eliminar', false);
 
-    // Desde el tramo I la fila es una plantilla del shell: quien sí tiene los permisos la recibe con los botones.
+    // La fila es una plantilla de la página: quien sí tiene los permisos la recibe con los botones.
     app('auth')->forgetGuards();
 
     $this->actingAs(usuarioCon('usuario.ver', 'usuario.crear', 'usuario.editar', 'usuario.eliminar'))
@@ -129,11 +123,8 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
 
 /*
 |--------------------------------------------------------------------------
-| C-1: el hash de contraseña no sale nunca
+| El hash de contraseña no sale nunca
 |--------------------------------------------------------------------------
-|
-| UserDao::list() hacía `SELECT u.*` y UserDto::toArray() incluía la clave, así
-| que /user/list devolvía el hash bcrypt de todos los personal.
 |
 | $hidden solo actúa al serializar: un Resource que nombrara la columna la
 | mandaría igual. Por eso son dos tests y no uno.
@@ -200,9 +191,8 @@ test('el formulario de edicion tampoco expone el hash', function () {
 | Filtros y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| A-24 y A-25. Los scopes ya tienen su test en UsuarioFiltrosTest; estos
-| prueban el cableado entre la URL y el scope, que es exactamente lo que estaba
-| roto: el UserController mandaba `nombres` y el UserDao leía `perfil_id`.
+| Los scopes ya tienen su test en PersonalFiltrosTest; estos prueban el cableado
+| entre la URL y el scope, y que la paginación conserve el filtro.
 |
 */
 
@@ -242,7 +232,7 @@ test('el parametro situacion llega al listado y filtra', function () {
 });
 
 test('un filtro inexistente se rechaza con el error en su campo', function () {
-    // Antes volvía al listado limpio con un aviso; en la API un filtro inválido es 422 en su campo (HL-120).
+    // En la API un filtro inválido es 422 en su campo.
     $this->getJson('/api/v1/personal?estado=cualquiera', bearer(usuarioCon('usuario.ver')))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('estado', 'errores');
@@ -270,9 +260,8 @@ test('el listado pagina de a 15 y los enlaces conservan el filtro', function () 
 | Validación: rechaza, no vacía
 |--------------------------------------------------------------------------
 |
-| M-31. setNombre() convertía en cadena vacía todo nombre de más de 100
-| caracteres y setCorreo() hacía lo mismo con un mail inválido; el servicio
-| informaba después "el correo es obligatorio", que no describe el problema.
+| Un nombre demasiado largo o un correo inválido se rechazan con su motivo, no
+| se vacían para fallar después con otro mensaje.
 |
 */
 
@@ -323,7 +312,7 @@ test('la fecha de ingreso no puede ser futura', function () {
 });
 
 test('el acceso se envia siempre: si falta, se rechaza', function () {
-    // M-31 en la API: ya no hay casilla que, desmarcada, no se envíe. Antes `activo` faltante se leía como `false`.
+    // En la API no hay casilla que, desmarcada, no se envíe: `activo` faltante se rechaza.
     $datos = datosDeEmpleado();
     unset($datos['activo']);
 
@@ -355,12 +344,11 @@ test('el alta de personal crea la cuenta y su legajo', function () {
 
 /*
 |--------------------------------------------------------------------------
-| C-3: escalada de privilegios
+| Escalada de privilegios
 |--------------------------------------------------------------------------
 |
-| UserController::update() armaba el DTO desde el body con `perfil_id` incluido
-| y nunca comparaba el id del body contra el del token: cualquiera con permiso
-| de edición se asignaba el perfil Administrador.
+| Nadie con permiso de edición puede asignarse otro rol: el rol no es un campo
+| de la edición, y nadie se cambia el rol a sí mismo.
 |
 */
 
@@ -412,9 +400,8 @@ test('el cambio de rol dentro del mismo ambito funciona', function () {
 });
 
 test('el permiso nuevo rige de inmediato, sin esperar a que expire nada', function () {
-    // A-5: en el sistema original el perfil viajaba dentro del JWT, así que un
-    // cambio de rol tardaba hasta una hora en surtir efecto. Acá Gate consulta
-    // el rol en cada request, también con la credencial que ya tenía.
+    // Gate consulta el rol en cada pedido, también con la credencial que ya tenía:
+    // el cambio de rol surte efecto enseguida.
     $objetivo  = usuarioCon('usuario.ver');
     $suyo      = bearer($objetivo);
 
@@ -462,7 +449,7 @@ test('nadie elimina su propia cuenta', function () {
 test('no se desactiva la ultima cuenta que puede administrar usuarios', function () {
     // El que pide tiene 'usuario.editar', así que si desactivara al último OTRO
     // que lo tiene, seguiría habiendo uno. Se protege la capacidad, no el rol
-    // llamado "Administrador" (M-33): acá ni siquiera existe ese rol en juego.
+    // llamado "Administrador": acá ni siquiera existe ese rol en juego.
     $quienPide = usuarioCon('usuario.editar');
     $objetivo  = usuarioCon('usuario.editar');
 
@@ -486,7 +473,7 @@ test('no se desactiva la ultima cuenta que puede administrar usuarios', function
 
 /*
 |--------------------------------------------------------------------------
-| M-16: lo que está referenciado no se borra
+| Lo que está referenciado no se borra
 |--------------------------------------------------------------------------
 */
 
@@ -583,9 +570,7 @@ test('el filtro de rol solo ofrece roles del personal', function () {
 });
 
 test('el alta rechaza un rol de tienda', function () {
-    // La capacidad de crear una cuenta de tienda existe en UsuarioService y
-    // está probada, pero ninguna pantalla de la Etapa 1 la ofrece: en la Etapa
-    // 1 no hay tienda.
+    // Las cuentas de la tienda se crean con el registro de la app, no desde la pantalla del personal.
     $this->postJson('/api/v1/personal', datosDeEmpleado([
         'rol_id' => Rol::where('nombre', 'Cliente')->value('id'),
     ]), bearer(usuarioCon('usuario.crear')))
@@ -619,7 +604,7 @@ test('una cuenta de cliente no se abre desde la pantalla de personal', function 
 
 /*
 |--------------------------------------------------------------------------
-| La ficha, representación por permiso (regla 36)
+| La ficha, representación por permiso
 |--------------------------------------------------------------------------
 |
 | Lo que la pantalla de cambio de rol necesita —lo que el rol actual permite y los
@@ -654,7 +639,7 @@ test('con el permiso de cambiar el rol, la ficha trae lo que hoy puede y los rol
 
 /*
 |--------------------------------------------------------------------------
-| Las rutas web retiradas y los shells (tramo I)
+| Las rutas web retiradas y las páginas
 |--------------------------------------------------------------------------
 |
 | La web sólo entrega las pantallas: el alta, la edición, la baja, el cambio de
@@ -693,7 +678,7 @@ test('la ruta web retirada del personal ya no existe', function (string $metodo,
         ->and(DB::table('password_reset_tokens')->where('email', $objetivo->email)->exists())->toBeFalse();
 })->with('rutas web retiradas del personal');
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura, y los datos por la API.
 test('los shells del personal no traen datos de negocio', function () {
     $objetivo = User::factory()->conRol('Vendedor')->create(['nombre' => 'Persona', 'apellido' => 'Reservadísima', 'email' => 'reservada@sistema.local']);
     Empleado::factory()->create(['user_id' => $objetivo->id, 'legajo' => 'LEG-SECRETO']);

@@ -11,21 +11,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
 /**
- * Validación del alta y la edición de un producto por la API (tramo D). Es la de la web, con dos
- * cambios: `activo` y `precio_manual` tienen que venir (la ausencia ya no es «no», M-31), y
- * `destacado` sin la clave deja el producto como estaba; para quien no puede editar se descarta (C-2).
- * Con imágenes llega en multipart; la edición, como `POST` + `_method=PATCH` (HL-110).
- *
- * Métodos:
- *   authorize()             true; el permiso lo exige la ruta
- *   prepareForValidation()  precios en formato argentino, alícuota y código
- *   rules()                 reglas
- *   referenciaActiva()      exists, y activo sólo si el valor cambia
- *   limiteDeImagenes()      entre las que quedan y las nuevas, no más de 5
- *   messages() / attributes()
- *   limiteSinOrden()        sin orden: actuales + nuevas, no más de 5
- *   elementoDeOrden()       cada elemento del orden existe
- *   ordenDeImagenes()       el orden validado, como estructura para el servicio
+ * Valida el alta y la edición de un producto. `activo` y `precio_manual` tienen que venir; sin
+ * `destacado`, el producto queda como estaba. Con imágenes, la edición llega como `POST` +
+ * `_method=PATCH`.
  */
 class ProductoRequest extends FormRequest
 {
@@ -40,24 +28,19 @@ class ProductoRequest extends FormRequest
         $alicuota = $this->input('alicuota_iva');
 
         $this->merge([
-            // La base compara sin distinguir mayúsculas: guardarlo en un solo
-            // formato evita listados con "g505" y "G505" mezclados.
+            // En mayúsculas: la base no distingue, y así no se mezclan "g505" y "G505".
             'codigo' => is_string($codigo) ? mb_strtoupper($codigo) : $codigo,
 
-            // "1.500,50" → "1500.50". Lo que no se pueda interpretar sin
-            // ambigüedad llega sin tocar y lo rechaza la regla decimal.
+            // "1.500,50" → "1500.50"; lo ambiguo llega sin tocar y lo rechaza la regla decimal.
             'precio_contado' => Importe::normalizar($this->input('precio_contado')),
             'ganancia'       => Importe::normalizar($this->input('ganancia')),
 
-            // Al formato con el que la base devuelve la alícuota: 21, '21' y
-            // '21.0' pasan a '21.00', que es como está en el catálogo.
+            // 21, '21' y '21.0' pasan a '21.00', como la devuelve la base.
             'alicuota_iva' => is_numeric($alicuota) ? number_format((float) $alicuota, 2, '.', '') : $alicuota,
 
             'stock_minimo'        => $this->input('stock_minimo') ?? 0,
             'cantidad_reposicion' => $this->input('cantidad_reposicion') ?? 0,
-            // El orden llega como JSON en un solo campo (ver ordenDeImagenes).
-            // Si no se puede leer, queda en false y lo rechaza la regla array:
-            // nunca se interpreta un JSON roto como "sin orden".
+            // El orden llega como JSON; si no se puede leer queda en false y lo rechaza la regla array.
             ...($this->has('imagenes_orden') ? ['orden' => $this->decodificarOrden()] : []),
         ]);
     }
@@ -101,14 +84,12 @@ class ProductoRequest extends FormRequest
             ],
 
             'activo'    => ['required', 'boolean'],
-            // Destacar es una acción de edición (C-2): quien sólo puede crear no lo logra ni con un
-            // pedido armado a mano; la clave se descarta y el servicio no la toca.
+            // Destacar es una acción de edición: sin producto.editar, la clave se descarta.
             'destacado' => $this->puedeDestacar() ? ['sometimes', 'boolean'] : ['exclude'],
 
             'imagenes'   => ['nullable', 'array', 'max:'.Producto::MAX_IMAGENES, $this->limiteSinOrden(...)],
             'imagenes.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
 
-            // La lista final de imágenes. Ver ordenDeImagenes().
             'orden'   => ['nullable', 'array', 'max:'.Producto::MAX_IMAGENES],
             'orden.*' => ['bail', 'string', 'distinct', $this->elementoDeOrden(...)],
         ];
@@ -130,8 +111,7 @@ class ProductoRequest extends FormRequest
     }
 
     /**
-     * Las alícuotas del catálogo, más la que el producto ya tiene aunque se
-     * haya dado de baja.
+     * Las alícuotas del catálogo, más la que el producto ya tiene aunque se haya dado de baja.
      *
      * @return array<int, string>
      */
@@ -163,10 +143,7 @@ class ProductoRequest extends FormRequest
         }
     }
 
-    /**
-     * Cada elemento del orden tiene que referirse a algo que existe: una
-     * imagen que el producto TIENE, o un archivo que viene en esta petición.
-     */
+    /** Cada elemento del orden es una imagen que el producto tiene o un archivo de esta petición. */
     private function elementoDeOrden(string $atributo, mixed $valor, Closure $fallar): void
     {
         [$tipo, $referencia] = array_pad(explode(':', $valor, 2), 2, '');
@@ -200,8 +177,7 @@ class ProductoRequest extends FormRequest
     }
 
     /**
-     * El orden final de las imágenes, ya validado, en un formato que no
-     * depende de cómo lo mandó el formulario. null si no se mandó.
+     * El orden final de las imágenes, ya validado; null si no se mandó.
      *
      * @return array<int, array{tipo: 'actual', ruta: string}|array{tipo: 'nueva', indice: int}>|null
      */

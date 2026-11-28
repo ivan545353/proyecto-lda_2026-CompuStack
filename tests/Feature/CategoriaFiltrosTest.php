@@ -6,9 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /*
-| Filtros del listado de categorías (hallazgo A-24). En el original,
-| CategoryController enviaba `estado`, que no existía ni como columna, y el
-| DAO esperaba `nombre`: ningún filtro se aplicaba.
+| Filtros del listado de categorías: un test por filtro.
 */
 
 test('buscar devuelve solo las categorias cuyo nombre contiene el texto', function () {
@@ -41,7 +39,7 @@ test('dePadre con un id devuelve las hijas directas y no las nietas', function (
     Categoria::factory()->hijaDe($raiz)->create();
     Categoria::factory()->hijaDe($hija)->create();   // nieta de $raiz
 
-    // Categoría exacta, sin recursión: es la decisión del contrato de filtros.
+    // Hijas directas, sin recursión.
     expect(Categoria::dePadre($raiz->id)->count())->toBe(2)
         ->and(Categoria::dePadre((string) $raiz->id)->count())->toBe(2);
 });

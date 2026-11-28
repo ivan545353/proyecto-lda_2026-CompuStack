@@ -5,11 +5,7 @@ namespace App\Http\Resources\Api;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Una categoría para la administración (tramo D): plana, con su lugar en el árbol. La ruta se arma
- * con las relaciones cargadas (`padre.padre.padre`), sin una consulta por fila. Los conteos viajan
- * si se contaron. La de la tienda es CategoriaResource, el árbol: no cambia.
- */
+/** Una categoría para la administración: plana, con su ruta y, si se contaron, sus conteos. */
 class CategoriaGestionResource extends JsonResource
 {
     public function toArray(Request $request): array

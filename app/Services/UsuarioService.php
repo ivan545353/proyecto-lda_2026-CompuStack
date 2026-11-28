@@ -12,36 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Reglas de negocio de personal.
- *
- * Reglas propias:
- *
- *   1. La invariante del modelo de datos: un usuario tiene fila en `empleados`
- *      si y sólo si su rol es de ámbito gestión, y en `clientes` si y sólo si
- *      es de ámbito tienda. Se garantiza acá, creando las dos filas en la
- *      MISMA transacción. Si el satélite falla, el usuario tampoco queda: una
- *      cuenta sin legajo es una fila que nadie sabe qué es.
- *
- *   2. `actualizar()` no escribe `rol_id` ni `password`, aunque vengan en el
- *      arreglo. El rol es una acción aparte (C-3) y la contraseña tiene su
- *      propia pantalla. Los campos se enumeran uno por uno justamente para que
- *      un campo de más en la entrada no se convierta en una escritura.
- *
- *   3. Un usuario con historial no se borra: se desactiva (M-16).
- *
- *     La rama 'tienda' no la alcanza ninguna pantalla de la Etapa 1: la de
- *     personal sólo acepta roles de gestión y la de clientes no crea cuentas.
- *     No es código muerto: está probada en UsuarioServiceTest y es la base del
- *     registro de la tienda de la Etapa 2, donde una persona se crea la cuenta
- *     y su ficha de cliente en la misma transacción.
- *
- * Métodos:
- *   crear()       alta del usuario y de su satélite, en una transacción
- *   darAccesoATienda()  la cuenta de la tienda sobre la ficha de un cliente del mostrador (D-26)
- *   actualizar()  edición de los datos personales y del satélite; si queda inactiva,
- *                 revoca sus credenciales de la API
- *   eliminar()    baja física o lógica según tenga historial; devuelve cuál fue.
- *                 En las dos revoca sus credenciales de la API
+ * Reglas de negocio de las cuentas. Un usuario tiene fila en `empleados` si y sólo si su rol es de
+ * gestión, y en `clientes` si y sólo si es de tienda: se crean en la misma transacción. Un usuario con
+ * historial no se borra: se desactiva. Desactivar o eliminar revoca sus credenciales de la API.
  */
 class UsuarioService
 {
@@ -64,6 +37,7 @@ class UsuarioService
         'ordenes_compra'    => ['usuario_creo_id', 'usuario_aprobo_id'],
     ];
 
+    /** Da de alta al usuario y a su satélite, en una transacción. */
     public function crear(array $datos): User
     {
         return DB::transaction(function () use ($datos) {
@@ -129,6 +103,7 @@ class UsuarioService
         });
     }
 
+    /** Edita los datos personales y del satélite; nunca el rol ni la contraseña. */
     public function actualizar(User $usuario, array $datos): User
     {
         return DB::transaction(function () use ($usuario, $datos) {
@@ -288,6 +263,7 @@ class UsuarioService
         };
     }
 
+    /** ¿Su id figura en alguna columna de autoría? */
     private function tieneHistorial(User $usuario): bool
     {
         foreach (self::HISTORIAL as $tabla => $columnas) {
@@ -324,6 +300,7 @@ class UsuarioService
             ->exists();
     }
 
+    /** Rechaza la operación si dejaría al sistema sin nadie que lo administre. */
     private function exigirQueQuedeAlguienQuePuedaAdministrar(User $usuario, string $accion): void
     {
         if ($this->esElUltimoQuePuedeAdministrar($usuario)) {

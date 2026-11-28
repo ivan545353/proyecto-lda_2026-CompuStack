@@ -19,23 +19,14 @@ use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * El kardex y el ajuste de inventario (tramo F): traduce entre el contrato y StockService. El permiso
- * lo pide la ruta: ver el kardex (`stock.ver`) y ajustar (`stock.ajustar`) son responsabilidades distintas.
- *
- * Métodos:
- *   movimientos()  el kardex filtrado y paginado, del más nuevo al más viejo
- *   impresion()    el enlace firmado del mismo kardex, en PDF o CSV (D-22)
- *   usuarios()     quiénes registraron algún movimiento: las opciones del filtro «Lo registró»
- *   producto()     el stock de un producto y quién retiene lo reservado
- *   ajustar()      el ajuste por conteo físico (201); el mensaje dice de cuánto a cuánto
- */
+/** Endpoints del kardex y del ajuste de inventario. */
 class StockController extends Controller
 {
     public function __construct(private StockService $service)
     {
     }
 
+    /** El kardex filtrado y paginado, del más nuevo al más viejo. */
     public function movimientos(MovimientoFiltroRequest $request, ListadoMovimientos $listado): JsonResponse
     {
         $pagina = $listado->consulta($request->validated())
@@ -45,6 +36,7 @@ class StockController extends Controller
         return Paginado::respuesta($pagina, MovimientoStockResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el kardex en PDF o CSV. */
     public function impresion(MovimientoFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -52,7 +44,7 @@ class StockController extends Controller
         ));
     }
 
-    /** Sólo los que tienen algún movimiento: un filtro que no puede devolver nada no se ofrece. */
+    /** Quiénes registraron algún movimiento: las opciones del filtro «Lo registró». */
     public function usuarios(PaginadoRequest $request): JsonResponse
     {
         $pagina = User::query()
@@ -67,6 +59,7 @@ class StockController extends Controller
         return Paginado::respuesta($pagina, JsonResource::class, []);
     }
 
+    /** El stock de un producto y quién retiene lo reservado. */
     public function producto(Producto $producto): JsonResponse
     {
         return Recurso::respuesta(new StockProductoResource(
@@ -74,6 +67,7 @@ class StockController extends Controller
         ));
     }
 
+    /** Ajusta el stock por conteo físico (201); el mensaje dice de cuánto a cuánto. */
     public function ajustar(AjusteStockRequest $request, Producto $producto): JsonResponse
     {
         $movimiento = $this->service->ajustar(

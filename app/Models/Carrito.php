@@ -8,17 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * El carrito de la tienda, guardado en el servidor. No se borra: se convierte en pedido (tramo F).
- *
- * Relaciones:
- *   usuario()  BelongsTo   la cuenta de tienda dueña
- *   lineas()   HasMany     un renglón por producto
- *   venta()    HasOne      el pedido en que se convirtió (`ventas.carrito_id`, D-8 y HL-57)
- *
- * Scopes:
- *   vigente()  `activo` o `en_checkout`: el que el usuario está usando
- */
+/** El carrito de la tienda, guardado en el servidor. No se borra: se convierte en pedido. */
 class Carrito extends Model
 {
     public const ESTADOS = [
@@ -39,11 +29,13 @@ class Carrito extends Model
         ];
     }
 
+    /** La cuenta de tienda dueña. */
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** Un renglón por producto. */
     public function lineas(): HasMany
     {
         return $this->hasMany(CarritoLinea::class, 'carrito_id');
@@ -55,6 +47,7 @@ class Carrito extends Model
         return $this->hasOne(Venta::class, 'carrito_id');
     }
 
+    /** `activo` o `en_checkout`: el que el usuario está usando. */
     public function scopeVigente(Builder $query): Builder
     {
         return $query->whereIn('estado', self::ESTADOS_VIGENTES);

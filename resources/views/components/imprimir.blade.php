@@ -11,8 +11,8 @@
       ruta     el nombre de la ruta de impresión del módulo
       listado  la definición del módulo, en App\Impresion
       chico    botones btn-sm, como el pie de filtros de casi todos los listados
-      api      el endpoint que da el enlace firmado (tramo D), en lugar de `ruta`: el botón y el
-               diálogo lo piden por el módulo central, que manda la credencial (D-22)
+      api      el endpoint que da el enlace firmado, en lugar de `ruta`: el botón y el
+               diálogo lo piden por el módulo central, que manda la credencial
 --}}
 @props(['ruta' => null, 'listado', 'chico' => true, 'api' => null])
 

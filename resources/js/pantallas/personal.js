@@ -1,5 +1,5 @@
-// Las pantallas del personal, por la API (tramo I): el listado, el formulario con el enlace de
-// restablecimiento, y el cambio de rol. El shell trae la estructura; los datos, el envío y los avisos
+// Las pantallas del personal, por la API: el listado, el formulario con el enlace de
+// restablecimiento, y el cambio de rol. La página trae la estructura; los datos, el envío y los avisos
 // pasan por el módulo central. Lo que la propia cuenta no puede hacer se esconde acá como ayuda: quien
 // lo decide es el servidor.
 
@@ -81,7 +81,7 @@ export function iniciarListadoDePersonal() {
     });
 }
 
-// Lo que se envía: el rol y la contraseña sólo en el alta (en la edición el servidor los prohíbe, C-3).
+// Lo que se envía: el rol y la contraseña sólo en el alta (en la edición el servidor los prohíbe).
 function datosDelFormulario(formulario, esEdicion) {
     const campo = (nombre) => formulario.elements.namedItem(nombre)?.value ?? '';
 

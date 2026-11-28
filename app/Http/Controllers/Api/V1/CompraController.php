@@ -28,31 +28,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 
-/**
- * Las órdenes de compra (tramo G): traduce entre el contrato y CompraService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()        listado filtrado y paginado, de la más nueva a la más vieja
- *   impresion()    el enlace firmado del mismo listado, en PDF o CSV (D-22)
- *   proveedores()  los proveedores para elegir, sin pedir `proveedor.ver` (HL-125); `activos=1` para pedir
- *   show()         la ficha: líneas, lo que entró y qué acciones admite su estado
- *   pdf()          el enlace firmado del pedido formal (D-22); sin aprobar, 409
- *   descargarPdf() el PDF, por ese enlace: la firma es la autorización
- *   sugeridos()    qué hay que reponer, agrupado por proveedor; el costo, sólo con precio.ver_costo
- *   armador()      los sugeridos elegidos como renglones, y cuántos ya no hacían falta (HL-124)
- *   store()        el pedido del armador: un borrador por proveedor (201)
- *   recibir()      una recepción total o parcial (201): entra stock por StockService
- *   update()       edición del borrador; aprobada, ya no (409)
- *   aprobar() / enviada() / cancelar() / cerrar()  las transiciones; lo que no está en la tabla, 409
- *
- * Cada escritura devuelve la ficha (200) y un mensaje que dice qué cambió y qué sigue: es el de la web.
- */
+/** Endpoints de órdenes de compra; cada escritura devuelve la ficha y un mensaje con qué cambió y qué sigue. */
 class CompraController extends Controller
 {
     public function __construct(private CompraService $service)
     {
     }
 
+    /** El listado filtrado y paginado, de la más nueva a la más vieja. */
     public function index(OrdenCompraFiltroRequest $request, ListadoCompras $listado): JsonResponse
     {
         $pagina = $listado->consulta($request->validated())
@@ -63,6 +46,7 @@ class CompraController extends Controller
         return Paginado::respuesta($pagina, OrdenCompraResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(OrdenCompraFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -70,7 +54,7 @@ class CompraController extends Controller
         ));
     }
 
-    /** El filtro ofrece todos (una orden vieja puede ser de uno inactivo); el armador, sólo los activos. */
+    /** Los proveedores para elegir: todos para el filtro, o sólo los activos con `activos=1`. */
     public function proveedores(PaginadoRequest $request): JsonResponse
     {
         $request->validate(['activos' => ['nullable', 'boolean']], ['activos.boolean' => '«activos» es 1 o 0.']);
@@ -89,22 +73,25 @@ class CompraController extends Controller
         return Paginado::respuesta($pagina, JsonResource::class, ['activos' => $request->boolean('activos')]);
     }
 
+    /** La ficha: líneas, lo que entró y qué acciones admite su estado. */
     public function show(OrdenCompra $orden): JsonResponse
     {
         return Recurso::respuesta(new OrdenCompraFichaResource($this->conFicha($orden)));
     }
 
+    /** El enlace firmado del pedido formal; sin aprobar, 409. */
     public function pdf(Request $request, OrdenCompra $orden, PedidoCompra $pedido): JsonResponse
     {
         return Recurso::respuesta(new JsonResource($pedido->enlace($orden, $request->user())));
     }
 
+    /** El PDF del pedido, por el enlace firmado: la firma es la autorización. */
     public function descargarPdf(Request $request, OrdenCompra $orden, PedidoCompra $pedido): Response
     {
         return $pedido->descarga($orden, $request->query('pedido_por'));
     }
 
-    /** El sobre suma `grupos` (por proveedor, de la página), `sin_proveedor` y, con el permiso, `estimado_pagina`. */
+    /** Qué hay que reponer, paginado; el sobre suma `grupos`, `sin_proveedor` y, con el permiso, `estimado_pagina`. */
     public function sugeridos(PaginadoRequest $request): JsonResponse
     {
         $verCosto = $request->user()->can('precio.ver_costo');
@@ -112,7 +99,7 @@ class CompraController extends Controller
         $pagina = Producto::query()
             ->paraReponer()
             ->conProveedorActivo()
-            // proveedorParaReponer() y el costo del vínculo leen esta relación (A-26).
+            // proveedorParaReponer() y el costo del vínculo leen esta relación.
             ->with('proveedores')
             ->orderBy('codigo')
             ->orderBy('id')
@@ -145,7 +132,7 @@ class CompraController extends Controller
         ]);
     }
 
-    /** Rechaza, no corrige (M-31): un sugerido que dejó de hacer falta no entra, y `descartados` lo cuenta. */
+    /** Los sugeridos elegidos como renglones; los que ya no hacen falta no entran y `descartados` los cuenta. */
     public function armador(ProductosElegidosRequest $request): JsonResponse
     {
         $elegidos  = $request->elegidos();
@@ -158,7 +145,7 @@ class CompraController extends Controller
             'producto'        => $productos[$linea['producto_id']]->only(['id', 'codigo', 'nombre']),
             'proveedor'       => $proveedores[$linea['proveedor_id']]->only(['id', 'razon_social']),
             'cantidad_pedida' => (int) $linea['cantidad_pedida'],
-            // Lo que el armador de la web precargaba (HL-127): el renglón propone el último costo.
+            // El renglón propone el último costo.
             'costo_unitario'  => Importe::json($linea['costo_unitario']),
         ], $sugeridas);
 
@@ -180,6 +167,7 @@ class CompraController extends Controller
         ]);
     }
 
+    /** Guarda el pedido del armador: un borrador por proveedor (201). */
     public function store(PedidoCompraRequest $request): JsonResponse
     {
         $ordenes = $this->service->armarPedido($request->validated(), $request->user());
@@ -196,6 +184,7 @@ class CompraController extends Controller
             : "Se crearon {$cuantos} pedidos en borrador: {$detalle}. Hay que aprobar cada uno para poder enviarlo.");
     }
 
+    /** Registra una recepción total o parcial (201). */
     public function recibir(RecepcionCompraRequest $request, OrdenCompra $orden): JsonResponse
     {
         $datos    = $request->validated();
@@ -218,6 +207,7 @@ class CompraController extends Controller
             201);
     }
 
+    /** Edita un borrador; si ya se aprobó, 409. */
     public function update(OrdenCompraRequest $request, OrdenCompra $orden): JsonResponse
     {
         $orden = $this->service->actualizarBorrador($orden, $request->validated());
@@ -225,6 +215,7 @@ class CompraController extends Controller
         return $this->ficha($orden, "Orden {$orden->numeroFormateado()} actualizada.");
     }
 
+    /** Aprueba la orden. */
     public function aprobar(Request $request, OrdenCompra $orden): JsonResponse
     {
         $orden = $this->service->aprobar($orden, $request->user());
@@ -236,6 +227,7 @@ class CompraController extends Controller
         );
     }
 
+    /** Marca la orden como enviada. */
     public function enviada(OrdenCompra $orden): JsonResponse
     {
         $orden = $this->service->marcarEnviada($orden);
@@ -246,6 +238,7 @@ class CompraController extends Controller
         );
     }
 
+    /** Cancela la orden. */
     public function cancelar(OrdenCompra $orden): JsonResponse
     {
         $orden = $this->service->cancelar($orden);
@@ -255,6 +248,7 @@ class CompraController extends Controller
         );
     }
 
+    /** Cierra la orden con lo que llegó. */
     public function cerrar(OrdenCompra $orden): JsonResponse
     {
         // Se cuenta antes de cerrar: el número es parte de lo que el mensaje explica.
@@ -273,7 +267,7 @@ class CompraController extends Controller
         return Recurso::respuesta(new OrdenCompraFichaResource($this->conFicha($orden)), $estado, $mensaje);
     }
 
-    /** Lo que la ficha lee, cargado de una vez (A-26). */
+    /** Carga de una vez lo que lee la ficha. */
     private function conFicha(OrdenCompra $orden): OrdenCompra
     {
         return $orden->load([
@@ -287,7 +281,7 @@ class CompraController extends Controller
         ]);
     }
 
-    /** Un renglón de los sugeridos: lo que la pantalla muestra. El costo, sólo con precio.ver_costo (regla 36). */
+    /** Un renglón de los sugeridos; el costo, sólo con precio.ver_costo. */
     private function sugerido(Producto $producto, bool $verCosto): array
     {
         $proveedor = $producto->proveedorParaReponer();
@@ -307,8 +301,8 @@ class CompraController extends Controller
     }
 
     /**
-     * Lo que saldría pedir estos productos, al último costo de cada proveedor. Es un número para mirar y no se
-     * persiste: el intermedio opera en float y redondea una sola vez, al final (A-17). Es el de la web.
+     * Lo que saldría pedir estos productos al último costo de cada proveedor; no se guarda, y se redondea una
+     * sola vez, al final.
      *
      * @param  Collection<int, Producto>  $productos
      */

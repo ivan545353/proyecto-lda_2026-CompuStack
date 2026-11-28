@@ -2,8 +2,8 @@
 
 @section('title', 'Cambiar mi contraseña')
 
-{{-- Shell (regla 37): envía a PUT /api/v1/yo/contrasena por pantallas/sesion.js. El correo de la cuenta lo
-     trae el JS de /yo; el servidor rota la credencial y el módulo central guarda la nueva (HL-132). --}}
+{{-- Envía a PUT /api/v1/yo/contrasena por pantallas/sesion.js. El correo de la cuenta lo trae el JS de
+     /yo; el servidor rota la credencial y el módulo central guarda la nueva. --}}
 @section('content')
     <div class="row justify-content-center">
         <div class="col-12 col-lg-7">

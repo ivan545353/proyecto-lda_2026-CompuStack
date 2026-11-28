@@ -2,8 +2,8 @@ import { Modal } from 'bootstrap';
 import { api } from '../api/cliente';
 import { cargando } from '../api/estados';
 
-// Un listado migrado (tramo D) imprime por la API: pide el enlace firmado con la credencial y el
-// navegador lo abre sin ella (D-22). La descarga no cambia de página.
+// Un listado imprime por la API: pide el enlace firmado con la credencial y el
+// navegador lo abre sin ella. La descarga no cambia de página.
 async function imprimirPorApi(ruta, parametros, boton) {
     const liberar = cargando(boton);
 

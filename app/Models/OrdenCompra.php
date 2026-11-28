@@ -10,28 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-/**
- * Orden de compra. Módulo nuevo: el sistema original no tenía compras.
- *
- * Relaciones:
- *   proveedor()      BelongsTo   a quién se le compra
- *   lineas()         HasMany     qué se le pidió
- *   usuarioCreo()    BelongsTo   quién la armó; null = la generó el sistema
- *   usuarioAprobo()  BelongsTo   quién autorizó el gasto
- *   movimientos()    MorphMany   lo que entró al depósito por esta orden
- *
- * Scopes (uno por filtro del listado; el contrato está declarado acá y en
- * OrdenCompraFiltroRequest):
- *   ?q=             → buscar($texto)        número de orden o razón social
- *   ?estado=        → conEstado($estado)    lista cerrada de ESTADOS, o «abiertas»
- *   ?origen=        → deOrigen($origen)     reposicion | manual
- *   ?proveedor_id=  → deProveedor($id)
- *   ?desde=         → desde($fecha)         por fecha de creación, inclusive
- *   ?hasta=         → hasta($fecha)
- *
- * Fuera del listado:
- *   abiertas()  la reusan la reposición automática y el panel de la Fase 7
- */
+/** Orden de compra a un proveedor: sus líneas, quién la armó y la aprobó, y lo que entró por ella. */
 class OrdenCompra extends Model
 {
     use HasFactory;
@@ -46,10 +25,7 @@ class OrdenCompra extends Model
         'cancelada'        => 'Cancelada',
     ];
 
-    /**
-     * Estados en los que la orden sigue viva.
-     *
-     */
+    /** Estados en los que la orden sigue viva. */
     public const ESTADOS_ABIERTOS = ['borrador', 'aprobada', 'enviada', 'recibida_parcial'];
 
     /** El valor de ?estado= que agrupa los cuatro abiertos: es el destino del panel. */
@@ -69,15 +45,7 @@ class OrdenCompra extends Model
 
     protected $fillable = ['proveedor_id', 'observaciones', 'usuario_creo_id'];
 
-    /**
-     * `estado`, `total_estimado`, `usuario_aprobo_id`, `fecha_aprobacion` y
-     * `fecha_envio` quedan fuera de $fillable: los mueve sólo CompraService. El
-     * estado pasa por la máquina de estados y el total se recalcula desde las
-     * líneas, así que ninguno de los dos puede llegar desde un formulario.
-     *
-     * Van en $attributes con el mismo valor que el DEFAULT de la base, para que el
-     * objeto y la fila digan lo mismo desde el primer momento.
-     */
+    /** Los mismos valores que el DEFAULT de la base; el estado, el total y las fechas los mueve sólo CompraService. */
     protected $attributes = [
         'estado'         => 'borrador',
         'total_estimado' => 0,
@@ -137,9 +105,7 @@ class OrdenCompra extends Model
         return self::ESTADOS[$this->estado] ?? $this->estado;
     }
 
-    /**
-     * Clase del badge de estado.
-     */
+    /** Clase del badge de estado. */
     public function estadoClase(): string
     {
         return match ($this->estado) {
@@ -184,9 +150,7 @@ class OrdenCompra extends Model
     // Filtros
     // ------------------------------------------------------------------
 
-    /**
-     * Busca por número de orden o por razón social del proveedor.
-     */
+    /** Busca por número de orden o por razón social del proveedor. */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
         return $query->when(filled($texto), function (Builder $query) use ($texto) {
@@ -233,7 +197,7 @@ class OrdenCompra extends Model
         );
     }
 
-    /** Ver el comentario de MovimientoStock::scopeDesde(): los dos extremos incluyen el día completo. */
+    /** Desde la fecha de creación, inclusive. */
     public function scopeDesde(Builder $query, ?string $fecha): Builder
     {
         return $query->when(

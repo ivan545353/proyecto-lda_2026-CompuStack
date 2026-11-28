@@ -10,20 +10,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
- * Las pantallas de ventas y presupuestos. Desde el tramo H son shells (regla 37): los datos y cada
- * operación —emitir, editar, recotizar, cobrar, entregar, devolver, cancelar, imprimir— van por
- * `/api/v1/ventas` (`Api\V1\VentaController`), y esto sólo entrega la página.
- *
- * Métodos:
- *   index()        el listado
- *   show()         la ficha
- *   create()       el alta del presupuesto
- *   edit()         la edición; sólo de un presupuesto
- *   entrega()      la entrega parcial; sólo si el estado la admite
- *   devolucion()   la devolución; sólo si el estado la admite
- *
- * Las guardias de estado de las tres últimas no son la regla: la API la vuelve a exigir al mandar. Son la
- * red para una URL guardada en favoritos, que lleva a la ficha con el motivo.
+ * Las pantallas de ventas y presupuestos: sólo entregan la página; los datos y cada operación van por
+ * `/api/v1/ventas`. Las guardias de estado son la red para una URL guardada: la API vuelve a exigirlo.
  */
 class VentaController extends Controller
 {
@@ -31,25 +19,25 @@ class VentaController extends Controller
     {
     }
 
-    /** El shell del listado (tramo H, regla 37): las ventas y los vendedores llegan por `GET /api/v1/ventas`. */
+    /** La página del listado; las ventas y los vendedores llegan por la API. */
     public function index(): View
     {
         return view('ventas.index');
     }
 
-    /** El shell de la ficha (tramo H): la venta llega por `GET /api/v1/ventas/{venta}`. */
+    /** La página de la ficha; la venta llega por la API. */
     public function show(Venta $venta): View
     {
         return view('ventas.show', ['venta' => $venta]);
     }
 
-    /** El shell del alta (tramo H): emitir es `POST /api/v1/ventas`. El tope es del usuario, no de negocio. */
+    /** La página del alta del presupuesto, con el tope de descuento del usuario. */
     public function create(): View
     {
         return view('ventas.form', $this->armador(new Venta));
     }
 
-    /** El shell de la edición (tramo H): la venta llega por `GET /api/v1/ventas/{venta}`; guardar es `PATCH`. */
+    /** La página de la edición; sólo de un presupuesto. */
     public function edit(Venta $venta): View|RedirectResponse
     {
         if (! $venta->esPresupuesto()) {
@@ -63,10 +51,10 @@ class VentaController extends Controller
         return view('ventas.form', $this->armador($venta));
     }
 
-    /** El shell de la entrega parcial (tramo H): entregar es `POST /api/v1/ventas/{venta}/entregas`. */
+    /** La página de la entrega parcial; sólo si el estado la admite. */
     public function entrega(Venta $venta): View|RedirectResponse
     {
-        if (! MaquinaEstadosVenta::puede($venta->estado, 'entregada_parcial')) {
+        if (! MaquinaEstadosVenta::puedeEntregarEnParte($venta->estado)) {
             return redirect()->route('ventas.show', $venta)->with(
                 'error',
                 "La venta {$venta->numeroFormateado()} está «{$venta->estadoTexto()}» y en ese estado no se "
@@ -77,7 +65,7 @@ class VentaController extends Controller
         return view('ventas.entrega', ['venta' => $venta]);
     }
 
-    /** El shell de la devolución (tramo H): devolver es `POST /api/v1/ventas/{venta}/devoluciones`. */
+    /** La página de la devolución; sólo si el estado la admite. */
     public function devolucion(Venta $venta): View|RedirectResponse
     {
         if (! MaquinaEstadosVenta::puedeDevolver($venta->estado)) {

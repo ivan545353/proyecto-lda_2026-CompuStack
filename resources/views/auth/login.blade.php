@@ -3,7 +3,7 @@
 @section('title', 'Ingresar')
 
 @section('content')
-    {{-- Lo envía el módulo central a POST /api/v1/sesion (tramo C, D-30): no tiene action ni CSRF. --}}
+    {{-- Lo envía el módulo central a POST /api/v1/sesion: no tiene action ni CSRF. --}}
     <form id="formularioIngreso" data-destino="{{ route('inicio') }}" class="form-authentication"
         autocomplete="off" novalidate>
 

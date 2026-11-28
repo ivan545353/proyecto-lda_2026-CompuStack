@@ -73,7 +73,7 @@ class PersonasDemoSeeder extends Seeder
         ]);
 
         // 3. Cliente con cuenta de tienda. Su rol es de ámbito 'tienda' y no
-        //    tiene ningún permiso de gestión: en la Etapa 1 no hay tienda todavía.
+        //    tiene ningún permiso de gestión.
         $rolCliente = Rol::where('nombre', 'Cliente')->firstOrFail();
 
         $usuario = User::create([

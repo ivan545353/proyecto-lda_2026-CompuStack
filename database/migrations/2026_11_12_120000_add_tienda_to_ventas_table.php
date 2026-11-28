@@ -5,14 +5,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * El pedido de la tienda es una venta más (tramo F): todo nullable, el mostrador no cambia.
+ * El pedido de la tienda es una venta más: todo nullable, el mostrador no cambia.
  */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('ventas', function (Blueprint $table) {
-            // UNIQUE: un carrito da un solo pedido, aunque la confirmación llegue dos veces (D-8).
+            // UNIQUE: un carrito da un solo pedido, aunque la confirmación llegue dos veces.
             $table->foreignId('carrito_id')->nullable()->unique()->constrained('carritos');
 
             // Null en el mostrador: allá el medio se elige al cobrar, no al pedir.

@@ -1,6 +1,6 @@
-// El cobro, la entrega parcial y la devolución de una venta, por la API (tramo H). Las tres leen la ficha
-// (`GET /ventas/{venta}`, HL-128) y mandan su operación al endpoint; al terminar vuelven a la ficha con el
-// mensaje del servidor. Si el servidor rechaza, la pantalla no se recarga: queda lo que se cargó.
+// El cobro, la entrega parcial y la devolución de una venta, por la API. Las tres leen la ficha y mandan su
+// operación al endpoint; al terminar vuelven a la ficha con el mensaje del servidor. Si el servidor rechaza,
+// la pantalla no se recarga: queda lo que se cargó.
 
 import { api, ErrorDeApi } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';

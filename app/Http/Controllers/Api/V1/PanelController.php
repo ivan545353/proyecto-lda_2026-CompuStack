@@ -11,8 +11,8 @@ use App\Services\PanelService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Los dos paneles por la API (tramo H), con un permiso cada uno (C-2): lo propio es una cosa y el conjunto
- * es otra. `PanelService` tal cual: el controlador sólo traduce.
+ * Los dos paneles por la API, con un permiso cada uno: lo propio es una cosa y el conjunto es otra.
+ * Traduce entre el contrato y `PanelService`.
  */
 class PanelController extends Controller
 {

@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una dirección de un cliente (tramo E). `resumen` es su forma de pantalla, en una línea
+ * Una dirección de un cliente. `resumen` es su forma de pantalla, en una línea
  * («Av. Eva Perón 1450 — Caleta Olivia, Santa Cruz (9011)»).
  */
 class DireccionResource extends JsonResource

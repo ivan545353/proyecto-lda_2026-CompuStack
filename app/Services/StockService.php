@@ -13,24 +13,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
-/**
- * La única puerta por la que se escriben el stock y el costo.
- *
- * Métodos:
- *   reservar()       compromete unidades para un checkout; sin asiento (D-5)
- *   liberar()        suelta una reserva; nunca baja de cero ni falla (HL-4)
- *   descontar()      salida por venta; valida contra el disponible y consume la reserva propia
- *   reponer()        entrada por devolución; el motivo es opcional
- *   recibirCompra()  entrada por recepción; recalcula el costo promedio ponderado
- *   fijarCosto()     fija el costo neto sin mover stock; no escribe asiento
- *   ajustar()        inventario: se carga el conteo físico, no la diferencia
- *   reservas()       lectura: dónde está lo reservado de un producto (pedidos y carritos)
- */
+/** La única puerta por la que se escriben el stock, lo reservado y el costo, siempre con la fila bloqueada. */
 class StockService
 {
     /**
-     * Compromete unidades sin moverlas: baja el disponible, no el stock. No deja asiento:
-     * el kardex dice qué entró y salió del depósito, y una reserva no mueve mercadería (D-5).
+     * Compromete unidades sin moverlas: baja el disponible, no el stock, y no deja asiento en el kardex.
      *
      * @throws StockInsuficienteException
      */
@@ -54,10 +41,7 @@ class StockService
         });
     }
 
-    /**
-     * Suelta una reserva. Nunca baja de cero ni falla (HL-4): quien libera es un vencimiento o
-     * una cancelación, y un error ahí dejaría la reserva tomada para siempre.
-     */
+    /** Suelta una reserva; nunca baja de cero ni falla, para que un vencimiento no la deje tomada. */
     public function liberar(Producto $producto, int $cantidad): void
     {
         $this->exigirCantidadPositiva($cantidad);
@@ -71,8 +55,8 @@ class StockService
     }
 
     /**
-     * Salida de stock por una venta. Con `$deReserva`, esa parte ya estaba comprometida para
-     * esta venta: se consume de `stock_reservado` y cuenta como disponible propio.
+     * Descuenta stock por una venta. `$deReserva` es la parte ya reservada para esta venta: se consume
+     * de `stock_reservado` y cuenta como disponible propio.
      *
      * @throws StockInsuficienteException
      */
@@ -110,9 +94,7 @@ class StockService
         });
     }
 
-    /**
-     * Entrada de stock por una devolución.
-     */
+    /** Repone stock por una devolución. */
     public function reponer(
         Producto $producto,
         int $cantidad,
@@ -123,7 +105,6 @@ class StockService
         $this->exigirCantidadPositiva($cantidad);
 
         return DB::transaction(function () use ($producto, $cantidad, $origen, $usuario, $motivo) {
-            // El bloqueo también acá: es literalmente M-15.
             $p = Producto::lockForUpdate()->findOrFail($producto->id);
 
             $p->stock = $p->stock + $cantidad;
@@ -133,10 +114,7 @@ class StockService
         });
     }
 
-    /**
-     * Recepción de mercadería: ingresa stock y recalcula el costo promedio
-     * ponderado, que es lo que el panel necesita para calcular margen.
-     */
+    /** Ingresa la mercadería recibida y recalcula el costo promedio ponderado. */
     public function recibirCompra(
         Producto $producto,
         int $cantidad,
@@ -173,6 +151,8 @@ class StockService
     }
 
     /**
+     * Fija el costo neto sin mover stock ni dejar asiento, y lo devuelve como quedó guardado.
+     *
      * @throws ReglaDeNegocioException
      */
     public function fijarCosto(Producto $producto, float|string $costoNeto): string
@@ -194,7 +174,7 @@ class StockService
     }
 
     /**
-     * Ajuste de inventario.
+     * Ajusta el stock al conteo físico y deja el asiento; si el stock cambió desde que se mostró, lo rechaza.
      *
      * @throws ReglaDeNegocioException
      */
@@ -244,10 +224,7 @@ class StockService
         });
     }
 
-    /**
-     * Escribe la fila del kardex. Privado: no hay forma de registrar un
-     * movimiento sin mover el stock, que sería un asiento que afirma algo falso.
-     */
+    /** Escribe la fila del kardex; es privado para que no haya asiento sin movimiento de stock. */
     private function registrar(
         Producto $producto,
         string $tipo,
@@ -271,10 +248,7 @@ class StockService
             'remito_fecha'  => $remitoFecha,
         ]);
     }
-    /**
-     * Una cantidad negativa en `descontar` sumaría stock en silencio, y en
-     * `reponer` lo restaría. El signo lo decide el método, no quien llama.
-     */
+    /** Rechaza una cantidad no positiva: el signo lo decide el método, no quien llama. */
     private function exigirCantidadPositiva(int $cantidad): void
     {
         if ($cantidad <= 0) {
@@ -286,8 +260,7 @@ class StockService
     }
 
     /**
-     * Quién retiene lo reservado (D-25). Es una lectura, no una regla: vivía en el controlador web y se
-     * mudó acá para que la web y la API lean lo mismo (HL-121). Las dos sumas las hace la base (regla 14).
+     * Cuánto de lo reservado retienen los pedidos y cuánto los carritos.
      *
      * @return array{pedidos: int, carritos: int}
      */

@@ -8,16 +8,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * El alta y la edición de un impuesto (tramo F). Rechaza, no corrige (M-31): sólo normaliza el
- * formato de la alícuota; `orden` y `activo` viajan siempre. El `alcance` sólo se elige al crear.
- *
- * Métodos:
- *   prepareForValidation()  alícuota en formato argentino
- *   rules()                 reglas
- *   alicuotaSinRepetir()    dos alícuotas de IVA con el mismo número se pisan
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
- */
+/** Valida el alta y la edición de un impuesto; el `alcance` sólo se elige al crear. */
 class ImpuestoRequest extends FormRequest
 {
     public function authorize(): bool
@@ -51,8 +42,7 @@ class ImpuestoRequest extends FormRequest
                 $this->alicuotaSinRepetir(...),
             ],
 
-            // Al editar, el único valor admitido es el que ya tiene: una alícuota de IVA que pasara a
-            // general se sumaría a todo el catálogo además del IVA propio de cada producto.
+            // Al editar, sólo el que ya tiene: una alícuota que pasara a general se sumaría a todo el catálogo.
             'alcance' => [
                 'required',
                 Rule::in($impuesto === null ? array_keys(Impuesto::ALCANCES) : [$impuesto->alcance]),
@@ -64,7 +54,7 @@ class ImpuestoRequest extends FormRequest
         ];
     }
 
-    /** El producto referencia la alícuota por valor: dos filas con el mismo porcentaje no sabrían cuál nombrar. */
+    /** Rechaza una alícuota de IVA repetida: el producto la guarda por valor. */
     private function alicuotaSinRepetir(string $atributo, mixed $valor, Closure $fallar): void
     {
         if ($this->input('alcance') !== 'producto') {

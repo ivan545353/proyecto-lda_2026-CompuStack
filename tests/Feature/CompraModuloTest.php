@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
 
-    // Tramo G: el PDF del pedido se pide a la API, que devuelve el enlace firmado (D-22).
+    // El PDF del pedido se pide a la API, que devuelve el enlace firmado.
     $this->enlaceDelPedido = function (OrdenCompra $orden): string {
         $url = $this->getJson("/api/v1/compras/{$orden->id}/pdf", bearer(usuarioCon('compra.ver')))
             ->assertOk()
@@ -35,9 +35,8 @@ beforeEach(function () {
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| C-9 y C-2 juntos: cada acción de estado tiene su permiso declarado en la ruta, y
-| se prueban las dos mitades. Con todos los permisos del módulo MENOS el de la
-| ruta se deniega, y con sólo ése se permite.
+| Cada acción de estado tiene su permiso en la ruta. Con todos los permisos del
+| módulo menos el de la ruta se deniega; con sólo ese, se permite.
 |
 | `enviada` y `cancelar` comparten permiso con `aprobar`, y eso hace que el dataset
 | de la primera mitad no pueda usar `array_diff` a ciegas: se nombra el permiso de
@@ -45,7 +44,7 @@ beforeEach(function () {
 |
 */
 
-// Tramo G: las pantallas siguen en la web; las acciones y el PDF, en la API (sufijo de `/api/v1/compras/{orden}`).
+// Las pantallas están en la web; las acciones y el PDF, en la API (sufijo de `/api/v1/compras/{orden}`).
 dataset('rutas de la orden', [
     'ficha'             => ['get',  'compras.show',      'compra.ver'],
     'pantalla de recepcion' => ['get',  'compras.recepcion', 'compra.recibir'],
@@ -97,9 +96,8 @@ test('el permiso del endpoint alcanza para pasar', function (string $metodo, str
 test('quien solo puede ver no recibe los botones de accion', function () {
     $orden = OrdenCompra::factory()->conLinea(Producto::factory()->create(), 3)->create();
 
-    // M-33: lo que no se puede hacer no se ofrece. El control real es la ruta, que
-    // ya se probó arriba. Desde el tramo G el shell lleva el botón sólo si el @can deja
-    // (regla 12), y el JS lo muestra si el estado lo admite.
+    // Lo que no se puede hacer no se ofrece: la página lleva el botón sólo si el @can deja,
+    // y el JS lo muestra si el estado lo admite.
     $this->actingAs(usuarioCon('compra.ver'))
         ->get(route('compras.show', $orden))
         ->assertOk()
@@ -107,7 +105,7 @@ test('quien solo puede ver no recibe los botones de accion', function () {
         ->assertDontSee('data-accion="cancelar"', false)
         ->assertDontSee('data-accion="editar"', false);
 
-    // Y la otra dirección: con el permiso, el botón está en el shell.
+    // Con el permiso, el botón está en la página.
     $this->actingAs(usuarioCon('compra.ver', 'compra.aprobar', 'compra.editar'))
         ->get(route('compras.show', $orden))
         ->assertOk()
@@ -212,9 +210,7 @@ test('marcar enviada guarda la fecha y el mensaje no finge que el sistema lo man
 });
 
 test('una transicion que la maquina de estados no declara se rechaza con un aviso', function () {
-    // Un borrador no se puede marcar como enviado sin aprobar. La
-    // TransicionInvalidaException se traduce en bootstrap/app.php, sin try/catch en
-    // el controlador (M-30). Por la API, el aviso es un 409 con su código.
+    // Un borrador no se puede marcar como enviado sin aprobar: la API responde 409 con su código.
     $orden = OrdenCompra::factory()->conLinea(Producto::factory()->create(), 1)->create();
 
     $this->postJson("/api/v1/compras/{$orden->id}/enviada", [], bearer(usuarioCon('compra.aprobar')))
@@ -296,7 +292,7 @@ test('la pantalla de recepcion muestra lo pendiente de cada linea', function () 
     $orden = OrdenCompra::factory()->enviada()->conLinea($producto, 10, 1000)
         ->create(['proveedor_id' => $proveedor->id]);
 
-    // Tramo G: el shell trae la estructura y el botón; las líneas no (regla 37).
+    // La página trae la estructura y el botón; las líneas no.
     $this->actingAs(usuarioCon('compra.recibir'))
         ->get(route('compras.recepcion', $orden))
         ->assertOk()
@@ -363,8 +359,8 @@ test('la recepcion deja al dia el ultimo costo de ese proveedor', function () {
     $this->postJson("/api/v1/compras/{$orden->id}/recepciones", ['cantidades' => [$orden->lineas->first()->id => 2]], bearer(usuarioCon('compra.recibir')))
         ->assertCreated();
 
-    // El ciclo completo del plan de varios proveedores, visto desde la pantalla: se
-    // compara, se le pide a uno, llega la mercadería, y la comparación queda al día.
+    // El ciclo completo con varios proveedores: se compara, se le pide a uno, llega la
+    // mercadería, y la comparación queda al día.
     $vinculos = $producto->fresh()->proveedores;
 
     expect((float) $vinculos->firstWhere('id', $proveedor->id)->pivot->costo_ultimo)->toBe(1150.0)
@@ -467,7 +463,7 @@ dataset('rutas del listado y la edicion', [
     'formulario edicion' => ['get', 'compras.edit',   'compra.editar', true],
 ]);
 
-// Tramo G: guardar la edición es `PATCH /api/v1/compras/{orden}`; el permiso se prueba igual, en las dos mitades.
+// Guardar la edición es `PATCH /api/v1/compras/{orden}`; el permiso se prueba igual, en las dos mitades.
 test('ningun otro permiso del modulo habilita guardar la edicion', function () {
     $orden = OrdenCompra::factory()->conLinea(Producto::factory()->create(), 2)->create();
     $otros = array_values(array_diff(PERMISOS_COMPRA, ['compra.editar']));
@@ -506,10 +502,8 @@ test('el permiso de la ruta alcanza para el listado y la edicion', function (str
 | Filtros y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| A-24 y A-25. Los scopes ya tienen su test en OrdenCompraFiltrosTest; estos
-| prueban el CABLEADO entre la URL y el scope, que es exactamente lo que estaba
-| roto en el sistema original —el controlador mandaba `categoriaId` y el DAO leía
-| `categoria`— y lo que un solo nivel de test no encuentra.
+| Los scopes ya tienen su test en OrdenCompraFiltrosTest; estos prueban el
+| cableado entre la URL y el scope.
 |
 */
 
@@ -588,8 +582,7 @@ test('desde y hasta llegan al listado y recortan por fecha', function () {
 });
 
 
-// Por la API, el filtro inválido es 422 y no un listado limpio (HL-120): avisa en lugar de ignorarse,
-// que es lo que hacía el original. La pantalla lo marca en el formulario de filtros.
+// Un filtro inválido es 422 y no un listado limpio; la pantalla lo marca en el formulario de filtros.
 test('un estado inexistente es 422 con aviso', function () {
     // El contrato de filtros está declarado en OrdenCompraFiltroRequest.
     $this->getJson('/api/v1/compras?estado=telepatia', bearer(usuarioCon('compra.ver')))
@@ -603,7 +596,7 @@ test('una fecha hasta anterior a desde es 422 con aviso', function () {
         ->assertJsonValidationErrors('hasta', 'errores');
 });
 
-// Eran 15 en la web; la API pagina de a 20 como todos sus listados (HL-119).
+// La API pagina de a 20, como todos sus listados.
 test('el listado pagina de a 20 y criterios conserva el filtro', function () {
     $proveedor = Proveedor::factory()->create();
     $producto  = Producto::factory()->create();
@@ -611,7 +604,7 @@ test('el listado pagina de a 20 y criterios conserva el filtro', function () {
     OrdenCompra::factory()->count(21)->conLinea($producto, 1)
         ->create(['proveedor_id' => $proveedor->id]);
 
-    // `criterios` es lo que la pantalla repite al pedir la página siguiente: sin él, perdería el filtro (A-25).
+    // `criterios` es lo que la pantalla repite al pedir la página siguiente: sin él, perdería el filtro.
     $this->getJson('/api/v1/compras?estado=borrador', bearer(usuarioCon('compra.ver')))
         ->assertOk()
         ->assertJsonCount(20, 'datos')
@@ -727,7 +720,7 @@ test('un borrador no se puede imprimir', function () {
     $orden = OrdenCompra::factory()->conLinea(Producto::factory()->create(), 3)->create();
 
     // Un borrador no es un compromiso: ofrecer su PDF invitaría a mandarle al
-    // proveedor un pedido que nadie autorizó. Tramo G: la API no da el enlace (409).
+    // proveedor un pedido que nadie autorizó: la API no da el enlace (409).
     $this->getJson("/api/v1/compras/{$orden->id}/pdf", bearer(usuarioCon('compra.ver')))
         ->assertStatus(409)
         ->assertJsonPath('codigo', 'regla_de_negocio');
@@ -831,22 +824,13 @@ test('la ficha ofrece el PDF solo cuando la orden se puede imprimir', function (
 
 /*
 |--------------------------------------------------------------------------
-| El gesto de cargar un renglón — el pendiente #30
+| El gesto de cargar un renglón
 |--------------------------------------------------------------------------
 |
-| El #30 decía que el formulario deja elegir el mismo producto en dos líneas y el
-| servidor lo rechaza señalando la línea, y que lo correcto sería no ofrecer en una
-| línea el producto ya elegido en otra —pero que manipular las opciones de Tom
-| Select al vuelo no era directo—. Con un solo buscador arriba de la tabla el punto
-| deja de existir por otra vía: no hay una opción que esconder en cada fila, hay una
-| lista de exclusión en un buscador.
-|
-| El `distinct` de `OrdenCompraRequest` se queda igual: una petición armada a mano
-| sigue siendo posible, y la pantalla que no ofrece no es la barrera.
-|
-| Y queda cerrado por construcción lo que el tramo E cerró con un `if`: el renglón
-| ya no publica ningún costo en el HTML, porque el costo sugerido ahora llega con el
-| resultado de la búsqueda y sólo si el endpoint lo mandó.
+| Un solo buscador arriba de la tabla, con la lista de lo ya elegido excluida: no
+| se puede elegir dos veces el mismo producto. El `distinct` de OrdenCompraRequest
+| sigue siendo la barrera para una petición armada a mano. El renglón no publica
+| ningún costo en el HTML: el sugerido llega con el resultado de la búsqueda.
 |
 */
 
@@ -859,9 +843,8 @@ test('el renglon de la orden rinde el producto como texto y lo excluye del busca
 
     $orden = OrdenCompra::factory()->conLinea($producto, 2, 1000)->create(['proveedor_id' => $proveedor->id]);
 
-    // Tramo G: el shell trae la plantilla del renglón, con el id en un campo oculto y
-    // el nombre como texto: no queda selector que mantener, así que no hay dónde
-    // elegir dos veces lo mismo. La exclusión la llena el JS con los ids cargados.
+    // La página trae la plantilla del renglón, con el id en un campo oculto y el nombre
+    // como texto. La exclusión la llena el JS con los ids cargados.
     $pagina = $this->actingAs(usuarioCon('compra.editar'))
         ->get(route('compras.edit', $orden))
         ->assertOk()
@@ -891,7 +874,7 @@ test('el shell de la edicion no trae datos de negocio', function () {
     $orden = OrdenCompra::factory()->conLinea($producto, 2, 1000)
         ->create(['proveedor_id' => $proveedor->id, 'observaciones' => 'Entregar por la tarde']);
 
-    // Regla 37: ni las líneas, ni los proveedores del selector, ni las observaciones.
+    // La página no trae las líneas, ni los proveedores del selector, ni las observaciones.
     $this->actingAs(usuarioCon('compra.editar'))
         ->get(route('compras.edit', $orden))
         ->assertOk()
@@ -928,11 +911,8 @@ test('el renglon de la orden no publica ningun costo en el HTML', function () {
 
     $orden = OrdenCompra::factory()->conLinea($producto, 2, 1000)->create(['proveedor_id' => $proveedor->id]);
 
-    // Es la filtración que el tramo E encontró y cerró con una comprobación de
-    // `precio.ver_costo`. Ahora no hay nada que comprobar: el costo sugerido viaja
-    // con el resultado de la búsqueda, y el endpoint ya decide si corresponde. Se
-    // prueba con un usuario que SÍ tiene el permiso, porque lo que se afirma no es
-    // que esté protegido: es que no está.
+    // El costo sugerido viaja con el resultado de la búsqueda, no en la página. Se prueba
+    // con un usuario que sí tiene el permiso: lo que se afirma es que no está.
     $this->actingAs(usuarioCon('compra.editar', 'precio.ver_costo'))
         ->get(route('compras.edit', $orden))
         ->assertOk()
@@ -947,8 +927,8 @@ test('el renglon de la orden no publica ningun costo en el HTML', function () {
 | Los destinos del panel
 |--------------------------------------------------------------------------
 |
-| El tramo L enlaza la tarjeta de órdenes abiertas a este listado. Un enlace de
-| atención apunta a un listado ya filtrado, así que el filtro tiene que existir acá.
+| La tarjeta de órdenes abiertas del panel enlaza a este listado ya filtrado, así
+| que el filtro tiene que existir acá.
 |
 */
 
@@ -960,7 +940,7 @@ test('el estado abiertas llega al listado y lista las que esperan algo', functio
     OrdenCompra::factory()->recibida()->conLinea($producto, 1)->create();
     OrdenCompra::factory()->cancelada()->conLinea($producto, 1)->create();
 
-    // El chip lo arma el shell con la URL; las filas, la API.
+    // El chip lo arma la página con la URL; las filas, la API.
     $this->actingAs(usuarioCon('compra.ver'))
         ->get(route('compras.index', ['estado' => OrdenCompra::ABIERTAS]))
         ->assertOk()
@@ -992,7 +972,7 @@ test('un origen inexistente es 422 con aviso', function () {
 });
 /*
 |--------------------------------------------------------------------------
-| Las rutas web retiradas (tramo G)
+| Las rutas web retiradas
 |--------------------------------------------------------------------------
 |
 | La web sólo entrega las seis pantallas: escribir, imprimir el listado y bajar el

@@ -37,18 +37,18 @@ function datosProducto(array $cambios = []): array
 
 /*
 |--------------------------------------------------------------------------
-| Permisos, ruta por ruta (C-2)
+| Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 */
 
-// Las pantallas, que quedan en la web como shells (regla 37).
+// Las pantallas web.
 dataset('rutas de productos', [
     'listado'         => ['get',    'productos.index',   'producto.ver',      false],
     'formulario alta' => ['get',    'productos.create',  'producto.crear',    false],
     'formulario edic' => ['get',    'productos.edit',    'producto.editar',   true],
 ]);
 
-// Las operaciones, en la API (tramo D de la Etapa 3). `{producto}` se reemplaza por el del test.
+// Las operaciones de la API. `{producto}` se reemplaza por el del test.
 dataset('endpoints de productos', [
     'listado'    => ['get',    '/api/v1/productos?forma=gestion',             'producto.ver'],
     'ficha'      => ['get',    '/api/v1/productos/{producto}?forma=gestion',  'producto.ver'],
@@ -96,8 +96,7 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 test('quien solo puede ver no recibe los botones de alta, edicion ni baja', function () {
     $producto = Producto::factory()->create();
 
-    // Desde el tramo D la fila es una plantilla del shell: lo que se afirma es que la plantilla
-    // no trae el botón. Y en la otra dirección, que sí lo trae para quien tiene el permiso.
+    // La fila es una plantilla: sin el permiso no trae el botón, y con él sí.
     $this->actingAs(usuarioCon('producto.ver'))
         ->get(route('productos.index'))
         ->assertOk()
@@ -113,7 +112,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertSee('data-listado-eliminar', false);
 });
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura; los datos, por la API.
 test('los shells de productos no traen datos de negocio', function () {
     $producto = Producto::factory()->conStockYCosto(4, 777)->create(['nombre' => 'Producto Secreto', 'codigo' => 'SECRETO-1']);
     $usuario  = usuarioCon(...[...PERMISOS_PRODUCTO, 'precio.ver_costo', 'categoria.ver', 'marca.ver', 'proveedor.ver']);
@@ -130,7 +129,7 @@ test('los shells de productos no traen datos de negocio', function () {
         ->assertSee('data-producto="'.$producto->id.'"', false);
 });
 
-// Cada filtro que lista otro módulo se ofrece a quien puede verlo: sus opciones salen de su endpoint (C-2).
+// Cada filtro de otro módulo se ofrece sólo a quien puede ver ese módulo.
 test('los filtros de otros modulos se ofrecen con su permiso', function () {
     $this->actingAs(usuarioCon('producto.ver'))->get(route('productos.index'))
         ->assertOk()
@@ -146,12 +145,10 @@ test('los filtros de otros modulos se ofrecen con su permiso', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Filtros sobre HTTP (A-24, A-25)
+| Filtros sobre HTTP
 |--------------------------------------------------------------------------
 |
-| El caso original: ItemController mandaba `categoriaId` y el DAO leía
-| `categoria`. Los scopes tienen su test en ProductoFiltrosTest; estos prueban
-| que cada parámetro de la URL llega al suyo.
+| Cada parámetro llega a su scope (los scopes se prueban en ProductoFiltrosTest).
 |
 */
 
@@ -202,7 +199,7 @@ test('el parametro proveedor_id llega al filtro', function () {
     Producto::factory()->conProveedor($proveedor)->create();
     Producto::factory()->create();
 
-    // El nivel que A-24 necesitaba: el scope puede funcionar y el cableado no.
+    // Que el parámetro llegue al scope, además de que el scope funcione.
     $this->getJson("/api/v1/productos?forma=gestion&proveedor_id={$proveedor->id}", bearer(usuarioCon('producto.ver')))
         ->assertJsonPath('total', 1);
 });
@@ -216,7 +213,7 @@ test('el parametro stock=sin_proveedor llega al filtro', function () {
         ->assertJsonPath('total', 1);
 });
 
-// En la API, el aviso es el 422: el listado no muestra otra cosa que la pedida.
+// Un filtro inválido es 422.
 test('un filtro que no es valido se rechaza con aviso', function () {
     $this->getJson('/api/v1/productos?forma=gestion&stock=cualquiera', bearer(usuarioCon('producto.ver')))
         ->assertUnprocessable()
@@ -240,8 +237,7 @@ test('el listado pagina de a 20 y los enlaces conservan el filtro', function () 
 | Precios en formato argentino
 |--------------------------------------------------------------------------
 |
-| Interpretar mal "1.500" como 1,5 guardaría un producto de mil quinientos
-| pesos a uno con cincuenta, sin ningún error: la versión más cara de M-31.
+| "1.500" es mil quinientos, nunca 1,5.
 |
 */
 
@@ -273,8 +269,7 @@ test('rechaza un precio con tres decimales en vez de redondearlo', function () {
 });
 
 test('el precio de lista ya no se carga a mano', function () {
-    // Prohibido y no ignorado: un formulario viejo que todavía lo mande recibe
-    // un mensaje, en vez de guardar un precio de lista que nadie eligió.
+    // Prohibido y no ignorado: quien lo mande recibe un mensaje.
     $this->postJson('/api/v1/productos', datosProducto(['precio_lista' => '120000']), bearer(usuarioCon('producto.crear')))
         ->assertUnprocessable()->assertJsonValidationErrors('precio_lista', 'errores');
 
@@ -282,8 +277,7 @@ test('el precio de lista ya no se carga a mano', function () {
 });
 
 test('un producto nuevo no puede nacer calculando su precio solo', function () {
-    // No tiene costo —esa columna sólo la mueve StockService al recibir
-    // mercadería—, así que el motor no tendría con qué calcularlo.
+    // Sin costo, el motor no tendría con qué calcularlo.
     $this->postJson('/api/v1/productos', datosProducto(['precio_manual' => 0, 'precio_contado' => null]), bearer(usuarioCon('producto.crear')))
         ->assertUnprocessable()->assertJsonValidationErrors('precio_manual', 'errores');
 });
@@ -295,10 +289,7 @@ test('un producto nuevo no puede nacer calculando su precio solo', function () {
 */
 
 test('guardar un producto existente sin cambiar nada funciona', function () {
-    // La trampa de la alícuota: la base devuelve "21.00" y una lista
-    // [0, 10.5, 21] compara textos, así que "21.00" no coincidiría con "21".
-    // Sin la normalización, ningún producto existente se podría volver a
-    // guardar: pasaría todas las pruebas de alta y fallaría al editar.
+    // La base devuelve "21.00": sin normalizar, un producto existente no se podría volver a guardar.
     $producto = Producto::factory()->create(['alicuota_iva' => '10.50', 'precio_contado' => '1500.50']);
 
     $this->patchJson("/api/v1/productos/{$producto->id}", datosProducto([
@@ -325,14 +316,13 @@ test('el codigo se guarda en mayusculas y no se repite sin importar como se escr
 });
 
 test('si hay stock minimo, la cantidad a reponer no puede ser cero', function () {
-    // Un producto con mínimo pero sin cantidad a pedir nunca se repondría:
-    // el error aparecería semanas después, con el producto agotado.
+    // Con mínimo pero sin cantidad a pedir, nunca se repondría.
     $this->postJson('/api/v1/productos', datosProducto(['stock_minimo' => 5, 'cantidad_reposicion' => 0]), bearer(usuarioCon('producto.crear')))
         ->assertUnprocessable()->assertJsonValidationErrors('cantidad_reposicion', 'errores');
 });
 
 test('el stock no se puede cargar desde el formulario', function () {
-    // Sólo lo mueve el StockService, dejando movimiento en el kardex (A-13).
+    // Sólo lo mueve el StockService, dejando movimiento en el kardex.
     $this->postJson('/api/v1/productos', datosProducto(['stock' => 999, 'costo_promedio' => 500]), bearer(usuarioCon('producto.crear')));
 
     expect(Producto::first()->stock)->toBe(0)
@@ -361,8 +351,7 @@ test('una marca inactiva no se puede elegir, pero la que ya tenia se conserva', 
 });
 
 test('ante un error se conserva lo que el usuario habia escrito', function () {
-    // M-31 en la interfaz: equivocarse en un campo no borra los demás. El 422 no recarga la página,
-    // así que el formulario conserva lo escrito; la API sólo marca el campo que falla.
+    // La API marca sólo el campo que falla; el 422 no recarga la página.
     $this->postJson('/api/v1/productos', datosProducto(['nombre' => '', 'precio_contado' => '1.500,50']), bearer(usuarioCon('producto.crear')))
         ->assertUnprocessable()->assertJsonValidationErrors('nombre', 'errores')
         ->assertJsonMissingPath('errores.precio_contado');
@@ -372,10 +361,10 @@ test('ante un error se conserva lo que el usuario habia escrito', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Destacado (tramo C): la casilla que alimenta la sección «Destacados» de la tienda
+| Destacado: la casilla que alimenta la sección «Destacados» de la tienda
 |--------------------------------------------------------------------------
 |
-| Destacar es una acción de edición (C-2): se ve y se guarda sólo con producto.editar.
+| Destacar es una acción de edición: se ve y se guarda sólo con producto.editar.
 |
 */
 
@@ -402,8 +391,7 @@ test('la edición marca un producto como destacado', function () {
 test('la edición quita el destacado cuando la casilla llega destildada', function () {
     $producto = Producto::factory()->create(['destacado' => true]);
 
-    // La pantalla manda la casilla siempre, en false si está destildada. Sin la clave, el producto
-    // queda como estaba (tramo D): es lo que ya hacía el servicio.
+    // La pantalla manda la casilla siempre, en false si está destildada; sin la clave, queda como estaba.
     $this->patchJson("/api/v1/productos/{$producto->id}", datosParaEditar($producto, ['destacado' => 0]), bearer(usuarioCon('producto.editar')))
         ->assertSuccessful();
 
@@ -450,8 +438,7 @@ test('la casilla se ve en la edición con producto.editar y marcada si el produc
         ->assertSee('name="destacado"', false)
         ->assertSee('Destacado en la tienda');
 
-    // Desde el tramo D la casilla la marca la pantalla con la ficha: lo que decide si va marcada
-    // es `destacado` en la API.
+    // La casilla la marca la pantalla con `destacado` de la ficha.
     $encabezado = bearer(usuarioCon('producto.ver'));
     $this->getJson("/api/v1/productos/{$destacado->id}?forma=gestion", $encabezado)->assertJsonPath('datos.destacado', true);
     $this->getJson("/api/v1/productos/{$comun->id}?forma=gestion", $encabezado)->assertJsonPath('datos.destacado', false);
@@ -478,8 +465,7 @@ test('quien puede crear y editar recibe la casilla en el alta, sin marcar', func
 test('ante un error la casilla destildada no vuelve marcada', function () {
     $producto = Producto::factory()->create(['destacado' => true]);
 
-    // El usuario había destildado. El 422 no recarga la página, así que la casilla sigue como la
-    // dejó: lo que se afirma es que el error es sólo del nombre y que no se guardó nada a medias.
+    // El error es sólo del nombre, y no se guardó nada a medias.
     $this->patchJson("/api/v1/productos/{$producto->id}", datosParaEditar($producto, ['nombre' => '', 'destacado' => 0]), bearer(usuarioCon('producto.editar')))
         ->assertUnprocessable()->assertJsonValidationErrors('nombre', 'errores')
         ->assertJsonMissingPath('errores.destacado');
@@ -500,8 +486,7 @@ test('el servicio no apaga un destacado si quien lo llama no manda la clave', fu
 | Imágenes
 |--------------------------------------------------------------------------
 |
-| El formulario manda los archivos en imagenes[] y la lista final en
-| imagenes_orden. Ver ProductoRequest::ordenDeImagenes().
+| El formulario manda los archivos en imagenes[] y la lista final en imagenes_orden.
 |
 */
 
@@ -527,7 +512,7 @@ test('editar reordena, agrega y quita en una sola pasada', function () {
     $b = UploadedFile::fake()->image('b.png')->store('productos', 'public');
     $producto = Producto::factory()->create(['imagenes' => [$a, $b]]);
 
-    // Con archivos, `POST` + `_method=PATCH`: PHP no lee los archivos de un PATCH multipart (HL-110).
+    // Con archivos, `POST` + `_method=PATCH`: PHP no lee los archivos de un PATCH multipart.
     $this->post("/api/v1/productos/{$producto->id}", datosProducto([
         '_method'        => 'PATCH',
         'codigo'         => $producto->codigo,
@@ -607,7 +592,7 @@ test('sin orden, las imagenes nuevas se agregan al final', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Baja (M-16)
+| Baja
 |--------------------------------------------------------------------------
 */
 
@@ -664,7 +649,7 @@ test('el listado avisa cuando un producto se repone y no se le puede comprar a n
 });
 /*
 |--------------------------------------------------------------------------
-| Un recurso, representación por permiso (regla 36, tramo D)
+| Catálogo de la tienda y listado de la administración
 |--------------------------------------------------------------------------
 |
 | `GET /productos` es el catálogo de la tienda; con `forma=gestion`, el de la administración.
@@ -688,8 +673,7 @@ test('sin forma=gestion es el catalogo de la tienda de siempre, aunque quien pre
     $this->getJson("/api/v1/productos/{$inactivo->id}", bearer($usuario))->assertNotFound();
 });
 
-// El visitante recibe 401 y no 403 (paso 10 del tramo D): lo que le falta es ingresar, igual que en
-// una ruta protegida, y así el buscador conserva el 401 sin sesión que fijaba BusquedaTest.
+// El visitante recibe 401 y no 403: lo que le falta es ingresar.
 test('forma=gestion sin producto.ver es 403 para la cuenta de tienda, y 401 para el visitante', function () {
     $producto = Producto::factory()->create();
     $tienda   = app(\App\Services\UsuarioService::class)->crear(datosDeClienteDeTienda());

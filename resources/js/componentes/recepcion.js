@@ -2,12 +2,9 @@ import { api, ErrorDeApi } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
 
 /**
- * Pantalla de recepción de mercadería. Desde el tramo G es un cliente de la API: las líneas y lo
- * pendiente llegan por `GET /compras/{orden}` y registrar es `POST /compras/{orden}/recepciones`.
- *
- * Es el mismo recurso que la pantalla de ajuste de inventario: mostrar el resultado
- * mientras se escribe. Un 30 escrito en lugar de un 3 se delata solo cuando la
- * columna «quedarían» pasa a decir «sobran 27».
+ * Pantalla de recepción de mercadería: las líneas y lo pendiente llegan por `GET /compras/{orden}` y
+ * registrar es `POST /compras/{orden}/recepciones`. Muestra el resultado mientras se escribe, para que
+ * un error de tipeo se delate solo.
  */
 export function iniciarRecepcion(raiz = document) {
     const pantalla = raiz.querySelector('[data-pantalla="recepcion"]');

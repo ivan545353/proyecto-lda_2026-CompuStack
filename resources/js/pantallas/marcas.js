@@ -1,5 +1,4 @@
-// Las pantallas de marcas, por la API (tramo D): el listado y el formulario de alta y edición.
-// El shell trae la estructura; los datos, el envío y los avisos pasan por el módulo central.
+// Pantallas de marcas: el listado y el formulario de alta y edición.
 
 import { api } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -74,12 +73,12 @@ export function iniciarFormularioDeMarca() {
         evento.preventDefault();
         limpiarErrores(formulario);
 
-        // La API no adivina un checkbox ausente: `activo` viaja siempre.
+        // `activo` viaja siempre, aunque el checkbox esté destildado.
         const datos = new FormData(formulario);
         datos.delete('_token');
         datos.set('activo', formulario.activo.checked ? '1' : '0');
 
-        // Con archivo, PATCH no sirve: PHP no lee los archivos de un PATCH multipart (HL-110).
+        // Con archivo, PATCH no sirve: PHP no lee los archivos de un PATCH multipart.
         if (id) datos.set('_method', 'PATCH');
 
         const liberar = cargando(enviar);

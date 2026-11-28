@@ -17,29 +17,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El ajuste masivo de precios: un aumento de rubro en lugar de producto por producto.
- *
- * No calcula ningún precio: se lo pide a `PrecioService`, que a su vez usa
- * `MotorPrecios`. Así la previsualización, el ajuste y el recálculo de un producto
- * suelto dan el mismo número, que es la condición para que la previsualización sea una
- * salvaguarda y no una estimación.
- *
- * **Las tres salvaguardas, y dónde vive cada una:**
- *   1. Previsualización obligatoria → `previsualizar()` y `proyectar()`, que no escriben
- *      nada. La pantalla no ofrece aplicar sin haber mostrado los conteos.
- *   2. Lote reversible → `aplicar()` escribe un `LoteAjuste` y cuelga de él cada
- *      asiento; `deshacer()` escribe otro lote que devuelve los precios.
- *   3. Respeta el precio manual → el recorte excluye a los marcados salvo que la
- *      casilla pida incluirlos, y `previsualizar()` informa cuántos quedaron afuera.
- *
- *
- * Métodos:
- *   consulta()       el recorte, como consulta encadenable
- *   previsualizar()  los conteos del conjunto completo, sin escribir nada
- *   proyectar()      qué le pasaría a un producto; lo usan la tabla y el ajuste
- *   aplicar()        escribe el ajuste y devuelve el lote, o null si no cambió nada
- *   deshacer()       devuelve los precios escribiendo otro lote
- *   criterioTexto()  el recorte escrito, para congelarlo en el lote
+ * El ajuste masivo de precios sobre un recorte del catálogo. Los precios los calcula PrecioService,
+ * así la vista previa y el ajuste dan el mismo número; cada ajuste queda en un lote que se puede
+ * deshacer, y los precios fijados a mano quedan afuera salvo que se pida incluirlos.
  */
 class AjusteMasivoService
 {
@@ -52,23 +32,14 @@ class AjusteMasivoService
     {
     }
 
-    /**
-     * El conjunto al que alcanza el ajuste.
-     *
-     * Devuelve la consulta y no los productos: la pantalla la pagina y las dos pasadas
-     * del servicio la recorren en tandas, y ninguna de las tres quiere veinte mil
-     * modelos en memoria.
-     */
+    /** La consulta de los productos a los que alcanza el ajuste, para paginarla o recorrerla en tandas. */
     public function consulta(array $datos): Builder
     {
-        // Con alcance «todos» no hay recorte que aplicar. El Form Request rechaza que
-        // vengan los dos: pedir todo el catálogo y además filtrarlo es una
-        // contradicción que se le devuelve al usuario, no se resuelve en silencio.
+        // Con alcance «todos» no hay recorte que aplicar.
         $recorte = ($datos['alcance'] ?? 'recorte') === 'todos' ? [] : $datos;
 
         return Producto::query()
-            // La cascada de ganancia sube hasta tres niveles de categoría; sin esto,
-            // cada producto de la tanda costaría sus propias consultas.
+            // La cascada de ganancia sube hasta tres niveles de categoría: se cargan de una vez.
             ->with('categoria.padre.padre')
             ->deCategoria($recorte['categoria_id'] ?? null)
             ->deMarca($recorte['marca_id'] ?? null)
@@ -82,11 +53,7 @@ class AjusteMasivoService
     }
 
     /**
-     * Los números que la pantalla muestra antes de que se escriba nada.
-     *
-     * Una sola pasada por el conjunto **completo**, no por la página que se muestra: el
-     * operador necesita saber a cuántos alcanza el ajuste de verdad, y «3.000» no se
-     * puede deducir de las veinte filas de la primera página.
+     * Los conteos de la vista previa, sobre el conjunto completo y sin escribir nada.
      *
      * @return array{total: int, alcanzados: int, sin_cambio: int, sin_costo: int,
      *               manuales_afuera: int, bajo_costo: int}
@@ -124,15 +91,8 @@ class AjusteMasivoService
     }
 
     /**
-     * Qué le pasaría a este producto si el ajuste se aplicara. No escribe nada.
-     *
-     * Es la misma cuenta que hace `aplicar()`, y eso no es una coincidencia que haya
-     * que mantener a mano: `aplicar()` llama a este método. Si la previsualización
-     * calculara por su lado, la pantalla podría prometer un precio y el ajuste escribir
-     * otro.
-     *
-     * `costo` y `ganancia` en null significan «esta operación no las toca», que es
-     * distinto de que no cambien.
+     * Qué le pasaría al producto con el ajuste, sin escribir nada; `aplicar()` usa la misma cuenta.
+     * `costo` y `ganancia` en null significan que la operación no los toca.
      *
      * @return array{resultado: string, contado: float, lista: float, costo: ?float,
      *               ganancia: ?string, bajo_costo: bool}
@@ -142,9 +102,7 @@ class AjusteMasivoService
         $operacion = $datos['operacion'];
         $costo     = (float) $producto->costo_promedio;
 
-        // Las tres operaciones que parten del costo no pueden hacer nada sin costo:
-        // calcularían cero, y un precio cero es regalar el producto. Es la misma razón
-        // por la que PrecioService::recalcular() devuelve SIN_COSTO.
+        // Las operaciones que parten del costo no tienen precio que dar sin costo.
         if ($costo <= 0 && in_array($operacion, ['costo', 'ganancia', 'recalculo'], true)) {
             return $this->proyeccionQuieta($producto, PrecioService::SIN_COSTO);
         }
@@ -184,17 +142,12 @@ class AjusteMasivoService
             'lista'      => $lista,
             'costo'      => $cambiaElCosto ? $costoNuevo : null,
             'ganancia'   => $cambiaLaGanancia ? $gananciaNueva : null,
-            // El neto es lo que le queda al comercio antes de los impuestos: si es
-            // menor que el costo, ese producto se vendería perdiendo plata. Es la
-            // alerta que el plan pide en la previsualización.
+            // Un neto menor que el costo es vender perdiendo plata: se avisa.
             'bajo_costo' => $costoDeReferencia > 0 && $neto < $costoDeReferencia,
         ];
     }
 
-    /**
-     * Aplica el ajuste. Devuelve el lote, o null si no hubo nada que cambiar.
-     *
-     */
+    /** Aplica el ajuste y devuelve el lote, o null si no hubo nada que cambiar. */
     public function aplicar(array $datos, ?User $usuario): ?LoteAjuste
     {
         return DB::transaction(function () use ($datos, $usuario) {
@@ -237,7 +190,7 @@ class AjusteMasivoService
     }
 
     /**
-     * Deshace un lote escribiendo otro. Devuelve la reversión, o null si no devolvió nada.
+     * Deshace un lote escribiendo otro y devuelve la reversión, o null si no devolvió nada.
      *
      * @throws ReglaDeNegocioException
      */
@@ -295,13 +248,7 @@ class AjusteMasivoService
         });
     }
 
-    /**
-     * El recorte escrito, para congelarlo en el lote.
-     *
-     * Se guarda como texto porque los nombres cambian: una categoría se renombra, un
-     * proveedor se da de baja, y el lote del mes pasado tiene que seguir diciendo sobre
-     * qué corrió. Es el mismo motivo por el que `venta_lineas` congela su precio.
-     */
+    /** El recorte escrito, para congelarlo en el lote aunque después cambien los nombres. */
     public function criterioTexto(array $datos): string
     {
         $partes = [];
@@ -352,7 +299,7 @@ class AjusteMasivoService
     // La escritura, producto por producto
     // ------------------------------------------------------------------
 
-    /** Escribe el ajuste de un producto. Devuelve si le cambió algo. */
+    /** Escribe el ajuste de un producto y devuelve si le cambió algo. */
     private function escribir(Producto $producto, array $datos, LoteAjuste $lote, ?User $usuario): bool
     {
         $proyeccion = $this->proyectar($producto, $datos);
@@ -365,8 +312,7 @@ class AjusteMasivoService
 
         if ($proyeccion['costo'] !== null) {
             $economia['costo_anterior'] = $producto->costo_promedio;
-            // El costo lo escribe StockService, que es la única puerta a esa columna, y
-            // devuelve el valor como quedó guardado: ese es el que se asienta.
+            // El costo lo escribe StockService; se asienta el valor como quedó guardado.
             $economia['costo_nuevo'] = $this->stock->fijarCosto($producto, $proyeccion['costo']);
         }
 
@@ -391,7 +337,7 @@ class AjusteMasivoService
         return true;
     }
 
-    /** Devuelve un producto a lo que era antes del lote. Devuelve si lo hizo. */
+    /** Devuelve el producto a lo que era antes del lote, y si lo hizo. */
     private function devolver(
         HistorialPrecio $cambio,
         LoteAjuste $lote,
@@ -400,8 +346,7 @@ class AjusteMasivoService
     ): bool {
         $producto = $cambio->producto;
 
-        // Si el precio de hoy no es el que dejó el lote, alguien lo movió después y
-        // devolverlo pisaría ese hecho posterior.
+        // Si el precio ya no es el que dejó el lote, alguien lo movió después: no se pisa.
         if ((float) $producto->precio_contado !== (float) $cambio->precio_contado_nuevo
             || (float) $producto->precio_lista !== (float) $cambio->precio_lista_nuevo) {
             return false;
@@ -409,9 +354,7 @@ class AjusteMasivoService
 
         $economia = [];
 
-        // Qué se devuelve además del precio lo dice la operación del lote, no estas
-        // columnas: `ganancia_anterior` en null es un valor legítimo —«heredá de la
-        // categoría»— y no «el lote no tocó la ganancia».
+        // Qué más se devuelve lo dice la operación: `ganancia_anterior` en null es «heredar», no «no se tocó».
         if ($lote->operacion === 'costo' && $cambio->costo_anterior !== null) {
             $economia['costo_anterior'] = $producto->costo_promedio;
             $economia['costo_nuevo']    = $this->stock->fijarCosto($producto, $cambio->costo_anterior);
@@ -443,12 +386,8 @@ class AjusteMasivoService
     // ------------------------------------------------------------------
 
     /**
-     * El precio que sale de un importe ya formado, redondeado, con su neto.
-     *
-     * Con `$multiplo` redondea a ese múltiplo —es la operación «redondear a múltiplo
-     * de X»— y sin él, al de la política. El **modo** sale siempre de la política: el
-     * múltiplo lo elige la operación, pero hacia dónde se redondea es una decisión del
-     * comercio y no cambia según quién llame.
+     * El precio redondeado que sale de un importe ya formado, con su neto. Con `$multiplo`, a ese
+     * múltiplo; sin él, al de la política. El modo de redondeo es siempre el de la política.
      *
      * @return array{0: float, 1: float}  el precio final y su neto
      */
@@ -462,7 +401,7 @@ class AjusteMasivoService
     }
 
     /**
-     * El precio que sale del costo y la ganancia, por el motor.
+     * El precio que sale del costo y la ganancia, con su neto.
      *
      * @return array{0: float, 1: float}  el precio final y su neto
      */
@@ -524,12 +463,7 @@ class AjusteMasivoService
     }
 
     /**
-     * El parámetro que la operación usa, y sólo ése.
-     *
-     * La pantalla puede mandar los tres —sin JavaScript los tres campos viajan— y
-     * guardar un porcentaje en un lote de ganancia dejaría escrito un número que no
-     * participó del cálculo. El lote es el hecho al que se vuelve para deshacer: lo que
-     * dice tiene que ser lo que pasó.
+     * El parámetro que usa la operación, y sólo ése: el lote no guarda un número que no participó.
      *
      * @return array{porcentaje: float|string|null, ganancia: float|string|null, redondeo_multiplo: float|string|null}
      */
@@ -550,9 +484,7 @@ class AjusteMasivoService
         ];
     }
 
-    /**
-     * Cuántos productos del recorte quedan afuera por tener el precio fijado a mano.
-     */
+    /** Cuántos productos del recorte quedan afuera por tener el precio fijado a mano. */
     private function manualesAfuera(array $datos): int
     {
         if ($this->incluyeManuales($datos)) {

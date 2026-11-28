@@ -1,5 +1,5 @@
-// La pantalla de alta y edición de una dirección, por la API (tramo E). La dirección de la edición y
-// las demás del cliente salen de su ficha (`GET /clientes/{id}`): no hay un endpoint de una sola.
+// Pantalla de alta y edición de una dirección. La dirección y las demás del cliente salen de su ficha
+// (`GET /clientes/{id}`): no hay un endpoint de una sola.
 
 import { api } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -59,7 +59,7 @@ export function iniciarFormularioDeDireccion() {
         evento.preventDefault();
         limpiarErrores(formulario);
 
-        // `es_predeterminada` viaja siempre: la API no adivina una casilla ausente (M-31).
+        // `es_predeterminada` viaja siempre: la API no adivina una casilla ausente.
         const datos = {
             calle: formulario.calle.value,
             numero: formulario.numero.value,

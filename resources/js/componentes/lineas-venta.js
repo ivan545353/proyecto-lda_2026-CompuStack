@@ -4,9 +4,8 @@ import { paraFormulario } from '../pantallas/formato';
 import { elegirOpcion, olvidarBusquedas } from './selects-buscables';
 
 /**
- * Las líneas de una venta: producto, cantidad, y el precio que pone el servidor. Desde el tramo H es un
- * cliente de la API: en la edición la venta llega por `GET /ventas/{venta}`; emitir es `POST /ventas` y
- * guardar, `PATCH /ventas/{venta}`.
+ * Las líneas de una venta: producto, cantidad y el precio que pone el servidor. En la edición la venta llega
+ * por la API; emitir es `POST /ventas` y guardar, `PATCH /ventas/{venta}`.
  */
 export function iniciarLineasDeVenta(raiz = document) {
     const pantalla = raiz.querySelector('[data-pantalla="formulario-venta"]');

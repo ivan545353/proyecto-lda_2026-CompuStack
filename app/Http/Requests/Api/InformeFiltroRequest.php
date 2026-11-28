@@ -7,8 +7,8 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
- * Los dos informes de ventas por la API (tramo H): el período del panel más el paginado de todo listado.
- * Un período inválido es un 422 en su campo (HL-120). Por omisión pagina de a 15, como la pantalla.
+ * Los dos informes de ventas por la API: el período del panel más el paginado de todo listado.
+ * Un período inválido es un 422 en su campo. Por omisión pagina de a 15, como la pantalla.
  */
 class InformeFiltroRequest extends PaginadoRequest
 {

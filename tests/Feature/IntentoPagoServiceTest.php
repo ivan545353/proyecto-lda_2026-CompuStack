@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Http;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /**
- * `IntentoPagoService` (tramo G): abrir, consultar, aplicar y acreditar, con el simulador y con
- * Mercado Pago contra `Http::fake()`. Y el estado del pago derivado de los datos (regla 9).
+ * `IntentoPagoService`: abrir, consultar, aplicar y acreditar, con el simulador y con
+ * Mercado Pago contra `Http::fake()`. Y el estado del pago derivado de los datos.
  */
 
 beforeEach(function () {
@@ -303,7 +303,7 @@ test('verificar vencidos cierra los pendientes del simulador cuyo plazo paso', f
         ->and($vigente->fresh()->estado)->toBe('pendiente');
 });
 
-// ---------- estado del pago (regla 9) ----------
+// ---------- estado del pago ----------
 
 test('el estado del pago de un pedido de contado y de uno cancelado', function () {
     $contado = ($this->tiendaPedido)(($this->tiendaProducto)(), 1, 'contado');

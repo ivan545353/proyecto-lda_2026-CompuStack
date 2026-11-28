@@ -1,5 +1,4 @@
-// Las pantallas de categorías, por la API (tramo D): el listado con su navegación por el árbol y el
-// formulario de alta y edición. El shell trae la estructura; los datos pasan por el módulo central.
+// Pantallas de categorías: el listado, con la navegación por el árbol, y el formulario de alta y edición.
 
 import { api } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -176,7 +175,7 @@ export function iniciarFormularioDeCategoria() {
         evento.preventDefault();
         limpiarErrores(formulario);
 
-        // `activo` y `parent_id` viajan siempre: la API no adivina (M-31).
+        // `activo` y `parent_id` viajan siempre, aunque no hayan cambiado.
         const datos = {
             nombre: formulario.nombre.value,
             parent_id: padre.value === '' ? null : Number(padre.value),

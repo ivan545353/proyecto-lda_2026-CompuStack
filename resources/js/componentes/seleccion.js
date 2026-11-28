@@ -2,7 +2,7 @@
 // sugeridos): la casilla «todas», el contador y el botón que se apaga sin nada marcado.
 //
 // Las casillas pueden estar dentro del formulario o afuera con `form="<id>"`. Se buscan en cada
-// cambio y no una vez: en un listado por la API (tramo D) las filas llegan después y se reemplazan
+// cambio y no una vez: en un listado por la API las filas llegan después y se reemplazan
 // al recargar. Un formulario con `data-seleccion-diferida` lo arranca su pantalla cuando hay filas.
 
 const casillasDe = (formulario) => [...new Set([

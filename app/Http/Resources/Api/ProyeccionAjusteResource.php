@@ -8,15 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una fila de la vista previa del ajuste masivo (tramo F): el producto, su precio de hoy y lo que le
- * pasaría. Recibe `['producto' => Producto, 'proyeccion' => AjusteMasivoService::proyectar()]`.
- *
- * El costo es de `precio.ver_costo`: sin el permiso, las claves `costo` y `costo_nuevo` no están, ni en
- * null (reglas 21 y 36). `costo_nuevo` es null cuando la operación no lo toca.
+ * Una fila de la vista previa del ajuste: el producto, su precio de hoy y lo que le pasaría. `costo` y
+ * `costo_nuevo` viajan con precio.ver_costo; `costo_nuevo` es null si la operación no lo toca.
  */
 class ProyeccionAjusteResource extends JsonResource
 {
-    /** El texto de cada resultado: el mismo de la pantalla web. */
+    /** El texto de cada resultado. */
     private const RESULTADOS = [
         PrecioService::APLICADO   => 'Cambia precio',
         PrecioService::SIN_COSTO  => 'Sin costo',

@@ -136,9 +136,8 @@ test('si el vinculo no tiene costo cargado la linea va en cero', function () {
 
     $orden = OrdenCompra::with('lineas')->firstOrFail();
 
-    // Un borrador con el precio en cero se nota y se completa antes de aprobar.
-    // Completarlo con el promedio produciría un número que parece acordado y no lo
-    // es, que es M-31 con otra ropa.
+    // Un borrador con el precio en cero se nota y se completa antes de aprobar; con el
+    // promedio, tendría un número que parece acordado y no lo es.
     expect($orden->lineas->first()->costo_unitario)->toBe('0.00')
         ->and($orden->total_estimado)->toBe('0.00');
 });

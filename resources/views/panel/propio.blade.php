@@ -2,7 +2,7 @@
 
 @section('title', 'Mi panel')
 
-{{-- Shell (tramo H, regla 37): los números, sus comparaciones y el período llegan por `GET /api/v1/panel`. --}}
+{{-- Los números, sus comparaciones y el período llegan por `GET /api/v1/panel`. --}}
 @section('content')
     <div data-pantalla="panel" data-ruta="/panel" aria-busy="true">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">

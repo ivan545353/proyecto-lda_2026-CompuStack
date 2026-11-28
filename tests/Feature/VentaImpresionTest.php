@@ -15,7 +15,7 @@ test('la planilla de ventas sale de la mas nueva a la mas vieja, con el total de
     $vieja    = ventaCobrada($producto, 1);
     $nueva    = ventaCobrada($producto, 2);
 
-    // Tramo H: el enlace firmado lo da la API (D-22) y el navegador lo abre sin credencial.
+    // El enlace firmado lo da la API y el navegador lo abre sin credencial.
     $enlace = $this->getJson('/api/v1/ventas/impresion?formato=csv', bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->json('datos.url');
@@ -38,7 +38,7 @@ test('la planilla de ventas sale de la mas nueva a la mas vieja, con el total de
 });
 
 test('una opcion mal pedida se rechaza y no da enlace', function () {
-    // Desde el tramo H la pantalla no se recarga: el rechazo es un 422 con su mensaje y no hay enlace.
+    // La pantalla no se recarga: el rechazo es un 422 con su mensaje y no hay enlace.
     $this->getJson('/api/v1/ventas/impresion?estado=pagada&columnas[]=numero&columnas[]=margen', bearer(usuarioCon('venta.ver')))
         ->assertStatus(422)
         ->assertJsonMissingPath('datos.url');

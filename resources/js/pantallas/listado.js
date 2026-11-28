@@ -1,11 +1,11 @@
-// El listado de una pantalla de la administración, por la API (tramo D): la molde de marcas,
-// categorías y productos. El shell trae la tabla y la plantilla de la fila, con un `@can` por
-// acción (regla 12); acá se piden los datos, se clonan las filas y se arma el paginado.
+// El listado de una pantalla de la administración, por la API: el molde de marcas,
+// categorías y productos. La página trae la tabla y la plantilla de la fila, con un `@can` por
+// acción; acá se piden los datos, se clonan las filas y se arma el paginado.
 //
 // Los filtros y las páginas siguen siendo enlaces GET a la misma pantalla, como siempre: se
 // conserva la navegación, y lo que se pide a la API es la consulta de la URL tal cual.
 //
-// Marcado del shell:
+// Marcado de la página:
 //   [data-listado-filas]          el <tbody>; data-columnas, data-vacio, data-vacio-filtrado y
 //                                 data-ver-todos (el texto del enlace que saca los filtros)
 //   template[data-listado-fila]   una fila; los textos en [data-campo], los enlaces con __ID__
@@ -35,7 +35,7 @@ export function rellenar(fila, id, textos) {
  * Arranca el listado. `ruta` es la de la API; `llenar(fila, dato)` completa una fila clonada;
  * `filtros` son las claves de la URL que cuentan como filtro, para el texto de «sin resultados».
  * `alCargar(sobre)` corre después de cada carga, con o sin filas. `formulario`, si lo hay, es donde
- * el módulo central marca un 422 de la consulta (tramo F). Devuelve `{ recargar }`.
+ * el módulo central marca un 422 de la consulta. Devuelve `{ recargar }`.
  */
 export function iniciarListado(raiz, { ruta, llenar, filtros = [], alCargar = () => {}, formulario = null }) {
     const filas = raiz.querySelector('[data-listado-filas]');
@@ -192,7 +192,7 @@ export function iniciarListado(raiz, { ruta, llenar, filtros = [], alCargar = ()
 }
 
 /**
- * Todas las filas de un listado, página por página (regla 15: la API siempre pagina). Para las
+ * Todas las filas de un listado, página por página (la API siempre pagina). Para las
  * opciones de un selector, que son pocas: categorías, marcas. Pide de a la página más grande.
  */
 export async function todasLasPaginas(ruta, { senal = null } = {}) {

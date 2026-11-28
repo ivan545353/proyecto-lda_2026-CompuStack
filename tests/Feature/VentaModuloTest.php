@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
     $this->service = app(VentaService::class);
 
-    // Tramo H: los documentos se piden a la API, que devuelve el enlace firmado (D-22).
+    // Los documentos se piden a la API, que devuelve el enlace firmado.
     $this->enlace = function (string $url, \App\Models\User $usuario): string {
         $enlace = $this->getJson($url, bearer($usuario))->assertOk()->json('datos.url');
         app('auth')->forgetGuards();
@@ -44,15 +44,13 @@ const PERMISOS_VENTA = [
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| C-2 y C-9 juntos. Se prueban las dos mitades: con todos los permisos del módulo
-| MENOS el de la ruta se deniega, y con sólo ése se permite. Sin la primera mitad,
-| una ruta protegida por el permiso equivocado pasaría desapercibida — y eso es
-| exactamente lo que el original hacía con su `?? "can_update"`.
+| Se prueban las dos mitades: con todos los permisos del módulo MENOS el de la
+| ruta se deniega, y con sólo ése se permite. Sin la primera mitad, una ruta
+| protegida por el permiso equivocado pasaría desapercibida.
 |
-| `recotizar` y `cancelar` comparten permiso con la edición, y es una decisión
-| escrita en las rutas: cancelar un presupuesto no mueve stock ni plata, así que el
-| vendedor tiene que poder dar de baja lo que él mismo cargó. `venta.anular` queda
-| para la devolución de la segunda mitad.
+| `recotizar` y `cancelar` comparten permiso con la edición: cancelar un presupuesto
+| no mueve stock ni plata, así que el vendedor tiene que poder dar de baja lo que él
+| mismo cargó. `venta.anular` queda para la devolución.
 |
 */
 
@@ -99,7 +97,7 @@ test('el permiso de la ruta alcanza para pasar en las rutas de la venta', functi
     expect($respuesta->status())->not->toBe(403);
 })->with('rutas de la venta');
 
-// Tramo H: las lecturas de la venta, también por la API. Las tres piden `venta.ver`.
+// Las lecturas de la venta, por la API. Las tres piden `venta.ver`.
 dataset('endpoints de lectura de venta', [
     'listado'    => ['/api/v1/ventas'],
     'vendedores' => ['/api/v1/ventas/vendedores'],
@@ -123,7 +121,7 @@ test('venta.ver alcanza para las lecturas de la API', function (string $url) {
         ->assertOk();
 })->with('endpoints de lectura de venta');
 
-// Tramo H: las escrituras de la venta pasaron a la API, con el mismo permiso que tenían en la web.
+// Las escrituras de la venta, por la API, cada una con su permiso.
 // `{venta}` se reemplaza por una venta de verdad; sin cuerpo, lo que no es 403 es 422 o 200.
 dataset('endpoints de escritura de venta', [
     'alta'               => ['post',  '/api/v1/ventas',                   'venta.crear'],
@@ -156,9 +154,9 @@ test('el permiso del endpoint alcanza para pasar en las escrituras', function (s
 test('quien solo puede ver no recibe los botones de accion', function () {
     $venta = Venta::factory()->conLinea(productoConPrecios(), 2)->create();
 
-    // M-33: lo que no se puede hacer no se ofrece. El control real es la ruta, que ya
-    // se probó arriba; esto es la mitad de la interfaz. Desde el tramo H el shell lleva
-    // el botón sólo si el @can deja (regla 12), y el JS lo muestra si el estado lo admite.
+    // Lo que no se puede hacer no se ofrece. El control real es la ruta, que ya se probó
+    // arriba; la página lleva el botón sólo si el @can deja, y el JS lo muestra si el
+    // estado lo admite.
     $this->actingAs(usuarioCon('venta.ver'))
         ->get(route('ventas.index'))
         ->assertOk()
@@ -176,7 +174,7 @@ test('quien solo puede ver no recibe los botones de accion', function () {
         // Y no ve la tarjeta de Acciones vacía: el `@canany` la saca entera.
         ->assertDontSee('Acciones');
 
-    // Y la otra dirección: con los permisos, los botones están en el shell.
+    // Y la otra dirección: con los permisos, los botones están en la página.
     $this->actingAs(usuarioCon('venta.ver', 'venta.crear', 'venta.editar'))
         ->get(route('ventas.index'))
         ->assertSee(route('ventas.create'))
@@ -186,16 +184,9 @@ test('quien solo puede ver no recibe los botones de accion', function () {
 test('quien puede cobrar y no editar ve el boton de cobrar', function () {
     $venta = Venta::factory()->conLinea(productoConPrecios(), 2)->create();
 
-    // **Este test es el que faltaba, y su ausencia dejaba pasar un bug real.** La
-    // tarjeta de Acciones de la ficha estaba envuelta en un solo
-    // `@can('venta.editar')`, así que el rol Cajero —que tiene `venta.ver` y
-    // `venta.cobrar` y no tiene `venta.editar`— no veía ninguna acción. El test de
-    // arriba pasaba igual, porque sólo afirmaba que quien no puede no ve.
-    //
-    // Un permiso por acción en la ruta exige un permiso por acción en la pantalla, y
-    // eso hay que probarlo en las dos direcciones por el mismo motivo por el que el
-    // dataset de permisos las prueba: agrupar varios botones detrás del permiso de
-    // uno es el `?? "can_update"` del original, en la interfaz.
+    // Un permiso por acción también en la pantalla: el Cajero, sin `venta.editar`, ve
+    // igual la acción de cobrar. Agrupar varios botones detrás del permiso de uno
+    // escondería acciones que el rol sí puede hacer.
     $this->actingAs(usuarioCon('venta.ver', 'venta.cobrar'))
         ->get(route('ventas.show', $venta))
         ->assertOk()
@@ -222,7 +213,7 @@ test('quien puede devolver y no cobrar ve solo el boton de devolver', function (
 });
 
 test('los shells del listado y de la ficha no traen datos de negocio', function () {
-    // Regla 37: la página llega con su estructura; los datos, por la API.
+    // La página llega con su estructura; los datos, por la API.
     $cliente  = Cliente::factory()->create(['razon_social' => 'Panadería Los Tilos']);
     $producto = productoConPrecios(contado: 1234);
     $venta    = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 3)], ['cliente_id' => $cliente->id]), admin());
@@ -321,9 +312,7 @@ test('un filtro invalido se rechaza con su campo', function () {
 
     $credencial = bearer(usuarioCon('venta.ver'));
 
-    // «cobrada» era el nombre del estado en el sistema original y no existe en el
-    // ENUM nuevo. Desde el tramo H la API lo rechaza (M-31, HL-120): no se corrige
-    // a «todas» en silencio.
+    // «cobrada» no es un estado: la API lo rechaza, no lo corrige a «todas» en silencio.
     $this->getJson('/api/v1/ventas?estado=cobrada', $credencial)
         ->assertStatus(422)
         ->assertJsonPath('codigo', 'validacion')
@@ -341,7 +330,7 @@ test('la paginacion arrastra los filtros', function () {
 
     $credencial = bearer(usuarioCon('venta.ver'));
 
-    // A-25: la página 2 no pierde el filtro. El servidor devuelve en `criterios` lo que aplicó.
+    // La página 2 no pierde el filtro. El servidor devuelve en `criterios` lo que aplicó.
     $this->getJson('/api/v1/ventas?estado=cancelada&por_pagina=15', $credencial)
         ->assertOk()
         ->assertJsonPath('total', 18)
@@ -381,9 +370,7 @@ test('el alta rechaza el precio que viene del formulario', function () {
 
     // El precio lo lee el servidor del catálogo. Hay tres barreras: el servicio no
     // mira esta clave, el modelo no la puede escribir, y el Form Request la declara
-    // `prohibited`. Esta es la única de las tres que **informa** en lugar de
-    // descartar en silencio, que es la doctrina de M-31 aplicada a la entrada que
-    // nadie debería mandar.
+    // `prohibited`. Esta es la única de las tres que informa en lugar de descartar.
     $this->postJson('/api/v1/ventas', datosDeVenta([[
             'producto_id'     => $producto->id,
             'cantidad'        => 1,
@@ -398,8 +385,7 @@ test('el alta rechaza el precio que viene del formulario', function () {
 test('el alta rechaza el estado que viene del formulario', function () {
     $producto = productoConPrecios(contado: 1000);
 
-    // La forma de C-9 que una tabla de transiciones no cubre: el estado no es un
-    // campo. El original lo tomaba del body en `updateEstado`.
+    // Lo que una tabla de transiciones no cubre: el estado no es un campo.
     $this->postJson('/api/v1/ventas', datosDeVenta([lineaDeVenta($producto, 1)], [
             'estado' => 'pagada',
             'total'  => 1,
@@ -419,9 +405,8 @@ test('el alta rechaza un descuento por encima del tope y conserva lo cargado', f
             'descuento_porcentaje' => 20,
             'observaciones'        => 'Pasa el jueves',
         ]), bearer(usuarioCon('venta.crear')))
-        // A-12, y de paso M-31: la petición se rechaza entera y el error cae sólo en
-        // su campo. Desde el tramo H lo cargado no vuelve de la sesión: la pantalla no
-        // se recarga, y los demás campos llegan sin error que los borre.
+        // La petición se rechaza entera y el error cae sólo en su campo; la pantalla
+        // no se recarga, y los demás campos llegan sin error que los borre.
         ->assertStatus(422)
         ->assertJsonValidationErrorFor('descuento_porcentaje', 'errores')
         ->assertJsonMissingValidationErrors(['observaciones', 'cliente_id'], 'errores');
@@ -469,8 +454,8 @@ test('la edicion conserva el precio congelado de las lineas que ya estaban', fun
         ->assertJsonPath('datos.id', $venta->id)
         ->assertJsonPath('datos.lineas.0.precio_unitario', '1000.00');
 
-    // M-14 de punta a punta: el precio quedó en mil aunque el producto hoy valga mil
-    // ochocientos, y los importes se recalcularon con ese precio.
+    // El precio quedó en mil aunque el producto hoy valga mil ochocientos, y los
+    // importes se recalcularon con ese precio.
     expect($venta->fresh('lineas')->lineas->first()->precio_unitario)->toBe('1000.00')
         ->and($venta->fresh()->total)->toBe('3000.00');
 });
@@ -517,8 +502,7 @@ test('cancelar deja el presupuesto cancelado sin borrarlo', function () {
         ->assertJsonPath('datos.estado', 'cancelada')
         ->assertJsonPath('mensaje', fn (string $mensaje) => str_contains($mensaje, 'cancelado'));
 
-    // El núcleo de M-16 visto desde la pantalla: queda cancelada, con sus líneas y
-    // su total. `SaleDao::delete()` era un DELETE plano con ON DELETE CASCADE.
+    // Cancelar no borra: queda cancelada, con sus líneas y su total.
     $venta = $venta->fresh('lineas');
 
     expect($venta->estado)->toBe('cancelada')
@@ -532,7 +516,7 @@ test('cancelar dos veces se rechaza con un aviso', function () {
     $venta    = Venta::factory()->cancelada()->conLinea($producto, 2)->create();
 
     // La excepción tipada se traduce en `bootstrap/app.php`, una sola vez para toda la
-    // aplicación: por eso no hay un try/catch en el controlador (M-30). En la API, 409.
+    // aplicación: por eso no hay un try/catch en el controlador. En la API, 409.
     $this->postJson("/api/v1/ventas/{$venta->id}/cancelar", [], bearer(usuarioCon('venta.editar')))
         ->assertStatus(409)
         ->assertJsonPath('codigo', 'transicion_invalida');
@@ -595,7 +579,7 @@ test('la ficha dice que acciones admite el estado, no el permiso', function () {
     $presupuesto = $this->service->crear(datosDeVenta([lineaDeVenta(productoConPrecios(), 2)]), admin());
     $cobrada     = ventaCobrada(productoConPrecios(), 2);
 
-    // Con sólo `venta.ver`: las acciones las decide el estado (regla 9), el botón lo decide el @can.
+    // Con sólo `venta.ver`: las acciones las decide el estado, el botón lo decide el @can.
     $credencial = bearer(usuarioCon('venta.ver'));
 
     $this->getJson("/api/v1/ventas/{$presupuesto->id}", $credencial)
@@ -646,13 +630,9 @@ test('la ficha dice sin identificar con palabras', function () {
 | El cobro, por la ruta
 |--------------------------------------------------------------------------
 |
-| El segundo nivel que `patron-modulo.md` exige, y acá tuvo su demostración: los
-| treinta casos de `PagoServiceTest` pasaban todos y el formulario estaba roto,
-| porque el Form Request descartaba las «filas vacías» y ninguna fila del cobro es
-| nunca vacía —`metodo` es un hidden con valor fijo—. Un test que postea el cuerpo
-| real es lo único que lo encuentra.
-|
-| Es A-24 otra vez con otra ropa: la pieza funcionaba y el cableado no.
+| El cuerpo real que manda la pantalla, por la ruta: el servicio puede funcionar y
+| el formulario estar roto, y sólo un test que postea lo que manda la pantalla lo
+| encuentra.
 |
 */
 
@@ -705,8 +685,7 @@ test('un cobro por un monto que no coincide vuelve con aviso y conserva lo carga
 
     // El saldo NO se valida en el Form Request —depende de los pagos ya registrados,
     // que otra petición puede estar moviendo— así que el error llega como aviso y no
-    // en el campo: 409 con su mensaje. En la web `withInput()` devolvía lo cargado;
-    // desde el tramo H la pantalla no se recarga y lo cargado no se pierde.
+    // en el campo: 409 con su mensaje. La pantalla no se recarga y lo cargado no se pierde.
     $this->postJson("/api/v1/ventas/{$venta->id}/pagos", [
             'pagos' => [['metodo' => 'efectivo', 'monto' => '1500']],
         ], bearer(usuarioCon('venta.cobrar')))
@@ -721,10 +700,8 @@ test('el cobro rechaza las columnas que acredita el webhook', function () {
     $producto = productoConPrecios(contado: 1000);
     $venta    = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 2)]), admin());
 
-    // La pantalla del mostrador no es el webhook: el servicio acepta
-    // `mp_payment_id` como clave de idempotencia, y este formulario lo rechaza. Se
-    // rechaza en lugar de ignorarse, porque descartar en silencio un dato que alguien
-    // mandó es la doctrina de M-31 al revés.
+    // La pantalla del mostrador no es la pasarela: el servicio acepta `mp_payment_id`
+    // como clave de idempotencia, y este formulario lo rechaza en lugar de ignorarlo.
     $this->postJson("/api/v1/ventas/{$venta->id}/pagos", [
             'pagos' => [[
                 'metodo'          => 'efectivo',
@@ -781,7 +758,7 @@ test('el formulario de cobro de una venta ya cobrada redirige con un aviso', fun
 test('la ficha muestra los movimientos de dinero despues de cobrar', function () {
     $venta = ventaCobrada(productoConPrecios(contado: 1000), 2);
 
-    // Tramo H: los movimientos, de la API; la tarjeta, del shell (nace oculta y el JS la muestra).
+    // Los movimientos, de la API; la tarjeta, de la página (nace oculta y el JS la muestra).
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonPath('datos.pagos.0.metodo_texto', 'Efectivo')
@@ -798,7 +775,7 @@ test('la ficha muestra los movimientos de dinero despues de cobrar', function ()
 
 /*
 |--------------------------------------------------------------------------
-| La devolución, por la ruta — A-11
+| La devolución, por la ruta
 |--------------------------------------------------------------------------
 */
 
@@ -833,8 +810,7 @@ test('la devolucion rechaza el monto y el estado que vengan del formulario', fun
     $venta    = ventaCobrada($producto, 2);
     $linea    = $venta->lineas()->firstOrFail();
 
-    // Los dos campos que definen el hallazgo: cuánta plata vuelve lo calcula el
-    // servidor, y que la devolución sea parcial o total se deriva de las líneas. Si
+    // Cuánta plata vuelve lo calcula el servidor, y que la devolución sea parcial o total se deriva de las líneas. Si
     // el operador pudiera escribir el monto, podría devolver más de lo que entró.
     $this->postJson("/api/v1/ventas/{$venta->id}/devoluciones", [
             'cantidades' => [$linea->id => 1],
@@ -886,8 +862,7 @@ test('descargar el documento es una lectura y no cambia nada', function () {
 
     $respuesta->assertOk();
 
-    // Es el mismo test que fija el PDF del pedido en la Fase 5: se puede repetir y no
-    // marca nada. La venta sigue donde estaba.
+    // Imprimir se puede repetir y no marca nada. La venta sigue donde estaba.
     expect($respuesta->headers->get('content-type'))->toContain('application/pdf')
         ->and($respuesta->headers->get('content-disposition'))->toContain($venta->numeroFormateado())
         ->and($venta->fresh()->estado)->toBe('pagada');
@@ -896,7 +871,7 @@ test('descargar el documento es una lectura y no cambia nada', function () {
 test('el presupuesto tambien se imprime por su enlace, y no por el de la tienda', function () {
     $presupuesto = Venta::factory()->conLinea(productoConPrecios(contado: 1000), 2)->create();
 
-    // HL-129: la ruta firmada de la tienda exige lo cobrado; la de la administración, no.
+    // La ruta firmada de la tienda exige lo cobrado; la de la administración, no.
     $respuesta = $this->get(($this->enlace)("/api/v1/ventas/{$presupuesto->id}/pdf", usuarioCon('venta.ver')));
 
     $respuesta->assertOk();
@@ -1098,9 +1073,8 @@ test('la ficha de la venta muestra sin identificar y no consumidor final', funct
 });
 
 test('la condicion fiscal consumidor_final no se renombro', function () {
-    // La mitad que el plan dice NO tocar. `consumidor_final` es una de las cuatro
-    // categorías de ARCA y decide si va factura A o B en la Etapa 2; el test existe
-    // para que un «renombrar todo» futuro no se la lleve junto con el rótulo.
+    // `consumidor_final` es una categoría de ARCA y decide si va factura A o B: el test
+    // existe para que un «renombrar todo» futuro no se la lleve junto con el rótulo.
     expect(Cliente::CONDICIONES_IVA)->toHaveKey('consumidor_final')
         ->and(Cliente::CONDICIONES_IVA['consumidor_final'])->toBe('Consumidor final');
 });
@@ -1110,16 +1084,11 @@ test('la condicion fiscal consumidor_final no se renombro', function () {
 | Quién supera el disponible: una definición, dos lenguajes
 |--------------------------------------------------------------------------
 |
-| El punto 2 del revisor pide avisar del faltante al cargar el presupuesto, y el
-| plan lo reparte en tres momentos que no bloquean más uno que sí —el cobro, que
-| es el de la Fase 6 y no se toca—. Antes de las pantallas hace falta que la
-| pregunta «¿qué renglón pide más de lo que hay?» tenga una sola respuesta.
-|
-| La tiene `Venta::faltantesDeStock()`, que lee el accesor `stock_disponible`, y
-| la repite en SQL `VentaLinea::scopeSuperanElDisponible()`, que reusa la constante
-| `Producto::DISPONIBLE` para que la resta siga viviendo en un solo lugar
-| (invariante 6). Son dos escrituras de la misma regla porque el listado no puede
-| contar en PHP sin un N+1, y lo único que las ata es el primer test de acá.
+| La pregunta «¿qué renglón pide más de lo que hay?» tiene una sola respuesta:
+| `Venta::faltantesDeStock()`, que lee el accesor `stock_disponible`, y la repite en
+| SQL `VentaLinea::scopeSuperanElDisponible()`, con `Producto::DISPONIBLE`. Son dos
+| escrituras de la misma regla porque el listado no puede contar en PHP sin un N+1,
+| y lo único que las ata es el primer test de acá.
 |
 | Cotizar lo que todavía no llegó es legítimo, así que nada de esto impide nada.
 |
@@ -1159,7 +1128,7 @@ test('un presupuesto con stock de sobra no tiene ningun faltante', function () {
 });
 
 test('el disponible descuenta lo reservado y no sólo el stock', function () {
-    // El disponible es `stock - stock_reservado` en todos lados (invariante 6): con
+    // El disponible es `stock - stock_reservado` en todos lados: con
     // ocho en el estante y seis comprometidos, una venta de cuatro ya no entra.
     $producto = Producto::factory()->conStock(8, 6)->create(['precio_contado' => '1000.00']);
 
@@ -1175,8 +1144,7 @@ test('el disponible descuenta lo reservado y no sólo el stock', function () {
 test('la pantalla de cobro avisa del faltante con el conteo del modelo', function () {
     $venta = presupuestoSinStock(cantidad: 5, stock: 2);
 
-    // El texto es el de la Fase 6 y no cambia: lo que cambió es de dónde sale el
-    // número. Desde el tramo H llega en la ficha y el JS lo pone en el aviso.
+    // El número llega en la ficha y el JS lo pone en el aviso.
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonCount(1, 'datos.cobro.problemas')
@@ -1203,8 +1171,8 @@ test('el aviso del cobro prefiere la baja del producto antes que el faltante', f
 | Los tres momentos que avisan, y el que bloquea
 |--------------------------------------------------------------------------
 |
-| Al guardar, en la ficha y en el listado se avisa; en el cobro se bloquea, y eso
-| es de la Fase 6 y no se toca. Los tres primeros no impiden nada: cotizar algo que
+| Al guardar, en la ficha y en el listado se avisa; en el cobro se bloquea. Los tres
+| primeros no impiden nada: cotizar algo que
 | todavía no llegó es un caso de negocio legítimo, y lo que el sistema tiene que
 | hacer no es prohibir, es no dejar llegar al cobro sin saberlo.
 |
@@ -1219,7 +1187,7 @@ test('el alta de un presupuesto que supera el disponible avisa en azul y no en v
 
     // Se emite igual. Lo que no puede pasar es que un verde afirme que quedó todo
     // listo: lo que quedó es un presupuesto que hoy no se puede cobrar.
-    // Desde el tramo H el tono lo decide la pantalla con `sin_stock` de la ficha.
+    // El tono lo decide la pantalla con `sin_stock` de la ficha.
     $this->postJson('/api/v1/ventas', datosDeVenta([lineaDeVenta($producto, 5)]), bearer(usuarioCon('venta.crear')))
         ->assertCreated()
         ->assertJsonPath('datos.sin_stock', true)
@@ -1300,8 +1268,7 @@ test('el listado marca el presupuesto sin stock y no la venta cobrada', function
 test('el conteo del listado llega a la pantalla con el mismo numero que la ficha', function () {
     $venta = presupuestoSinStock(cantidad: 5, stock: 2);
 
-    // El segundo nivel de A-24: que el scope cuente bien ya lo fija el test de la
-    // sección anterior; esto fija que el `withCount` esté cableado y que su alias
+    // Que el scope cuente bien ya lo fija el test de la sección anterior; esto fija que el `withCount` esté cableado y que su alias
     // llegue a la respuesta.
     $contadoPorLaBase = collect($this->getJson('/api/v1/ventas', bearer(usuarioCon('venta.ver')))->json('datos'))
         ->firstWhere('id', $venta->id)['renglones_sin_stock'];
@@ -1317,17 +1284,11 @@ test('el conteo del listado llega a la pantalla con el mismo numero que la ficha
 | Un solo buscador arriba de la tabla, y el renglón nace con el producto puesto.
 | Lo que se puede probar desde el servidor es lo que el servidor rinde: que el
 | buscador esté, que el renglón lleve su producto en un campo oculto y su nombre
-| como texto. Desde el tramo H el formulario es un shell: los renglones guardados,
-| su rótulo, su precio de hoy y su disponible llegan en la ficha de la API, y el
-| JS los pone en la plantilla y en `data-buscable-excluir` al cargar.
+| como texto. Los renglones guardados, su rótulo, su precio de hoy y su disponible
+| llegan en la ficha de la API, y el JS los pone en la plantilla.
 |
-| El pendiente #30 deja de existir acá, y no por una validación nueva: no hay
-| selector que mantener, así que no hay dónde elegir dos veces lo mismo. El
-| `distinct` de `VentaRequest` se queda igual, porque una petición armada a mano
-| sigue siendo posible.
-|
-| El peso del HTML lo sigue fijando `PesoHtmlTest`, que no se toca: el `<select>`
-| por renglón desapareció, así que esta pantalla sólo puede haber adelgazado.
+| No hay selector por renglón, así que no hay dónde elegir dos veces lo mismo; el
+| `distinct` de `VentaRequest` sigue, porque una petición armada a mano es posible.
 |
 */
 
@@ -1372,10 +1333,8 @@ test('el renglon publica el precio de hoy y el disponible que conto el servidor'
 
     $venta = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 1)]), admin());
 
-    // Es lo que reemplaza al objeto de la opción de Tom Select: con el producto en
-    // texto fijo ya no hay opción donde colgar el precio y el disponible, y el
-    // JavaScript los lee de la fila. El disponible es 8 − 6, no 8. Desde el tramo H
-    // los cuenta la API y el JS los escribe en los data- de la plantilla.
+    // El precio y el disponible viajan en la fila. El disponible es 8 − 6, no 8: lo
+    // cuenta la API y el JS lo escribe en los data- de la plantilla.
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
         ->assertJsonPath('datos.lineas.0.cotizacion_hoy.precio', '1234.00')
@@ -1407,9 +1366,8 @@ test('un error de validacion devuelve los renglones con su producto legible', fu
 
     $usuario = usuarioCon('venta.crear', 'producto.ver', 'cliente.ver');
 
-    // Tramo H: el 422 marca sólo la cantidad del renglón y no su producto, así que la fila sigue con
-    // su rótulo: la pantalla no se recarga, el JS conserva lo cargado y pinta el error en esa fila.
-    // Antes la fila volvía de `old()` y el servidor tenía que volver a resolver el rótulo.
+    // El 422 marca sólo la cantidad del renglón y no su producto, así que la fila sigue con su
+    // rótulo: la pantalla no se recarga, el JS conserva lo cargado y pinta el error en esa fila.
     $this->postJson('/api/v1/ventas', datosDeVenta([
         ['producto_id' => $producto->id, 'cantidad' => 0],
     ]), bearer($usuario))
@@ -1422,7 +1380,7 @@ test('un error de validacion devuelve los renglones con su producto legible', fu
 
 /*
 |--------------------------------------------------------------------------
-| El pedido de la tienda en la gestión (tramo F)
+| El pedido de la tienda en la gestión
 |--------------------------------------------------------------------------
 */
 
@@ -1472,7 +1430,7 @@ test('el selector de estado ofrece pendiente de pago y filtra los pedidos', func
     $pedido = ($this->tiendaPedido)(productoConPrecios(), 1);
     $this->service->crear(datosDeVenta([lineaDeVenta(productoConPrecios(), 1)]), admin());
 
-    // El selector es estructura del shell; el filtro, del endpoint.
+    // El selector es estructura de la página; el filtro, del endpoint.
     $this->actingAs(usuarioCon('venta.ver'))
         ->get(route('ventas.index', ['estado' => 'pendiente_pago']))
         ->assertOk()
@@ -1487,7 +1445,7 @@ test('el selector de estado ofrece pendiente de pago y filtra los pedidos', func
 test('la ficha del pedido ofrece cancelar el pedido y avisa que libera la reserva', function () {
     $pedido = ($this->tiendaPedido)(productoConPrecios(), 1);
 
-    // Tramo H: que es un pedido y que se puede cancelar lo dice la API; el texto del botón
+    // Que es un pedido y que se puede cancelar lo dice la API; el texto del botón
     // («Cancelar el pedido») y la confirmación que avisa que vuelve al disponible los arma el JS con eso.
     $this->getJson("/api/v1/ventas/{$pedido->id}", bearer(usuarioCon('venta.ver')))
         ->assertOk()
@@ -1532,7 +1490,7 @@ test('la pantalla de cobro no avisa faltantes falsos para un pedido reservado', 
 
 /*
 |--------------------------------------------------------------------------
-| Las rutas web retiradas (tramo H)
+| Las rutas web retiradas
 |--------------------------------------------------------------------------
 |
 | La web sólo entrega las pantallas: emitir, editar, recotizar, cancelar, cobrar,
@@ -1575,7 +1533,7 @@ test('la ruta web retirada de ventas ya no existe', function (string $metodo, st
 })->with('rutas web retiradas de ventas');
 
 test('los shells de cobro, entrega y devolucion no traen datos de negocio', function () {
-    // Regla 37: la página llega con su estructura; los renglones, los importes y el cliente, por la API.
+    // La página llega con su estructura; los renglones, los importes y el cliente, por la API.
     $cliente  = Cliente::factory()->create(['razon_social' => 'Panadería Los Tilos']);
     $producto = productoConPrecios(contado: 1234);
     $venta    = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 3)], ['cliente_id' => $cliente->id]), admin());

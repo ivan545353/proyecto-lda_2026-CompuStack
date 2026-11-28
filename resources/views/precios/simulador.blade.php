@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): las alícuotas, la política y el cálculo los trae pantallas/precios.js. --}}
+{{-- Las alícuotas, la política y el cálculo los trae pantallas/precios.js. --}}
 
 @section('title', 'Simulador de precios')
 

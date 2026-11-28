@@ -2,9 +2,8 @@
 
 @use('App\Support\Importe')
 
-{{-- Shell (tramo H, regla 37): en la edición, el cliente, los renglones y sus precios llegan por
-     `GET /api/v1/ventas/{venta}`; emitir es `POST /api/v1/ventas` y guardar, `PATCH`. Lo único que trae
-     el servidor es lo que no es de negocio: el tope de descuento del usuario y si hay algo que vender. --}}
+{{-- En la edición, la venta llega por la API; emitir es `POST /api/v1/ventas` y guardar, `PATCH`. La página
+     trae sólo el tope de descuento del usuario y si hay algo que vender. --}}
 @php
     $esAlta = !$venta->exists;
 @endphp
@@ -34,8 +33,8 @@
             <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1" aria-hidden="true"></i>
             <div>
                 <strong>Esta pantalla necesita JavaScript.</strong>
-                Desde la Etapa 3 la venta se carga y se guarda por la API, con tu credencial, y
-                sólo el JavaScript la manda (HL-111): sin él no se puede emitir ni guardar.
+                La venta se carga y se guarda por la API, con tu credencial, y sólo el
+                JavaScript la manda: sin él no se puede emitir ni guardar.
                 @can('cliente.crear')
                     «Nuevo cliente» te lleva a la pantalla de clientes en lugar de abrir una ventana,
                     y lo que no guardaste acá se pierde.

@@ -1,7 +1,7 @@
-// El módulo central de comunicación con la API (consigna §8): dirección, credencial, cabeceras,
+// El módulo central de comunicación con la API: dirección, credencial, cabeceras,
 // lectura del sobre y tratamiento de errores, en un solo lado. Ninguna pantalla arma su fetch.
 //
-// La credencial vive en la cookie `credencial` (D-30): la navegación la manda sola para servir las
+// La credencial vive en la cookie `credencial`: la navegación la manda sola para servir las
 // pantallas (AutenticarConCredencial) y este módulo la manda como Bearer a la API, que no lee
 // cookies. Es el único lugar que la lee o la escribe.
 
@@ -41,8 +41,8 @@ function leerCredencial() {
     return par ? decodeURIComponent(par.slice(COOKIE.length + 1)) : null;
 }
 
-// Todo pedido va a la API, con la credencial como Bearer. Desde el tramo I no queda ninguna ruta web
-// de escritura, así que tampoco el token CSRF de la página.
+// Todo pedido va a la API, con la credencial como Bearer. No queda ninguna ruta web de escritura,
+// así que tampoco el token CSRF de la página.
 function cabeceras(conCuerpoJson) {
     const lista = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
@@ -152,7 +152,7 @@ export async function ingresar(email, password, formulario) {
 
 /**
  * Cambia la contraseña propia. El servidor revoca todas las credenciales de la cuenta, también esta, y
- * devuelve una nueva (HL-132): se guarda en su lugar para que el cambio no expulse a quien lo hizo.
+ * devuelve una nueva: se guarda en su lugar para que el cambio no expulse a quien lo hizo.
  */
 export async function cambiarContrasena(datos, formulario) {
     const respuesta = await api.put('/yo/contrasena', datos, { formulario });

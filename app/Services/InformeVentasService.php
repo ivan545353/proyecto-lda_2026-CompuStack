@@ -7,8 +7,8 @@ use App\Models\VentaLinea;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 
-// Los dos informes que salieron del panel en el tramo L. Devuelven la consulta armada
-// y el controlador la pagina (A-25); las sumas y los conteos los hace la base (A-26).
+// Los dos informes de ventas: el ranking de vendedores y los productos más vendidos. Devuelven
+// la consulta armada y el controlador la pagina; las sumas y los conteos los hace la base.
 class InformeVentasService
 {
     public const POR_PAGINA = 15;
@@ -66,7 +66,7 @@ class InformeVentasService
             ->toBase();
     }
 
-    // El join deja afuera las ventas sin vendedor, que son las online de la Etapa 2.
+    // El join deja afuera las ventas sin vendedor, que son las de la tienda.
     private function ventasConVendedor(CarbonInterface $desde, CarbonInterface $hasta): Builder
     {
         return Venta::query()

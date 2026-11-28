@@ -6,11 +6,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un cliente, para el buscador de la venta, el listado, la ficha y el alta. Las cuatro primeras claves
- * y su orden son las de `Cliente::resultadoDeBusqueda()` (tramo D): el alta rápida devuelve la misma
- * fila que el listado, y la venta no muestra dos formatos para el mismo cliente. Lo del tramo E va al
- * final (regla 40). `cantidad_direcciones` viaja si se contó; `cuenta_email`, si se cargó la cuenta;
- * `direcciones` (la lista, predeterminada primero), sólo en la ficha.
+ * Un cliente, para el buscador de la venta, el listado, la ficha y el alta. Las cuatro primeras claves son
+ * las de `Cliente::resultadoDeBusqueda()`. `cantidad_direcciones` viaja si se contó; `cuenta_email`, si se
+ * cargó la cuenta; `direcciones` (predeterminada primero), sólo en la ficha.
  */
 class ClienteResource extends JsonResource
 {

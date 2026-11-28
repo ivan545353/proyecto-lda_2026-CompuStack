@@ -23,26 +23,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Los productos: el catálogo de la tienda y, con `forma=gestion`, el de la administración (tramo D).
- * Un recurso, dos representaciones (regla 36); sin `forma`, la respuesta es la de la Etapa 2.
- *
- * Métodos:
- *   index()       el catálogo de la tienda, o el listado de gestión con sus filtros (producto.ver)
- *   show()        la ficha de la tienda, o la de gestión con lo que edita el formulario (producto.ver)
- *   opciones()    las alícuotas que admite el formulario, con la dada de baja que ya tenga
- *   impresion()   el enlace firmado del listado de gestión, en PDF o CSV (D-22)
- *   store()       alta, con imágenes (201)
- *   update()      edición; con imágenes, `POST` + `_method=PATCH` (HL-110)
- *   recalcular()  el precio desde los factores; el resultado lo dice el mensaje
- *   destroy()     baja física o lógica; el mensaje dice cuál fue
- */
+/** Endpoints de productos: el catálogo de la tienda y, con `forma=gestion`, el de la administración. */
 class ProductoController extends Controller
 {
     public function __construct(private ProductoService $service, private PrecioService $precios)
     {
     }
 
+    /** El catálogo de la tienda o, con `forma=gestion`, el listado de la administración. */
     public function index(Request $request): JsonResponse
     {
         return $request->query('forma') === 'gestion'
@@ -50,14 +38,13 @@ class ProductoController extends Controller
             : $this->catalogo(app(CatalogoRequest::class));
     }
 
-    /** La ficha de la tienda es sólo de un producto visible; la de gestión, de cualquiera. */
+    /** La ficha de la tienda (sólo de un producto visible) o, con `forma=gestion`, la de la administración. */
     public function show(Request $request, string $producto): JsonResponse
     {
         if ($request->query('forma') !== 'gestion') {
             return Recurso::respuesta(new ProductoFichaResource(Producto::fichaEnTienda($producto)));
         }
 
-        // Sin sesión es 401, como el listado de gestión: lo que falta es ingresar, no un permiso.
         $request->user() ?? throw new AuthenticationException;
         Gate::authorize('producto.ver');
 
@@ -66,6 +53,7 @@ class ProductoController extends Controller
         ));
     }
 
+    /** Las alícuotas que admite el formulario, con la que el producto ya tenga aunque esté dada de baja. */
     public function opciones(Request $request): JsonResponse
     {
         $producto  = $request->filled('producto') ? Producto::findOrFail($request->integer('producto')) : null;
@@ -80,6 +68,7 @@ class ProductoController extends Controller
         ]));
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(ProductoFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -87,6 +76,7 @@ class ProductoController extends Controller
         ));
     }
 
+    /** Crea un producto con sus imágenes (201). */
     public function store(ProductoRequest $request): JsonResponse
     {
         $producto = $this->service->crear(
@@ -99,6 +89,7 @@ class ProductoController extends Controller
         return Recurso::respuesta($this->ficha($producto), 201, "Producto «{$producto->nombre}» creado.");
     }
 
+    /** Actualiza un producto y sus imágenes. */
     public function update(ProductoRequest $request, Producto $producto): JsonResponse
     {
         $producto = $this->service->actualizar(
@@ -112,7 +103,7 @@ class ProductoController extends Controller
         return Recurso::respuesta($this->ficha($producto), 200, "Producto «{$producto->nombre}» actualizado.");
     }
 
-    /** No recalcular no es un error: un precio manual o sin costo queda como estaba, y el mensaje lo dice. */
+    /** Recalcula el precio desde los factores; si es manual o no tiene costo, queda igual y el mensaje lo dice. */
     public function recalcular(Request $request, Producto $producto): JsonResponse
     {
         $resultado = $this->precios->recalcular($producto, $request->user());
@@ -128,7 +119,7 @@ class ProductoController extends Controller
         );
     }
 
-    /** No miente sobre lo que pasó: «eliminado» sólo si de verdad se borró la fila (regla 2). */
+    /** Borra o desactiva el producto y dice cuál de las dos. */
     public function destroy(Producto $producto): JsonResponse
     {
         $id      = $producto->id;
@@ -144,11 +135,12 @@ class ProductoController extends Controller
         );
     }
 
+    /** Una página del catálogo de la tienda. */
     private function catalogo(CatalogoRequest $request): JsonResponse
     {
         $criterios = $request->criterios();
 
-        // Antes de consultar: el orden mismo revelaría los precios que no viajan.
+        // Ordenar por precio lo revela aunque no viaje: pide el permiso de verlo.
         if (in_array($criterios['orden'], Producto::ORDENES_CON_PRECIO, true)) {
             $request->user() ?? throw new AuthenticationException;
             Gate::authorize('tienda.ver_precios');
@@ -161,11 +153,11 @@ class ProductoController extends Controller
         );
     }
 
+    /** Una página del listado de la administración. */
     private function listadoDeGestion(ProductoFiltroRequest $request): JsonResponse
     {
         $pagina = app(ListadoProductos::class)->consulta($request->filtros())
             ->orderBy('id')
-            // La ruta de la categoría, la marca y el aviso de reposición sin una consulta por fila.
             ->with(['categoria.padre.padre', 'marca', 'proveedores'])
             ->paginate($request->porPagina(), ['*'], 'pagina', $request->pagina());
 

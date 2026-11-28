@@ -2,7 +2,7 @@
 
 @use('App\Models\Impuesto')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; el impuesto lo trae pantallas/precios.js. --}}
+{{-- En la edición sólo llega el id; el impuesto lo trae pantallas/precios.js. --}}
 @php($esEdicion = isset($impuestoId))
 
 @section('title', $esEdicion ? 'Editar impuesto' : 'Nuevo impuesto')

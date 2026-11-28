@@ -1,6 +1,5 @@
-// Las opciones de un selector de categorías, armadas con lo que trae la API (tramo D). Es el gemelo
-// de components/opciones-categoria.blade.php: el texto es la ruta completa, y `data-data` lleva lo
-// que el selector con búsqueda necesita para dibujar el árbol.
+// Las opciones de un selector de categorías con lo que trae la API: el texto es la ruta completa y
+// `data-data` lleva lo que el selector con búsqueda necesita para dibujar el árbol.
 
 const orden = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 

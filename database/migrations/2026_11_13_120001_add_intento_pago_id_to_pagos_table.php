@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * El pago que acredita un intento lo nombra. UNIQUE: un intento aprobado da, como mucho, un
- * pago (HL-2). `mp_payment_id` no alcanza: el simulador no tiene identificador de Mercado Pago.
+ * pago. `mp_payment_id` no alcanza: el simulador no tiene identificador de Mercado Pago.
  */
 return new class extends Migration
 {

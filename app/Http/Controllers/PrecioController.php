@@ -6,45 +6,40 @@ use App\Models\FactorCosto;
 use App\Models\Impuesto;
 use Illuminate\View\View;
 
-/**
- * Las pantallas del módulo Precios (tramo F de la Etapa 3): sólo shells. La política, los impuestos, los
- * factores y el simulador están en la API (Api\V1\PoliticaPreciosController, ImpuestoController y
- * FactorCostoController); la pantalla los pide con pantallas/precios.js.
- *
- * Métodos:
- *   index()          la configuración, vacía: los datos los trae la API
- *   simulador()      el simulador, vacío: lee la URL y pide el cálculo
- *   crearImpuesto() / editarImpuesto()   el formulario de impuesto; en la edición, sólo el id (regla 37)
- *   crearFactor()   / editarFactor()     el formulario de factor; ídem
- */
+/** Pantallas del módulo Precios, sin datos: los pide `pantallas/precios.js` a la API. */
 class PrecioController extends Controller
 {
+    /** La configuración de precios. */
     public function index(): View
     {
         return view('precios.index');
     }
 
+    /** El simulador. */
     public function simulador(): View
     {
         return view('precios.simulador');
     }
 
+    /** El formulario de alta de un impuesto. */
     public function crearImpuesto(): View
     {
         return view('precios.impuesto');
     }
 
-    // El binding da el 404 de un impuesto que no existe; el impuesto mismo no viaja en la página.
+    /** El formulario de edición de un impuesto, con su id. */
     public function editarImpuesto(Impuesto $impuesto): View
     {
         return view('precios.impuesto', ['impuestoId' => $impuesto->id]);
     }
 
+    /** El formulario de alta de un factor de costo. */
     public function crearFactor(): View
     {
         return view('precios.factor');
     }
 
+    /** El formulario de edición de un factor de costo, con su id. */
     public function editarFactor(FactorCosto $factor): View
     {
         return view('precios.factor', ['factorId' => $factor->id]);

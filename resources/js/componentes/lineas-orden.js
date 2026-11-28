@@ -5,9 +5,8 @@ import { todasLasPaginas } from '../pantallas/listado';
 import { iniciarSelectBuscable, olvidarBusquedas } from './selects-buscables';
 
 /**
- * La edición de un borrador de compra. Desde el tramo G es un cliente de la API: la orden llega por
- * `GET /compras/{orden}`, los proveedores por `GET /compras/proveedores?activos=1` y guardar es
- * `PATCH /compras/{orden}`.
+ * La edición de un borrador de compra: la orden llega por `GET /compras/{orden}`, los proveedores por
+ * `GET /compras/proveedores?activos=1` y guardar es `PATCH /compras/{orden}`.
  */
 export function iniciarLineasDeOrden(raiz = document) {
     const pantalla = raiz.querySelector('[data-pantalla="editar-orden"]');

@@ -28,7 +28,7 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
-    // Checkout Pro de la tienda (tramo G). El token, sólo desde `.env`: ningún valor en el repositorio.
+    // Checkout Pro de la tienda. El token, sólo desde `.env`: ningún valor en el repositorio.
     'mercadopago' => [
         'access_token' => env('MERCADOPAGO_ACCESS_TOKEN'),
         'url'          => 'https://api.mercadopago.com',

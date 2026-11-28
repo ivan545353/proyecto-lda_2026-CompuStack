@@ -16,23 +16,22 @@ const DATOS_CATEGORIA    = ['nombre' => 'Categoría de prueba', 'orden' => 0, 'a
 
 /*
 |--------------------------------------------------------------------------
-| Permisos, ruta por ruta (C-2)
+| Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Mismo criterio que en marcas: con todos los permisos del módulo MENOS el de
-| la ruta se deniega, y con SÓLO ese se permite. Si una ruta quedara protegida
-| por el permiso equivocado, falla una de las dos mitades.
+| Con todos los permisos del módulo menos el de la ruta se deniega; con sólo
+| ese, se permite.
 |
 */
 
-// Las pantallas, que quedan en la web como shells (regla 37).
+// Las pantallas web.
 dataset('rutas de categorias', [
     'listado'         => ['get',    'categorias.index',   'categoria.ver',      false],
     'formulario alta' => ['get',    'categorias.create',  'categoria.crear',    false],
     'formulario edic' => ['get',    'categorias.edit',    'categoria.editar',   true],
 ]);
 
-// Las operaciones, en la API (tramo D de la Etapa 3). `{categoria}` se reemplaza por la del test.
+// Las operaciones de la API. `{categoria}` se reemplaza por la del test.
 dataset('endpoints de categorias', [
     'listado'         => ['get',    '/api/v1/categorias?forma=lista',       'categoria.ver'],
     'impresion'       => ['get',    '/api/v1/categorias/impresion',         'categoria.ver'],
@@ -80,8 +79,7 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 test('quien solo puede ver no recibe los botones de alta, edicion ni baja', function () {
     $categoria = Categoria::factory()->create();
 
-    // Desde el tramo D la fila es una plantilla del shell: lo que se afirma es que la plantilla
-    // no trae el botón. Y en la otra dirección, que sí lo trae para quien tiene el permiso.
+    // La fila es una plantilla: sin el permiso no trae el botón, y con él sí.
     $this->actingAs(usuarioCon('categoria.ver'))
         ->get(route('categorias.index'))
         ->assertOk()
@@ -97,7 +95,7 @@ test('quien solo puede ver no recibe los botones de alta, edicion ni baja', func
         ->assertSee('data-listado-eliminar', false);
 });
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura; los datos, por la API.
 test('los shells de categorias no traen datos de negocio', function () {
     $padre     = Categoria::factory()->create(['nombre' => 'Rama Secreta']);
     $categoria = Categoria::factory()->hijaDe($padre)->create(['nombre' => 'Hoja Secreta']);
@@ -114,12 +112,10 @@ test('los shells de categorias no traen datos de negocio', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Filtros, navegación y paginación sobre HTTP (A-24, A-25)
+| Filtros, navegación y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| En el original, CategoryController mandaba `estado` —que no existía ni como
-| columna— y el DAO esperaba `nombre`. Estos tests prueban que cada parámetro
-| llega a su scope.
+| Cada parámetro llega a su scope.
 |
 */
 
@@ -158,8 +154,7 @@ test('entrar a una categoria muestra sus subcategorias y la ubicacion completa',
     Categoria::factory()->hijaDe($almacenamiento)->create(['nombre' => 'Discos SSD']);
     Categoria::factory()->create(['nombre' => 'Periféricos']);
 
-    // Es la navegación del árbol: el enlace de cada fila es este mismo filtro. La miga de pan la
-    // arma la pantalla con la ficha del padre; la ubicación completa viaja en `ruta`.
+    // El enlace de cada fila es este mismo filtro: es la navegación del árbol.
     $encabezado = bearer(usuarioCon('categoria.ver'));
 
     $this->getJson("/api/v1/categorias?forma=lista&parent_id={$almacenamiento->id}", $encabezado)
@@ -174,7 +169,7 @@ test('entrar a una categoria muestra sus subcategorias y la ubicacion completa',
         ->assertJsonPath('datos.ancestros', [['id' => $componentes->id, 'nombre' => 'Componentes']]);
 });
 
-// En la API, el aviso es el 422: el listado no muestra otra cosa que la pedida.
+// Un filtro inválido es 422.
 test('un filtro que no es valido se rechaza con aviso', function () {
     $this->getJson('/api/v1/categorias?forma=lista&parent_id=abc', bearer(usuarioCon('categoria.ver')))
         ->assertUnprocessable()
@@ -199,16 +194,12 @@ test('el listado pagina de a 15 y los enlaces conservan la ubicacion', function 
 | Validación de la jerarquía
 |--------------------------------------------------------------------------
 |
-| Ninguna de estas reglas la puede garantizar la base. Todas se prueban
-| enviando la petición directamente, sin pasar por el selector de la vista,
-| porque el selector es comodidad y el control está en el servidor.
+| Reglas que la base no garantiza; se prueban con la petición armada a mano.
 |
 */
 
 test('el indice de la base no protege a las categorias principales', function () {
-    // Documenta por qué la regla existe en el Request: insertando directo,
-    // MariaDB acepta dos "Componentes" de primer nivel, porque en un índice
-    // UNIQUE dos NULL nunca se consideran iguales.
+    // Insertando directo, MariaDB acepta dos "Componentes" de primer nivel: en un UNIQUE dos NULL no colisionan.
     Categoria::factory()->create(['nombre' => 'Componentes']);
     Categoria::factory()->create(['nombre' => 'Componentes']);
 
@@ -256,8 +247,7 @@ test('una subcategoria no puede contener a la categoria que la contiene', functi
     $componentes = Categoria::factory()->create(['nombre' => 'Componentes']);
     $placas      = Categoria::factory()->hijaDe($componentes)->create(['nombre' => 'Placas de video']);
 
-    // El selector no ofrece esta opción. La petición se arma a mano, como la
-    // armaría alguien que evita la interfaz.
+    // El selector no ofrece esta opción: la petición se arma a mano.
     $this->patchJson("/api/v1/categorias/{$componentes->id}", [
         'nombre'    => 'Componentes',
         'parent_id' => $placas->id,
@@ -315,8 +305,7 @@ test('una categoria inactiva no recibe subcategorias nuevas', function () {
 test('ante un error se conserva la categoria elegida', function () {
     $padre = Categoria::factory()->create();
 
-    // M-31 en la interfaz: equivocarse en un campo no borra lo cargado en otro. El 422 no recarga
-    // la página, así que el formulario conserva lo elegido; la API sólo marca el campo que falla.
+    // La API marca sólo el campo que falla; el 422 no recarga la página.
     $this->postJson('/api/v1/categorias', ['nombre' => '', 'parent_id' => $padre->id, 'orden' => 0, 'activo' => true], bearer(usuarioCon('categoria.crear')))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('nombre', 'errores')
@@ -332,7 +321,7 @@ test('ante un error se conserva la categoria elegida', function () {
 test('el alta desde dentro de una categoria la trae elegida', function () {
     $componentes = Categoria::factory()->create();
 
-    // El shell lleva el grupo de la URL; la pantalla lo elige al cargar los padres posibles.
+    // La página lleva el grupo de la URL; la pantalla lo elige al cargar los padres posibles.
     $this->actingAs(usuarioCon('categoria.crear'))
         ->get(route('categorias.create', ['parent_id' => $componentes->id]))
         ->assertOk()
@@ -340,8 +329,7 @@ test('el alta desde dentro de una categoria la trae elegida', function () {
 });
 
 test('editar una subcategoria de un padre inactivo no la mueve', function () {
-    // El bug que evita padresPosibles(): si el padre inactivo no apareciera en
-    // el selector, guardar sin tocar nada mudaría la categoría a la raíz.
+    // Si el padre inactivo no apareciera, guardar sin tocar nada mudaría la categoría a la raíz.
     $perifericos = Categoria::factory()->inactiva()->create(['nombre' => 'Periféricos']);
     $monitores   = Categoria::factory()->hijaDe($perifericos)->create(['nombre' => 'Monitores']);
 
@@ -365,7 +353,7 @@ test('editar una subcategoria de un padre inactivo no la mueve', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Bajas (M-16)
+| Bajas
 |--------------------------------------------------------------------------
 */
 
@@ -407,7 +395,7 @@ test('una categoria con subcategorias o productos se desactiva y el mensaje lo d
 });
 /*
 |--------------------------------------------------------------------------
-| Un recurso, representación por permiso (regla 36, tramo D)
+| Árbol de la tienda y listado de la administración
 |--------------------------------------------------------------------------
 |
 | `GET /categorias` es el árbol de la tienda; con `forma=lista`, el listado de la administración.

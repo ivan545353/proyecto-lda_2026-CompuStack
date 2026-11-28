@@ -5,16 +5,13 @@ namespace App\Support\Api;
 use App\Models\Producto;
 use App\Support\Importe;
 
-/**
- * La clave `precios` de un producto (docs/api.md §5), en un solo lugar para el listado y la
- * ficha. Quién la ve lo decide el Resource; acá sólo se arma la forma.
- *
- * Métodos:
- *   de()  los dos precios del producto, cada uno con su texto
- */
+/** Arma la clave `precios` de un producto; quién la ve lo decide el Resource. */
 final class Precios
 {
-    /** @return array{contado: array{importe: string, texto: string}, lista: array{importe: string, texto: string}} */
+    /**
+     * Los dos precios del producto, cada uno con su texto.
+     *
+     * @return array{contado: array{importe: string, texto: string}, lista: array{importe: string, texto: string}} */
     public static function de(Producto $producto): array
     {
         return [

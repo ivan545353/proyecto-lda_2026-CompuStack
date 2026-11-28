@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Http;
 /**
  * Checkout Pro de Mercado Pago con el cliente `Http`, sin el SDK (sería una librería nueva).
  *
- * Inicia creando una preferencia que vence con el intento (HL-71) y consulta buscando los pagos
- * por `external_reference`. Una referencia puede tener varios pagos, porque el comprador reintenta
+ * Inicia creando una preferencia que vence con el intento y consulta buscando los pagos por
+ * `external_reference`. Una referencia puede tener varios pagos, porque el comprador reintenta
  * dentro del checkout: manda el aprobado; si no, el que sigue en curso; rechazado sólo si todos lo
- * fueron (HL-72). Lo que no sabe traducir, o no le llega, lo deja pendiente (regla 16).
+ * fueron. Lo que no sabe traducir, o no le llega, lo deja pendiente.
  */
 final class PasarelaMercadoPago implements Pasarela
 {
@@ -116,6 +116,7 @@ final class PasarelaMercadoPago implements Pasarela
         );
     }
 
+    /** El cliente HTTP de Mercado Pago, con el token y los plazos. */
     private function cliente(): PendingRequest
     {
         $token = config('services.mercadopago.access_token');

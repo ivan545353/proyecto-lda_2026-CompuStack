@@ -6,13 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * El alta y la edición de una marca (tramo D). Rechaza, no corrige (M-31): `activo` viaja
- * siempre, porque la API no adivina un checkbox ausente. El logo llega en multipart; en la
- * edición, por `POST` con `_method=PATCH`, porque PHP no lee archivos de un `PATCH` (HL-110).
- *
- * Métodos:
- *   rules()     las reglas
- *   messages()  los mensajes, en español y acá (la API no depende de APP_LOCALE)
+ * Valida el alta y la edición de una marca. El logo llega en multipart; en la edición, por `POST`
+ * con `_method=PATCH`, porque PHP no lee archivos de un `PATCH`.
  */
 class MarcaRequest extends FormRequest
 {

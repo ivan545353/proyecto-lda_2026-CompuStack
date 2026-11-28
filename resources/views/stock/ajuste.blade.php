@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): el producto y su stock los trae pantallas/stock.js; el ajuste va a la API. --}}
+{{-- El producto y su stock los trae pantallas/stock.js; el ajuste va a la API. --}}
 
 @section('title', 'Ajustar inventario')
 

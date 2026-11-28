@@ -7,47 +7,34 @@ use App\Support\MaquinaEstadosCompra;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
-/**
- * Órdenes de compra: sólo las pantallas (tramo G). Toda escritura —el armador, la edición, las
- * transiciones, la recepción— y el PDF van por `Api\V1\CompraController`, y cada shell los pide
- * desde el JS. Lo único que queda acá son las guardias de la edición y la recepción: leen el
- * estado para no abrir una pantalla que no sirve, y no rinden datos.
- *
- * Métodos:
- *   index()      el listado
- *   sugeridos()  qué hay que reponer: la entrada al armador
- *   armar()      el armador: un borrador por proveedor
- *   show()       la ficha, con el historial de recepciones
- *   edit()       la edición del borrador; si ya no es borrador, vuelve al listado
- *   recepcion()  la recepción; si el estado no deja recibir, vuelve a la ficha
- */
+/** Pantallas de órdenes de compra, sin datos: los pide `pantallas/compras.js` a la API. */
 class CompraController extends Controller
 {
-    /** El shell del listado (tramo G): las órdenes, los filtros y el paginado llegan por `GET /api/v1/compras`. */
+    /** El listado. */
     public function index(): View
     {
         return view('compras.index');
     }
 
-    /** Qué hay que reponer: el shell; la lista llega por `GET /api/v1/compras/sugeridos`. */
+    /** Qué hay que reponer: la entrada al armador. */
     public function sugeridos(): View
     {
         return view('compras.sugeridos');
     }
 
-    /** El armador: el shell; los renglones llegan por `GET /api/v1/compras/armador` y guarda `POST /api/v1/compras`. */
+    /** El armador de pedido: un borrador por proveedor. */
     public function armar(): View
     {
         return view('compras.pedido');
     }
 
-    /** El shell de la ficha (tramo G): la orden llega por `GET /api/v1/compras/{orden}`; acá sólo su id. */
+    /** La ficha de la orden. */
     public function show(OrdenCompra $orden): View
     {
         return view('compras.show', ['orden' => $orden]);
     }
 
-    /** El shell de la edición (tramo G): la guardia lee el estado; la orden llega por `GET /api/v1/compras/{orden}`. */
+    /** La edición del borrador; si ya no es borrador, vuelve al listado. */
     public function edit(OrdenCompra $orden): View|RedirectResponse
     {
         if (! $orden->esEditable()) {
@@ -61,7 +48,7 @@ class CompraController extends Controller
         return view('compras.form', ['orden' => $orden]);
     }
 
-    /** El shell de la recepción (tramo G): la guardia lee el estado; las líneas llegan por `GET /api/v1/compras/{orden}`. */
+    /** La recepción; si el estado no deja recibir, vuelve a la ficha. */
     public function recepcion(OrdenCompra $orden): View|RedirectResponse
     {
         if (! MaquinaEstadosCompra::puedeRecibir($orden->estado)) {

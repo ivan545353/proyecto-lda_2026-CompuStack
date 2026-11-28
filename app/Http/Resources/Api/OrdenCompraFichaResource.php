@@ -9,12 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * La ficha de una orden de compra (tramo G): lo del listado (regla 40), y además el proveedor con cómo
- * se le pide, las líneas, lo que entró por la orden y `acciones`.
- *
- * `acciones` dice qué permite **el estado** —la tabla de transiciones y lo que falta recibir—, no qué
- * permite el permiso: eso lo decide el `@can` de cada botón en la pantalla (regla 12) y la ruta en cada
- * petición. La pantalla no calcula ninguna de las dos cosas (regla 9).
+ * La ficha de una orden de compra: lo del listado, el proveedor con cómo se le pide, las líneas, lo que
+ * entró y `acciones`, que dice qué permite el estado (el permiso lo decide cada botón y cada ruta).
  */
 class OrdenCompraFichaResource extends JsonResource
 {

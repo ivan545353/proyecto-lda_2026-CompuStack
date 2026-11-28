@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): sólo llegan los ids; el cliente y la dirección los trae pantallas/direcciones.js. --}}
+{{-- Sólo llegan los ids; el cliente y la dirección los trae pantallas/direcciones.js. --}}
 @php($esEdicion = isset($direccionId))
 
 @section('title', $esEdicion ? 'Editar dirección' : 'Nueva dirección')

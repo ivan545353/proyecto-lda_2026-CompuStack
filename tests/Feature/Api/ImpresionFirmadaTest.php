@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 
 /*
-| La impresión de un listado por enlace firmado (D-22, tramo D de la Etapa 3). El endpoint de cada
+| La impresión de un listado por enlace firmado. El endpoint de cada
 | módulo pide el enlace con la credencial; acá se prueba el mecanismo común, con marcas.
 */
 

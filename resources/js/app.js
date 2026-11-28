@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Pantalla de permisos (casillas por módulo y contador): desde el tramo I, ver pantallas/roles.js
+// Pantalla de permisos (casillas por módulo y contador): está en pantallas/roles.js
 
 // Llevar el foco al resumen de errores para que un lector de pantalla lo anuncie
 document.addEventListener('DOMContentLoaded', () => {
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!campo || (!badge && !aviso)) return;
 
     const elementoConDatos = badge ?? aviso;
-    // Se lee en cada cambio: desde el tramo F lo guardado llega por la API después de cargar la página.
+    // Se lee en cada cambio: lo guardado llega por la API después de cargar la página.
     const guardado = () => Number(elementoConDatos.dataset.guardado);
     const originalAviso = aviso ? aviso.innerHTML : '';
 
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // El aviso que dejó la pantalla anterior (una alta que volvió al listado): ver api/estados.js
 document.addEventListener('DOMContentLoaded', () => mostrarAvisoPendiente());
 
-// Las pantallas migradas a la API (tramos D a I): ver pantallas/
+// Las pantallas que trabajan con la API: ver pantallas/
 document.addEventListener('DOMContentLoaded', () => {
     iniciarListadoDePersonal();
     iniciarFormularioDePersonal();

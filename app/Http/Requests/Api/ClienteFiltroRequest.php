@@ -5,15 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Models\Cliente;
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del listado de clientes: búsqueda por razón social, documento, correo o teléfono
- * (tramo D, el buscador de la venta), condición frente al IVA y cuenta de tienda (tramo E, la
- * pantalla). Un filtro inválido es 422.
- *
- * Métodos:
- *   porPagina()  de a 20 por omisión
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del listado de clientes: búsqueda, condición frente al IVA y cuenta de tienda. Uno inválido es 422. */
 class ClienteFiltroRequest extends PaginadoRequest
 {
     public const POR_PAGINA = 20;
@@ -40,11 +32,13 @@ class ClienteFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** De a 20 por omisión. */
     public function porPagina(): int
     {
         return $this->integer('por_pagina', self::POR_PAGINA);
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

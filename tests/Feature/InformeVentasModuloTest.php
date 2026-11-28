@@ -15,7 +15,7 @@ dataset('informes de ventas', [
     'productos más vendidos' => ['ventas.productos'],
 ]);
 
-// Tramo H: las filas van por la API, con el mismo permiso que la pantalla.
+// Las filas van por la API, con el mismo permiso que la pantalla.
 dataset('endpoints de informes', [
     'ranking de vendedores'  => ['/api/v1/informes/vendedores'],
     'productos más vendidos' => ['/api/v1/informes/productos'],
@@ -74,7 +74,7 @@ test('el periodo de la URL llega al ranking', function () {
     ventaCobrada($producto, 1);
     $this->travelBack();
 
-    // Tramo H: el shell pide a la API la consulta de su URL, tal cual.
+    // La página pide a la API la consulta de su URL, tal cual.
     $this->getJson('/api/v1/informes/vendedores?desde=2026-03-01&hasta=2026-03-31', bearer(usuarioCon('panel.ver_global')))
         ->assertOk()
         ->assertJsonPath('total', 1)
@@ -101,8 +101,7 @@ test('el periodo de la URL llega a los mas vendidos', function () {
 });
 
 test('un periodo invalido se rechaza con el error en su campo', function (string $ruta) {
-    // Tramo H: antes redirigía al mes en curso con un aviso; por la API es un 422 que el
-    // filtro marca en su campo (patrón HL-120).
+    // Por la API es un 422 que el filtro marca en su campo, no una vuelta al mes en curso.
     $this->getJson("{$ruta}?desde=2026-03-31&hasta=2026-03-01", bearer(usuarioCon('panel.ver_global')))
         ->assertStatus(422)
         ->assertJsonValidationErrorFor('hasta', 'errores');
@@ -125,8 +124,8 @@ test('el informe pagina de a 15 y los enlaces conservan el periodo', function ()
         ->assertJsonPath('por_pagina', 15)
         ->assertJsonPath('total', 16);
 
-    // Sin el período, pasar a la página 2 volvería al mes en curso (A-25). Tramo H: los enlaces
-    // de página los arma el JS sobre la consulta de la URL, así que la página 2 sigue siendo de marzo.
+    // Sin el período, pasar a la página 2 volvería al mes en curso. Los enlaces de página los
+    // arma el JS sobre la consulta de la URL, así que la página 2 sigue siendo de marzo.
     $this->getJson('/api/v1/informes/productos?desde=2026-03-01&hasta=2026-03-31&pagina=2', $credencial)
         ->assertOk()
         ->assertJsonCount(1, 'datos')
@@ -144,8 +143,8 @@ test('el ranking muestra el total del conjunto con su ticket promedio', function
     ventaCobrada($producto, 3);
     ventaCobrada($producto, 1);
 
-    // Ventas cobradas y ticket promedio salieron del panel: se leen acá. Tramo H: el total
-    // llega en `totales` y el shell trae su fila al pie.
+    // Ventas cobradas y ticket promedio se leen acá: el total llega en `totales` y la página
+    // trae su fila al pie.
     $this->getJson('/api/v1/informes/vendedores', bearer(usuarioCon('panel.ver_global')))
         ->assertOk()
         ->assertJsonPath('totales.cantidad', 2)
@@ -164,7 +163,7 @@ test('el ranking muestra el total del conjunto con su ticket promedio', function
 test('el vacio del mes y el vacio del periodo elegido dicen cosas distintas', function (string $ruta) {
     $usuario = usuarioCon('panel.ver_global');
 
-    // Tramo H: los dos textos son del shell; cuál se muestra lo decide el JS según la URL traiga
+    // Los dos textos son de la página; cuál se muestra lo decide el JS según la URL traiga
     // período, que es lo mismo que la API informa en `criterios.elegido`.
     $html = $this->actingAs($usuario)->get(route($ruta))->assertOk()->getContent();
 
@@ -183,7 +182,7 @@ test('el vacio del mes y el vacio del periodo elegido dicen cosas distintas', fu
 })->with('informes de ventas');
 
 test('los shells de los informes no traen datos de negocio', function (string $ruta) {
-    // Regla 37: la página llega con su estructura; las filas, por la API.
+    // La página llega con su estructura; las filas, por la API.
     $producto = productoConPrecios(contado: 1234);
     ventaCobrada($producto, 3);
 

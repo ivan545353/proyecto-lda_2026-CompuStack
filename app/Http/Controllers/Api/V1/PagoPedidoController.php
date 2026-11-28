@@ -12,14 +12,14 @@ use App\Services\IntentoPagoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Los pagos de un pedido de la tienda (tramo G). Pedido o intento ajeno: 404. */
+/** Los pagos de un pedido de la tienda. Pedido o intento ajeno: 404. */
 class PagoPedidoController extends Controller
 {
     public function __construct(private readonly IntentoPagoService $intentos)
     {
     }
 
-    /** 201 si nace el intento; 200 con el pendiente si ya había uno (§6.6). */
+    /** Inicia un intento de pago: 201 si nace; 200 con el pendiente si ya había uno. */
     public function store(IniciarPagoRequest $request, int $pedido): JsonResponse
     {
         $venta = $this->intentos->pedidoDe($request->user(), $pedido);

@@ -6,7 +6,7 @@ use App\Pagos\PasarelaSimulador;
 use App\Pagos\Pasarelas;
 
 /**
- * El contrato de las pasarelas y el simulador (tramo G). Sin base: el simulador no escribe nada.
+ * El contrato de las pasarelas y el simulador. Sin base: el simulador no escribe nada.
  */
 
 beforeEach(function () {

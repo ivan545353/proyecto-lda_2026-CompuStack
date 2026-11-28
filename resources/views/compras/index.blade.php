@@ -20,8 +20,8 @@
         @endcan
     </div>
 
-    {{-- Shell (tramo G, regla 37): la tabla, el paginado y las opciones del proveedor llegan por la API.
-         Los chips arman su texto con la URL y con constantes; el nombre del proveedor lo pone el JS. --}}
+    {{-- La tabla, el paginado y las opciones del proveedor los trae pantallas/compras.js. Los chips arman
+         su texto con la URL; el nombre del proveedor lo pone el JS. --}}
     @php
         $hayFiltros = request()->hasAny(['q', 'estado', 'origen', 'proveedor_id', 'desde', 'hasta']);
 

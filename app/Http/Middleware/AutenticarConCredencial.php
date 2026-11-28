@@ -11,7 +11,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * La administración entra con la credencial de la API, no con la sesión (D-30, HL-109).
+ * La administración entra con la credencial de la API, no con la sesión.
  *
  * El módulo central guarda la credencial en la cookie `credencial` y la manda como Bearer a la API;
  * la navegación entre pantallas la manda sola, y este middleware la lee para servirlas. Es la misma

@@ -12,9 +12,7 @@ beforeEach(function () {
 });
 
 test('dos subcategorias con el mismo nombre en ramas distintas conviven', function () {
-    // El choque que el esquema tiene escondido: el nombre es único por
-    // padre, pero el slug es único global. Sin el sufijo, la segunda "SSD"
-    // terminaba en un error 23000 del driver.
+    // El nombre es único por padre, pero el slug es único global: la segunda "SSD" lleva sufijo.
     $almacenamiento = Categoria::factory()->create(['nombre' => 'Almacenamiento']);
     $notebooks      = Categoria::factory()->create(['nombre' => 'Notebooks']);
 

@@ -13,15 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Las direcciones de un cliente (tramo E). Recurso anidado: la dirección se busca SIEMPRE dentro de las
- * del cliente de la ruta, y una ajena es 404 igual que una que no existe. Las tres acciones piden
- * `cliente.editar`: una dirección no tiene existencia autónoma. La lista viaja en la ficha del cliente
- * (`GET /clientes/{cliente}`), por eso no hay `index` ni `show`.
- *
- * Métodos:
- *   store()    alta (201); la primera queda predeterminada y el mensaje lo dice
- *   update()   edición; si se quiso desmarcar la predeterminada, el mensaje dice que sigue siéndolo
- *   destroy()  baja; si era la predeterminada, el mensaje dice cuál la reemplaza
+ * Endpoints de las direcciones de un cliente. La dirección se busca dentro de las del cliente de la ruta:
+ * una ajena es 404. La lista viaja en la ficha del cliente.
  */
 class DireccionController extends Controller
 {
@@ -29,6 +22,7 @@ class DireccionController extends Controller
     {
     }
 
+    /** Da de alta una dirección (201); si es la primera, el mensaje dice que quedó predeterminada. */
     public function store(DireccionRequest $request, Cliente $cliente): JsonResponse
     {
         $direccion = $this->service->crear($cliente, $request->validated());
@@ -38,6 +32,7 @@ class DireccionController extends Controller
             : 'Se agregó la dirección.');
     }
 
+    /** Edita la dirección; si se quiso desmarcar la predeterminada, el mensaje dice que sigue siéndolo. */
     public function update(DireccionRequest $request, Cliente $cliente, int $direccion): JsonResponse
     {
         $modelo = $this->direccionDe($cliente, $direccion);
@@ -47,12 +42,12 @@ class DireccionController extends Controller
 
         $modelo = $this->service->actualizar($modelo, $request->validated());
 
-        // El mensaje dice lo que pasó de verdad: guardar algo distinto de lo que se pidió, sin avisar, es mentir.
         return Recurso::respuesta(new DireccionResource($modelo), 200, $seQuisoDesmarcar
             ? 'Se guardó la dirección. Sigue siendo la predeterminada: para cambiarla, marcá otra.'
             : 'Se guardó la dirección.');
     }
 
+    /** Borra la dirección; si era la predeterminada, el mensaje dice cuál la reemplaza. */
     public function destroy(Cliente $cliente, int $direccion): JsonResponse
     {
         $modelo = $this->direccionDe($cliente, $direccion);
@@ -68,7 +63,7 @@ class DireccionController extends Controller
             : 'Se eliminó la dirección.');
     }
 
-    /** La dirección, buscada DENTRO de las del cliente: una de otro cliente da 404. */
+    /** La dirección, buscada dentro de las del cliente: una de otro cliente da 404. */
     private function direccionDe(Cliente $cliente, int $id): Direccion
     {
         return $cliente->direcciones()->findOrFail($id);

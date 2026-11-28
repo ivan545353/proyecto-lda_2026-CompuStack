@@ -25,9 +25,8 @@ function ivaVeintiuno(): Impuesto
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Las dos mitades de C-2: con todos los permisos del módulo MENOS el de la
-| ruta se deniega, y con SÓLO el de la ruta se permite. Si una ruta quedara
-| protegida por el permiso equivocado, falla una de las dos.
+| Con todos los permisos del módulo menos el de la ruta se deniega; con sólo
+| ese, se permite.
 |
 | `precio.recalcular` y `precio.ver_costo` entran en el conjunto de «los otros»
 | aunque todavía no gobiernen ninguna ruta de este módulo: son del módulo, y lo
@@ -35,8 +34,7 @@ function ivaVeintiuno(): Impuesto
 |
 */
 
-// Las pantallas, que siguen en la web. Las escrituras se retiraron en el tramo F: están en
-// «endpoints de precios», más abajo, con el mismo permiso.
+// Las pantallas web.
 dataset('rutas de precios', [
     'pantalla de factores' => ['get',    'precios.index',             'precio.ver',    null],
     'simulador'            => ['get',    'precios.simulador',         'precio.ver',    null],
@@ -99,7 +97,7 @@ test('el permiso de la ruta alcanza para pasar', function (string $metodo, strin
     expect($respuesta->status())->not->toBe(403);
 })->with('rutas de precios');
 
-// Las operaciones, en la API (tramo F de la Etapa 3). `{impuesto}` y `{factor}` se reemplazan por los del test.
+// Las operaciones de la API. `{impuesto}` y `{factor}` se reemplazan por los del test.
 dataset('endpoints de precios', [
     'impuestos'        => ['get',    '/api/v1/impuestos',                'precio.ver'],
     'ficha impuesto'   => ['get',    '/api/v1/impuestos/{impuesto}',     'precio.ver'],
@@ -151,15 +149,14 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 })->with('endpoints de precios');
 
 test('quien solo puede ver no recibe los botones de edicion', function () {
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la pantalla no ofrezca lo que va a rechazar (M-33).
+    // La pantalla no ofrece lo que el servidor va a rechazar.
     $this->actingAs(usuarioCon('precio.ver'))
         ->get(route('precios.index'))
         ->assertOk()
         ->assertDontSee(route('precios.impuestos.create'))
         ->assertDontSee(route('precios.factores.create'))
         ->assertDontSee(route('precios.impuestos.edit', ivaVeintiuno()))
-        // Desde el tramo F las filas las arma el JS con la plantilla: el botón no está ni en ella.
+        // Las filas las arma el JS con la plantilla: el botón no está ni en ella.
         ->assertDontSee('data-accion="editar"', false)
         ->assertDontSee('data-eliminar', false)
         ->assertDontSee('data-formulario-politica', false)
@@ -179,7 +176,7 @@ test('quien solo puede ver no recibe los botones de edicion', function () {
 });
 
 test('los shells de precios no traen datos de negocio', function () {
-    // Regla 37: la página llega con su estructura, los datos por la API.
+    // La página llega con su estructura; los datos, por la API.
     $impuesto = Impuesto::create([
         'nombre' => 'Tasa Secreta', 'alicuota' => '4.00',
         'alcance' => 'general', 'comprobante' => 'no_se_muestra', 'orden' => 80, 'activo' => true,
@@ -213,7 +210,7 @@ test('los shells de precios no traen datos de negocio', function () {
 });
 
 test('las rutas web de escritura de precios ya no existen', function (string $metodo, string $url) {
-    // HL-103: la operación está en la API; la web sólo entrega páginas.
+    // La operación está en la API; la web sólo entrega páginas.
     expect(pedirRuta($this->actingAs(admin()), $metodo, $url, cuerpoDePrecios())->status())->toBeIn([404, 405]);
 })->with([
     'politica'         => ['put',    '/precios/politica'],
@@ -425,8 +422,7 @@ test('el simulador muestra el criterio del tramo y no guarda nada', function () 
 });
 
 test('un impuesto creado desde la pantalla aparece en el desglose sin tocar codigo', function () {
-    // El segundo criterio de terminado del tramo, de punta a punta: se crea por
-    // HTTP y se lo encuentra en el desglose, y no hay una línea que lo nombre.
+    // De punta a punta: se crea por HTTP y aparece en el desglose, sin una línea de código que lo nombre.
     $this->postJson('/api/v1/impuestos', [
         'nombre'      => 'Impuestos internos',
         'alicuota'    => '10',
@@ -464,7 +460,7 @@ test('el listado de impuestos dice cuantos productos usan cada alicuota, y el ge
 });
 
 test('la API rechaza un impuesto sin la casilla de activo en lugar de suponerla', function () {
-    // Rechaza, no corrige (M-31): la web convertía la casilla ausente en «inactivo».
+    // Sin la casilla se rechaza, en lugar de suponer «inactivo».
     $this->postJson('/api/v1/impuestos', [
         'nombre' => 'Sin casilla', 'alicuota' => '1', 'alcance' => 'general',
         'comprobante' => 'no_se_muestra', 'orden' => 0,

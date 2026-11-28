@@ -1,7 +1,4 @@
-{{--
-    El documento de la venta: presupuesto si todavía no se cobró, comprobante si sí.
-
---}}
+{{-- El documento de la venta: presupuesto si todavía no se cobró, comprobante si sí. --}}
 @use('App\Models\Cliente')
 @use('App\Support\Importe')
 

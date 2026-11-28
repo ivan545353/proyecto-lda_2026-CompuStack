@@ -19,8 +19,7 @@
 
     @include('compras._pestanas-pedido', ['activa' => 'armar'])
 
-    {{-- Shell (tramo G, regla 37): los renglones con los que se entra, si hay algo que pedir y los
-         proveedores de cada producto llegan por la API. Guardar es `POST /api/v1/compras`. --}}
+    {{-- Los renglones con los que se entra y los proveedores de cada producto llegan por la API. --}}
     <noscript>
         <div class="alert alert-warning d-flex gap-2" role="alert">
             <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1" aria-hidden="true"></i>

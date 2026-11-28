@@ -1,5 +1,5 @@
-// Las pantallas de roles y permisos, por la API (tramo I): el listado y el formulario con las casillas por
-// módulo. El shell trae la estructura y las plantillas; el catálogo de permisos, el rol y el envío pasan
+// Las pantallas de roles y permisos, por la API: el listado y el formulario con las casillas por
+// módulo. La página trae la estructura y las plantillas; el catálogo de permisos, el rol y el envío pasan
 // por el módulo central. La regla «cualquier acción implica ver» la vuelve a aplicar el servicio: acá es
 // sólo para que la pantalla no ofrezca un rol que no sirve.
 

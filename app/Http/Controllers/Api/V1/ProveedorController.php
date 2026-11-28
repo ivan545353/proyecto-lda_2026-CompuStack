@@ -14,23 +14,14 @@ use App\Services\ProveedorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Los proveedores (tramos D y E): traduce entre el contrato y ProveedorService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()    listado filtrado y paginado, con cuántos productos y órdenes tiene cada uno
- *   impresion()  el enlace firmado del mismo listado, en PDF o CSV (D-22)
- *   show()     un proveedor, con sus productos activos (lo que la cascada va a tocar)
- *   store()    alta (201)
- *   update()   edición; el mensaje dice qué pasó con los productos al desactivarlo
- *   destroy()  baja física o lógica, según esté referenciado; el mensaje dice cuál fue
- */
+/** Endpoints de proveedores. */
 class ProveedorController extends Controller
 {
     public function __construct(private ProveedorService $service)
     {
     }
 
+    /** El listado filtrado y paginado, con cuántos productos y órdenes tiene cada uno. */
     public function index(ProveedorFiltroRequest $request): JsonResponse
     {
         $pagina = Proveedor::query()
@@ -45,6 +36,7 @@ class ProveedorController extends Controller
         return Paginado::respuesta($pagina, ProveedorResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(ProveedorFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -52,11 +44,13 @@ class ProveedorController extends Controller
         ));
     }
 
+    /** Un proveedor, con cuántos productos activos tiene. */
     public function show(Proveedor $proveedor): JsonResponse
     {
         return Recurso::respuesta(new ProveedorResource($this->conConteos($proveedor)));
     }
 
+    /** Da de alta un proveedor (201). */
     public function store(ProveedorRequest $request): JsonResponse
     {
         $proveedor = $this->service->crear($request->validated());
@@ -68,6 +62,7 @@ class ProveedorController extends Controller
         );
     }
 
+    /** Edita el proveedor; el mensaje dice qué pasó con sus productos al desactivarlo. */
     public function update(ProveedorRequest $request, Proveedor $proveedor): JsonResponse
     {
         $activos     = $proveedor->productosActivos();
@@ -76,7 +71,6 @@ class ProveedorController extends Controller
 
         $proveedor = $this->service->actualizar($proveedor, $request->validated(), $enCascada);
 
-        // El mensaje dice lo que pasó de verdad, incluido lo que no pasó.
         $mensaje = match (true) {
             ! $seDesactiva || $activos === 0 => "Proveedor «{$proveedor->razon_social}» actualizado.",
             $enCascada => "«{$proveedor->razon_social}» se desactivó junto con sus {$activos} producto(s).",
@@ -86,7 +80,7 @@ class ProveedorController extends Controller
         return Recurso::respuesta(new ProveedorResource($this->conConteos($proveedor)), 200, $mensaje);
     }
 
-    /** No miente sobre lo que pasó: «eliminado» sólo si de verdad se borró la fila (regla 2). */
+    /** Borra o desactiva el proveedor; `eliminado` dice cuál de las dos pasó. */
     public function destroy(Proveedor $proveedor): JsonResponse
     {
         $id      = $proveedor->id;
@@ -102,7 +96,7 @@ class ProveedorController extends Controller
         );
     }
 
-    /** Los conteos los hace la base (A-26); `productos_activos` es el de la cascada. */
+    /** Carga los conteos de productos, órdenes y productos activos. */
     private function conConteos(Proveedor $proveedor): Proveedor
     {
         return $proveedor->loadCount([

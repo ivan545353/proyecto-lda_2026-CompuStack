@@ -30,10 +30,9 @@ uses(RefreshDatabase::class);
 | que importa no es «once consultas»: es «las mismas con cinco filas que con
 | cincuenta».
 |
-| Lo que detecta, además del N+1 clásico, es el caso que apareció al medir la Fase
-| 7.5: una consulta por `@can` por fila. Ese no crece con el catálogo, crece con el
-| tamaño de la página, y por eso el segundo tramo de cada test carga más filas que
-| las que entran en una página.
+| Detecta, además del N+1 clásico, una consulta por `@can` por fila. Esa no crece con
+| el catálogo, crece con el tamaño de la página, y por eso la segunda medición de cada
+| test carga más filas que las que entran en una página.
 |
 */
 
@@ -92,16 +91,16 @@ test('el listado no hace mas consultas con mas filas', function (string $url, st
     expect($muchas)->toBe($pocas);
 })->with('listados');
 
-// Los listados migrados a la API (tramos D y E): la misma medida, sobre el endpoint que trae las filas.
+// Los listados de la API: la misma medida, sobre el endpoint que trae las filas.
 dataset('listados de la API', [
     'marcas'     => ['/api/v1/marcas', Marca::class, ['marca.ver', 'marca.crear', 'marca.editar', 'marca.eliminar']],
     'categorías' => ['/api/v1/categorias?forma=lista', Categoria::class, ['categoria.ver', 'categoria.crear', 'categoria.editar', 'categoria.eliminar']],
     // Con todos los permisos que suman claves: costo, margen y stock también salen sin consultar por fila.
     'productos'  => ['/api/v1/productos?forma=gestion', Producto::class, ['producto.ver', 'precio.ver_costo', 'stock.ver']],
-    // Tramo E: cada cliente trae su cuenta y su conteo de direcciones, cada proveedor sus conteos.
+    // Cada cliente trae su cuenta y su conteo de direcciones, cada proveedor sus conteos.
     'clientes'    => ['/api/v1/clientes', Cliente::class, ['cliente.ver', 'cliente.crear', 'cliente.editar', 'cliente.eliminar']],
     'proveedores' => ['/api/v1/proveedores', Proveedor::class, ['proveedor.ver', 'proveedor.crear', 'proveedor.editar', 'proveedor.eliminar']],
-    // Tramo G: cada orden trae su proveedor y su conteo de líneas.
+    // Cada orden trae su proveedor y su conteo de líneas.
     'compras'     => ['/api/v1/compras', OrdenCompra::class, ['compra.ver', 'compra.crear', 'compra.editar']],
 ]);
 
@@ -147,7 +146,7 @@ test('el kardex no hace mas consultas con mas movimientos', function () {
         }
     };
 
-    // Desde el tramo F el kardex lo lista la API: se mide el endpoint, con el reloj quieto por Sanctum.
+    // El kardex lo lista la API: se mide el endpoint, con el reloj quieto por Sanctum.
     $this->freezeTime();
     $encabezado = bearer($usuario);
     $kardex     = fn () => $this->getJson('/api/v1/stock/movimientos', $encabezado)->assertOk();

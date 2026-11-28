@@ -1,5 +1,5 @@
-// Las órdenes de compra, por la API (tramo G de la Etapa 3): el listado y la ficha. Los filtros siguen
-// siendo un GET a la misma pantalla; lo que se pide a la API es la consulta de la URL tal cual.
+// Pantallas de órdenes de compra: el listado y la ficha. Los filtros son un GET a la misma pantalla, y a
+// la API se le pide la consulta de la URL tal cual.
 
 import { api } from '../api/cliente';
 import { cargando, completado } from '../api/estados';
@@ -20,7 +20,7 @@ const CLASE_DEL_ESTADO = {
     cancelada: 'text-bg-secondary',
 };
 
-// Las clases que el badge trae del shell se guardan la primera vez: repintar no las pierde.
+// Las clases que el badge trae de la página se guardan la primera vez: repintar no las pierde.
 function pintarEstado(badge, orden) {
     badge.dataset.claseBase ??= badge.className;
     badge.className = `${badge.dataset.claseBase} ${CLASE_DEL_ESTADO[orden.estado] ?? 'text-bg-light border'}`;
@@ -125,7 +125,7 @@ function llenarSugerido(fila, producto) {
         agotado: producto.disponible <= 0,
         con_stock: producto.disponible > 0,
         sin_cantidad: producto.cantidad_reposicion < 1,
-        // Sin precio.ver_costo la clave no viene y la celda tampoco está en el shell.
+        // Sin precio.ver_costo la clave no viene y la celda tampoco está en la página.
         sin_costo: producto.costo_ultimo === null,
         con_costo: Boolean(producto.costo_ultimo),
     });
@@ -291,7 +291,7 @@ function pintarFicha(raiz, orden) {
     filas(ficha.querySelector('[data-lineas]'), ficha.querySelector('template[data-plantilla-linea]'), orden.lineas, llenarLinea);
     filas(ficha.querySelector('[data-recepciones]'), ficha.querySelector('template[data-plantilla-recepcion]'), orden.recepciones, llenarRecepcion);
 
-    // Lo que el estado admite lo dice la API; el `@can` del shell ya sacó lo que el permiso no deja.
+    // Lo que el estado admite lo dice la API; el `@can` de la página ya sacó lo que el permiso no deja.
     ficha.querySelectorAll('[data-accion]').forEach((boton) => {
         boton.hidden = !orden.acciones[boton.dataset.accion];
     });

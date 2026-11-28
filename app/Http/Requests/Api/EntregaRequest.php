@@ -5,14 +5,8 @@ namespace App\Http\Requests\Api;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Tramo H: la de la web, pasada a la API sin cambiar ninguna regla.
- *
- * Validación de una entrega.
- *
- * Sin `cantidades` es «entregar todo lo pendiente», el botón de un clic de la ficha;
- * con `cantidades` es la entrega parcial, con el mismo contrato que la devolución.
- * El tope de cada renglón y que el renglón sea de esta venta los valida el servicio,
- * con la venta bloqueada. Quién entregó y el estado los decide el servidor (M-31).
+ * Valida una entrega. Sin `cantidades` entrega todo lo pendiente; con `cantidades`, la parte elegida. El tope
+ * de cada renglón lo valida el servicio, con la venta bloqueada. Quién entregó y el estado los decide el servidor.
  */
 class EntregaRequest extends FormRequest
 {

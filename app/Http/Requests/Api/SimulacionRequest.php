@@ -7,16 +7,7 @@ use App\Support\Importe;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * El simulador de precios (tramo F): un costo suelto y su precio, sin guardar nada. En la web el campo
- * oculto `simular` distinguía «abrir la pantalla» de «simular»; en la API pedir la simulación ya es
- * simular, así que el costo y la alícuota son obligatorios. La ganancia ausente es la global.
- *
- * Métodos:
- *   prepareForValidation()  costo y ganancia en formato argentino
- *   rules()                 reglas
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
- */
+/** Valida el simulador: costo y alícuota obligatorios; sin ganancia, se usa la global. */
 class SimulacionRequest extends FormRequest
 {
     public function authorize(): bool

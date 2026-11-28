@@ -38,7 +38,7 @@ function productoDe(Proveedor $proveedor, float $costo = 1000, ?string $codigo =
 |--------------------------------------------------------------------------
 */
 
-// Tramo G: guardar el armador es `POST /api/v1/compras` (abajo); la pantalla sigue en la web.
+// Guardar el armador es `POST /api/v1/compras` (abajo); la pantalla está en la web.
 dataset('rutas del armador', [
     'pantalla' => ['get',  'compras.pedido'],
 ]);
@@ -89,7 +89,7 @@ test('solo ofrece productos activos que algun proveedor activo provea', function
     $inactivo     = Producto::factory()->inactivo()->conProveedor($proveedor)
         ->create(['nombre' => 'Fuente dada de baja']);
     $soloDeBaja   = productoDe($deBaja, cambios: ['nombre' => 'Fuente de un proveedor de baja']);
-    // Desde el tramo D el buscador del armador es el listado de gestión, con sus recortes.
+    // El buscador del armador es el listado de gestión, con sus recortes.
     $respuesta = $this->getJson('/api/v1/productos?forma=gestion&estado=activos&q=fuente&con_proveedor=1', bearer(usuarioCon('compra.crear', 'producto.ver')))
         ->assertOk();
 
@@ -105,7 +105,7 @@ test('solo ofrece productos activos que algun proveedor activo provea', function
 test('la pantalla avisa cuando no hay nada que se pueda pedir', function () {
     Producto::factory()->create();   // sin proveedores
 
-    // El shell trae el aviso oculto; lo muestra el JS cuando la API dice que no hay nada pedible.
+    // La página trae el aviso oculto; lo muestra el JS cuando la API dice que no hay nada pedible.
     $this->actingAs(usuarioCon('compra.crear'))
         ->get(route('compras.pedido'))
         ->assertOk()
@@ -299,7 +299,7 @@ test('los sugeridos son lo que hay que reponer y nada mas', function () {
 });
 
 test('los sugeridos traen criterios como objeto aunque no haya', function () {
-    // HL-137: `json()` decodifica `{}` como `[]`; sólo el texto crudo distingue el objeto de la lista.
+    // `json()` decodifica `{}` como `[]`; sólo el texto crudo distingue el objeto de la lista.
     productoDe(Proveedor::factory()->create(), cambios: ['stock_minimo' => 5]);
 
     $respuesta = $this->getJson('/api/v1/compras/sugeridos', bearer(usuarioCon('compra.crear')))->assertOk();
@@ -318,7 +318,7 @@ test('el aviso dice cuantos no se pueden pedir y enlaza al catalogo filtrado', f
 
     app('auth')->forgetGuards();
 
-    // El enlace al catálogo filtrado es estructura del shell, con su @can.
+    // El enlace al catálogo filtrado es estructura de la página, con su @can.
     $this->actingAs(usuarioCon('compra.crear', 'producto.ver'))
         ->get(route('compras.sugeridos'))
         ->assertOk()
@@ -328,7 +328,7 @@ test('el aviso dice cuantos no se pueden pedir y enlaza al catalogo filtrado', f
 test('sin huerfanos el aviso no existe', function () {
     productoDe(Proveedor::factory()->create(), cambios: ['stock_minimo' => 5]);
 
-    // El aviso nace oculto en el shell: el JS lo muestra sólo si `sin_proveedor` es mayor que cero.
+    // El aviso nace oculto: el JS lo muestra sólo si `sin_proveedor` es mayor que cero.
     $this->getJson('/api/v1/compras/sugeridos', bearer(usuarioCon('compra.crear')))
         ->assertOk()
         ->assertJsonPath('sin_proveedor', 0);
@@ -388,11 +388,11 @@ test('un sugerido que ya no hace falta no entra y el armador lo dice', function 
         ->assertOk()
         ->assertJsonCount(1, 'datos');
 
-    // Rechaza, no corrige: el renglón no se agrega y se dice por qué (M-31).
+    // Rechaza, no corrige: el renglón no se agrega y se dice por qué.
     expect($respuesta->json('aviso'))->toContain('ya no hace falta');
 });
 
-// Por la API, la lista inválida es 422 y no una redirección (HL-120); la pantalla avisa y arma a mano.
+// La lista inválida es 422; la pantalla avisa y arma el pedido a mano.
 test('una lista de productos invalida devuelve el armador limpio con un error', function () {
     $this->getJson('/api/v1/compras/armador?productos[]=99999', bearer(usuarioCon('compra.crear')))
         ->assertUnprocessable()
@@ -400,7 +400,7 @@ test('una lista de productos invalida devuelve el armador limpio con un error', 
 
     app('auth')->forgetGuards();
 
-    // El shell ya no valida la consulta: abre igual y el JS arma el pedido a mano.
+    // La página no valida la consulta: abre igual y el JS arma el pedido a mano.
     $this->actingAs(usuarioCon('compra.crear'))
         ->get(route('compras.pedido', ['productos' => [99999]]))
         ->assertOk();

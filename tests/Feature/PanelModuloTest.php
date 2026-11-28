@@ -29,8 +29,7 @@ dataset('rutas del panel', [
 |
 | En las dos direcciones, como en todos los módulos: con el otro permiso del módulo
 | se deniega, y con el propio se permite. La primera mitad es la que detecta una ruta
-| protegida por el permiso equivocado, que es lo que el `?? "can_update"` del original
-| hacía pasar desapercibido (C-2). Hasta esta fase /panel no exigía ninguno.
+| protegida por el permiso equivocado.
 |
 */
 
@@ -46,7 +45,7 @@ test('el permiso de la ruta alcanza para pasar en las rutas del panel', function
         ->assertOk();
 })->with('rutas del panel');
 
-// Tramo H: los números van por la API, con el mismo permiso por panel (C-2), en las dos direcciones.
+// Los números van por la API, con el mismo permiso por panel, en las dos direcciones.
 dataset('endpoints del panel', [
     'panel propio'  => ['/api/v1/panel', 'panel.ver_propio'],
     'panel general' => ['/api/v1/panel/general', 'panel.ver_global'],
@@ -114,9 +113,8 @@ test('la raiz redirige al inicio y no al panel', function () {
 | El período llega del parámetro de la URL al servicio
 |--------------------------------------------------------------------------
 |
-| Es la lección de A-24: el scope andaba y el cableado no. Un filtro que el
-| controlador no pasa deja el panel mostrando siempre el mes en curso sin que nada
-| falle a la vista.
+| Un filtro que el controlador no pasa deja el panel mostrando siempre el mes en
+| curso sin que nada falle a la vista.
 |
 */
 
@@ -132,7 +130,7 @@ test('el periodo de la URL llega a las metricas', function () {
     ventaCobrada($producto, 1, vendedor: $vendedor, cajero: $vendedor);
     $this->travelBack();
 
-    // Tramo H: el shell pide a la API la consulta de su URL, tal cual.
+    // La página pide a la API la consulta de su URL, tal cual.
     $this->getJson('/api/v1/panel?desde=2026-03-01&hasta=2026-03-31', bearer($vendedor))
         ->assertOk()
         ->assertJsonPath('datos.periodo.desde', '2026-03-01')
@@ -148,9 +146,8 @@ test('el periodo por omision es el mes en curso', function () {
 });
 
 test('un periodo invalido se rechaza con el error en su campo', function () {
-    // La fecha final anterior a la inicial. Tramo H: antes redirigía al mes en curso con un
-    // aviso; por la API es un 422 que el filtro marca en su campo (patrón HL-120), y el
-    // panel no muestra números de un período que nadie pidió.
+    // La fecha final anterior a la inicial: por la API es un 422 que el filtro marca en su
+    // campo, y el panel no muestra números de un período que nadie pidió.
     $this->getJson('/api/v1/panel?desde=2026-03-31&hasta=2026-03-01', bearer(usuarioCon('panel.ver_propio')))
         ->assertStatus(422)
         ->assertJsonValidationErrorFor('hasta', 'errores')
@@ -170,7 +167,7 @@ test('el panel propio muestra lo que vendi y lo que cobre por separado', functio
 
     ventaCobrada($producto, 3, vendedor: $vendedor, cajero: $cajero);
 
-    // Quién vendió y quién cobró son dos columnas de dos tablas (M-19): el Cajero no
+    // Quién vendió y quién cobró son dos columnas de dos tablas: el Cajero no
     // vende, así que sin el segundo bloque su panel sería todo ceros.
     $this->getJson('/api/v1/panel', bearer($cajero))
         ->assertOk()
@@ -199,8 +196,8 @@ test('el panel propio no entrega los numeros del conjunto', function () {
 test('el panel general entrega el conjunto y ya no calcula los rankings', function () {
     ventaCobrada(productoConPrecios(contado: 1000, costo: 600), 3);
 
-    // Desde el tramo L el ranking y los más vendidos son listados (ventas.vendedores y
-    // ventas.productos): el panel no los calcula para no mostrarlos.
+    // El ranking y los más vendidos son listados (ventas.vendedores y ventas.productos):
+    // el panel no los calcula para no mostrarlos.
     $this->getJson('/api/v1/panel/general', bearer(usuarioCon('panel.ver_global')))
         ->assertOk()
         ->assertJsonPath('datos.facturado', '3000.00')
@@ -280,8 +277,7 @@ test('los graficos reciben los numeros ya agregados y no las filas', function ()
     ventaCobrada($producto, 2);
 
     // Dos ventas del mismo día llegan como UN punto con la suma ya hecha en la base, no
-    // como dos filas para que el navegador las agrupe. Eso último sería A-26 otra vez.
-    // Tramo H: la serie es `por_dia` de la API.
+    // como dos filas para que el navegador las agrupe. La serie es `por_dia` de la API.
     $serie = $this->getJson('/api/v1/panel/general', bearer(usuarioCon('panel.ver_global')))
         ->assertOk()
         ->json('datos.por_dia');
@@ -298,7 +294,7 @@ test('sin ventas en el periodo el panel no emite ningun grafico', function () {
 
     app('auth')->forgetGuards();
 
-    // Tramo H: el lienzo es del shell, adentro de un bloque que nace oculto; el JS lo muestra
+    // El lienzo es de la página, adentro de un bloque que nace oculto; el JS lo muestra
     // sólo si el período tiene ventas, así que sin ventas no se dibuja nada.
     $html = $this->actingAs(usuarioCon('panel.ver_global'))
         ->get(route('panel.general'))
@@ -309,7 +305,7 @@ test('sin ventas en el periodo el panel no emite ningun grafico', function () {
 });
 
 test('los shells de los paneles no traen datos de negocio', function () {
-    // Regla 37: la página llega con su estructura; los números, por la API.
+    // La página llega con su estructura; los números, por la API.
     ventaCobrada(productoConPrecios(contado: 1234), 3);
     Producto::factory()->conStock(1)->create(['stock_minimo' => 5]);
 

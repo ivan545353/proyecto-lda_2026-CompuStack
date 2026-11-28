@@ -14,9 +14,8 @@ return new class extends Migration
             $table->enum('metodo', ['efectivo', 'transferencia', 'qr', 'mercadopago']);
             $table->decimal('monto', 12, 2);
 
-            // Columnas de Mercado Pago desde ahora, nulas hasta la Etapa 2.
-            // mp_payment_id con índice único es el mecanismo de idempotencia
-            // frente a los reintentos de webhook (hallazgo C-10).
+            // Columnas de Mercado Pago, nulas en el mostrador. mp_payment_id con índice
+            // único es el mecanismo de idempotencia frente a los reintentos de webhook.
             $table->decimal('comision', 12, 2)->nullable();
             $table->decimal('neto_acreditado', 12, 2)->nullable();
             $table->unsignedTinyInteger('cuotas')->nullable();

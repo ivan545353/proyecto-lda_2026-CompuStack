@@ -9,17 +9,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * El alta y la edición de un proveedor (tramo E). Rechaza, no corrige (M-31): `activo` viaja
- * siempre, porque la API no adivina una casilla ausente. Normaliza sólo el formato (CUIT sin
- * separadores, correo en minúscula).
- *
- * Dos reglas condicionales: el correo es obligatorio si los pedidos van por correo, y la dirección
- * del portal es obligatoria con ese canal y rechazada con cualquier otro.
- *
- * Métodos:
- *   prepareForValidation()  normaliza el CUIT y el correo
- *   rules()                 las reglas
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
+ * Valida el alta y la edición de un proveedor. Normaliza sólo el formato (CUIT sin separadores, correo en
+ * minúscula); el correo es obligatorio si se le pide por correo, y la dirección del portal, sólo con ese canal.
  */
 class ProveedorRequest extends FormRequest
 {
@@ -55,7 +46,7 @@ class ProveedorRequest extends FormRequest
 
             'canal_pedido' => ['required', Rule::in(array_keys(Proveedor::CANALES))],
 
-            // Vaciarla en silencio al cambiar el canal sería corregir en lugar de rechazar.
+            // Con otro canal se rechaza, en lugar de vaciarla en silencio.
             'portal_url' => [
                 'required_if:canal_pedido,portal_externo',
                 'prohibited_unless:canal_pedido,portal_externo',

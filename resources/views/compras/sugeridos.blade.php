@@ -2,9 +2,8 @@
 
 @section('title', 'Armar pedido')
 
-{{-- Shell (tramo G, regla 37): qué reponer llega por `GET /api/v1/compras/sugeridos`, con los grupos por
-     proveedor y lo que no se puede pedir. El costo, sólo con precio.ver_costo: sin permiso la clave no
-     viaja, y la columna tampoco está. Elegir sigue siendo un GET al armador con `productos[]`. --}}
+{{-- Qué reponer llega por la API, agrupado por proveedor. El costo, sólo con precio.ver_costo. Elegir es
+     un GET al armador con `productos[]`. --}}
 @section('content')
     <a href="{{ route('compras.index') }}" class="btn btn-link link-dark px-0 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al listado

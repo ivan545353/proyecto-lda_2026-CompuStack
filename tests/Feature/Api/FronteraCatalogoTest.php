@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
-| La frontera del catálogo compartido (tramo D de la Etapa 3, HL-108). `GET /productos` lo piden
-| los dos clientes con su credencial; `GET /categorias` respondía sin leerla, y una credencial que
-| no sirve no puede pasar a ser 401 ahí: la app la manda igual (regla 40).
+| La frontera del catálogo compartido. `GET /productos` lo piden los dos clientes con su
+| credencial; `GET /categorias` responde sin leerla, y una credencial que no sirve no es 401 ahí:
+| la app la manda igual, y cambiarlo rompería el contrato.
 */
 
 uses(RefreshDatabase::class);

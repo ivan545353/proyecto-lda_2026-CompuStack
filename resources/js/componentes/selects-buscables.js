@@ -38,7 +38,7 @@ const pesos = new Intl.NumberFormat('es-AR', {
 });
 
 /**
- * Una fila de un listado de la API como resultado del buscador (tramo D). El texto lo pone el
+ * Una fila de un listado de la API como resultado del buscador. El texto lo pone el
  * servidor (`texto`); de un producto de `forma=gestion` se toman el precio de contado y, sólo si
  * vino, el costo: sin `precio.ver_costo` la clave no viaja, y la línea no puede afirmar uno.
  */
@@ -197,7 +197,7 @@ const configuracionRemota = (select) => {
                 enCurso?.abort();
                 enCurso = new AbortController();
 
-                // Por el módulo central: el error ya lo trató y lo mostró él (tramo C).
+                // Por el módulo central: el error ya lo trató y lo mostró él.
                 api.get(`${destino.pathname}${destino.search}`, { senal: enCurso.signal })
                     .then((cuerpo) => {
                         const resultados = cuerpo.datos ?? [];

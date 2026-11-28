@@ -21,7 +21,7 @@ beforeEach(function () {
 | El ajuste masivo
 |--------------------------------------------------------------------------
 |
-| Las tres salvaguardas del tramo D, cada una con sus tests:
+| Las tres salvaguardas, cada una con sus tests:
 |   1. Previsualización obligatoria: los conteos salen del conjunto completo y no
 |      escriben nada.
 |   2. Lote reversible: aplicar deja un lote, deshacer devuelve los precios
@@ -54,7 +54,7 @@ function datosDeAjusteMasivo(array $cambios = []): array
 
 
 
-// --- El criterio de terminado --------------------------------------------
+// --- El recorrido completo -----------------------------------------------
 
 test('el criterio de terminado: un aumento en una categoria se previsualiza, se aplica y se deshace', function () {
     $categoria = Categoria::factory()->create();
@@ -98,8 +98,7 @@ test('el criterio de terminado: un aumento en una categoria se previsualiza, se 
 });
 
 test('un presupuesto emitido antes del ajuste sigue diciendo lo que decia', function () {
-    // La otra mitad del criterio de terminado. El renglón congela su precio desde la
-    // Fase 6, así que lo que este test fija es que el ajuste no lo toque.
+    // El renglón congela su precio: el ajuste no lo toca.
     $servicio = ajusteConPolitica();
     $producto = productoConPrecioCalculado(20000);
 
@@ -443,9 +442,7 @@ test('el lote queda con el usuario que lo corrio, y con null si lo corrio el sis
 // --- Escala -------------------------------------------------------------
 
 test('la parametrizacion se lee una sola vez para todo el ajuste', function () {
-    // Sin una sola instancia de PrecioService, el ajuste leería las cuatro tablas de
-    // parametrización una vez por producto. Es el mismo defecto que el tramo A cerró
-    // en los `@can`, y acá se multiplicaría por 20.011.
+    // Sin una sola instancia de PrecioService, el ajuste leería la parametrización una vez por producto.
     $servicio = ajusteConPolitica();
 
     collect(range(1, 5))->each(fn () => productoConPrecioCalculado(20000));

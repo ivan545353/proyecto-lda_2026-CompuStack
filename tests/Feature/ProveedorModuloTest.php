@@ -17,13 +17,8 @@ beforeEach(function () {
 | Permisos, ruta por ruta
 |--------------------------------------------------------------------------
 |
-| Cierra C-2 sobre este módulo. El AuthorizationHandlerMiddleware original
-| traducía cada acción a una de cuatro banderas CRUD con `?? "can_update"`, así
-| que una acción podía quedar habilitada por un permiso que no era el suyo.
-|
-| Se prueban las dos mitades: con todos los permisos del módulo MENOS el de la
-| ruta se deniega, y con SÓLO el de la ruta se permite. Sin la primera mitad, una
-| ruta protegida por el permiso equivocado pasaría desapercibida.
+| Con todos los permisos del módulo menos el de la ruta se deniega; con sólo
+| ese, se permite.
 |
 */
 
@@ -34,7 +29,7 @@ dataset('rutas de proveedores', [
     'formulario edicion' => ['get', 'proveedores.edit',   'proveedor.editar', true],
 ]);
 
-// Las operaciones, en la API (tramo E de la Etapa 3). `{proveedor}` se reemplaza por el del test.
+// Las operaciones de la API. `{proveedor}` se reemplaza por el del test.
 dataset('endpoints de proveedores', [
     'listado' => ['get',    '/api/v1/proveedores',             'proveedor.ver'],
     'ficha'   => ['get',    '/api/v1/proveedores/{proveedor}', 'proveedor.ver'],
@@ -84,11 +79,8 @@ test('en la API, el permiso del endpoint alcanza para pasar', function (string $
 test('quien solo puede ver no recibe los botones de alta, edicion ni baja', function () {
     $proveedor = Proveedor::factory()->create();
 
-    // Ocultar el botón es comodidad; el control real es la ruta, que ya se probó
-    // arriba. Esto verifica que la interfaz no ofrezca lo que va a rechazar
-    // (M-33: el frontend original mostraba pantallas que el backend rechazaba).
-    // Desde el tramo E la fila es una plantilla del shell: lo que se afirma es que la plantilla
-    // no trae el botón. Y en la otra dirección, que sí lo trae para quien tiene el permiso.
+    // La pantalla no ofrece lo que el servidor va a rechazar: la plantilla de la fila no trae
+    // el botón sin el permiso, y sí lo trae con él.
     $this->actingAs(usuarioCon('proveedor.ver'))
         ->get(route('proveedores.index'))
         ->assertOk()
@@ -120,7 +112,7 @@ test('los numeros de la fila se enlazan sólo a los listados que quien mira pued
         ->and($html)->toContain(route('compras.index', ['proveedor_id' => '__ID__']));
 });
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura; los datos, por la API.
 test('los shells de proveedores no traen datos de negocio', function () {
     // Un CUIT distinto del de ejemplo que lleva el formulario como placeholder.
     $proveedor = Proveedor::factory()->create(['razon_social' => 'Proveedora Secreta S.A.', 'cuit' => '30998877665']);
@@ -144,9 +136,8 @@ test('los shells de proveedores no traen datos de negocio', function () {
 | Filtros y paginación sobre HTTP
 |--------------------------------------------------------------------------
 |
-| A-24 y A-25. Los scopes ya tienen su test en ProveedorFiltrosTest; estos
-| prueban el cableado entre la URL y el scope, que es exactamente lo que estaba
-| roto en el sistema original y lo que un solo nivel de test no encuentra.
+| Los scopes ya tienen su test en ProveedorFiltrosTest; estos prueban el
+| cableado entre la URL y el scope.
 |
 */
 
@@ -250,8 +241,7 @@ test('la ficha de un proveedor que no existe es 404', function () {
 |
 | Las dos reglas que son propias de este módulo. El correo hace falta sólo si el
 | pedido se manda por correo, y la dirección del portal sólo corresponde a ese
-| canal: con cualquier otro se RECHAZA, porque vaciarla en silencio sería
-| corregir en lugar de rechazar (M-31).
+| canal: con cualquier otro se rechaza, en lugar de vaciarla en silencio.
 |
 */
 
@@ -297,8 +287,7 @@ test('la direccion del portal se rechaza con cualquier otro canal', function () 
         ->assertUnprocessable()
         ->assertJsonValidationErrors('portal_url', 'errores');
 
-    // Se rechaza la petición entera: no se guarda el proveedor con la URL
-    // vaciada por atrás, que es lo que hacían los setters del original.
+    // Se rechaza la petición entera: no se guarda el proveedor con la URL vaciada por atrás.
     expect(Proveedor::count())->toBe(0);
 });
 
@@ -331,9 +320,7 @@ test('el CUIT se guarda sin separadores aunque se escriba con guiones', function
 });
 
 test('un CUIT con letras se rechaza en vez de limpiarse', function () {
-    // M-31 en su forma exacta: el setter original convertía "30-ABC" en "30" y lo
-    // guardaba. normalizar() saca separadores, no letras, así que la regla lo
-    // rechaza con un mensaje que describe el problema real.
+    // normalizar() saca separadores, no letras: "30-ABC" no se convierte en "30", la regla lo rechaza.
     $this->postJson('/api/v1/proveedores', datosDeProveedor(['cuit' => '30-ABCDEFG-8']), bearer(usuarioCon('proveedor.crear')))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('cuit', 'errores');
@@ -361,8 +348,7 @@ test('el proveedor que se edita no choca con su propio CUIT', function () {
 });
 
 test('un plazo de entrega negativo se rechaza', function () {
-    // La columna es unsignedSmallInteger: sin la regla, MariaDB devolvería un
-    // error de integridad en la cara del usuario en lugar de un mensaje (M-30).
+    // La columna es unsignedSmallInteger: sin la regla, MariaDB devolvería un error de integridad.
     $this->postJson('/api/v1/proveedores', datosDeProveedor(['plazo_entrega_dias' => -5]), bearer(usuarioCon('proveedor.crear')))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('plazo_entrega_dias', 'errores');
@@ -408,10 +394,8 @@ test('editar sin decir el estado se rechaza en vez de adivinarlo', function () {
 | La cascada
 |--------------------------------------------------------------------------
 |
-| La casilla EXISTE en el formulario (se prueba abajo, sobre la pantalla), y el
-| endpoint la obedece. En marcas la cascada vivía en el Form Request y en el
-| controlador pero nunca se renderizó: la pieza funciona y el cableado no
-| existe. Es A-24 con otra ropa, y está anotado en los pendientes de usabilidad.
+| La casilla existe en el formulario (se prueba abajo, sobre la pantalla), y el
+| endpoint la obedece.
 |
 */
 
@@ -477,8 +461,7 @@ test('con la casilla, desactivar el proveedor desactiva sus productos', function
 | Bajas
 |--------------------------------------------------------------------------
 |
-| M-16. El original borraba con un DELETE plano y el ON DELETE CASCADE se llevaba
-| el historial. Lo que está referenciado no se borra.
+| Lo que está referenciado no se borra: se desactiva, y el historial queda.
 |
 */
 

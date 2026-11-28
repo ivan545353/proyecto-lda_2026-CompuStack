@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * `POST /carrito/checkout` (tramo E): revalida y reserva.
+ * `POST /carrito/checkout`: revalida y reserva.
  */
 
 beforeEach(function () {
@@ -62,7 +62,7 @@ test('el checkout reserva y devuelve el resumen por medio, la entrega y el venci
         ->and($datos['estado_texto'])->toBe('Reservado mientras confirmás')
         ->and($datos['reservado_hasta'])->toBe(now()->addMinutes(20)->utc()->format('Y-m-d\TH:i:s\Z'))
         ->and($datos['medios'])->toBe([
-            // Tramo L (D-27): la transferencia es un medio aparte, con el precio de contado.
+            // La transferencia es un medio aparte, con el precio de contado.
             ['medio' => 'contado', 'texto' => 'Efectivo en el local', 'modos_entrega' => ['retiro'], 'total' => '108900.00'],
             ['medio' => 'transferencia', 'texto' => 'Transferencia bancaria', 'modos_entrega' => ['retiro', 'envio'], 'total' => '108900.00'],
             ['medio' => 'pasarela', 'texto' => 'Mercado Pago', 'modos_entrega' => ['retiro', 'envio'], 'total' => '121000.00'],
@@ -82,7 +82,7 @@ test('sin envio habilitado, la entrega es solo retiro', function () {
     $this->postJson('/api/v1/carrito/checkout', [], $bearer)
         ->assertOk()
         ->assertJsonPath('datos.entrega', [['modo' => 'retiro', 'texto' => 'Retiro en el local', 'costo' => '0.00']])
-        // Sin envío, ningún medio lo ofrece (D-28).
+        // Sin envío, ningún medio lo ofrece.
         ->assertJsonPath('datos.medios.*.modos_entrega', [['retiro'], ['retiro'], ['retiro']]);
 });
 

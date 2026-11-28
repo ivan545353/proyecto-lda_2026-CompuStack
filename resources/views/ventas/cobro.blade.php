@@ -5,11 +5,9 @@
 
 @section('title', 'Cobrar la venta')
 
-{{-- Shell (tramo H, regla 37): el saldo, el medio principal y lo que va a hacer fallar el cobro llegan en
-     la ficha (`GET /api/v1/ventas/{venta}`, bloque `cobro`); cobrar es `POST /api/v1/ventas/{venta}/pagos`.
-     Los medios y los billetes son constantes y configuración, no datos de negocio. --}}
+{{-- El saldo, el medio principal y lo que va a hacer fallar el cobro llegan en la ficha, por la API; cobrar
+     es `POST /api/v1/ventas/{venta}/pagos`. --}}
 @section('content')
-    {{-- Arriba y no sólo abajo: pendiente #14 atendido en la pantalla nueva. --}}
     <a href="{{ route('ventas.show', $venta) }}" class="btn btn-link link-dark px-0 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la venta
     </a>
@@ -27,10 +25,7 @@
 
         <p class="text-body-secondary" data-cargando>Cargando la venta…</p>
 
-        {{-- Los avisos de lo que va a fallar, antes de que cargue un solo monto. Las dos
-             causas se arreglan en otra pantalla, así que enterarse después de tipear es
-             enterarse tarde. No impide enviar: el disponible puede cambiar mientras esta
-             pantalla está abierta, y el que decide es el servidor con la fila bloqueada. --}}
+        {{-- Los avisos de lo que va a fallar, antes de cargar un monto. No impiden enviar: decide el servidor. --}}
         <div class="alert alert-warning d-flex gap-3" role="alert" data-problemas hidden>
             <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
 
@@ -52,9 +47,7 @@
                         <dt class="col-7 fw-normal text-body-secondary">Total de la venta</dt>
                         <dd class="col-5 text-end mb-1" data-campo="total"></dd>
 
-                        {{-- Sólo si hay algo cobrado. Por el camino normal no puede
-                             haberlo —no hay pagos parciales— pero el saldo se lee de los
-                             pagos registrados y la pantalla dice lo que el saldo dice. --}}
+                        {{-- Sólo si hay algo cobrado. --}}
                         <dt class="col-7 fw-normal text-body-secondary" data-si="pagado" hidden>Ya registrado</dt>
                         <dd class="col-5 text-end mb-1" data-si="pagado" data-campo="pagado" hidden></dd>
 
@@ -73,9 +66,8 @@
             </div>
 
             <div class="col-12 col-lg-7">
-                {{-- La propuesta la pone el JS con el saldo de la ficha. Si el servidor rechaza el cobro,
-                     la pantalla no se recarga: queda lo que se mandó y no se propone de nuevo, porque
-                     re-proponer el saldo sumaría dos veces lo que el cajero repartió. --}}
+                {{-- La propuesta la pone el JS con el saldo. Tras un rechazo no se propone de nuevo: sumaría dos
+                     veces lo que el cajero repartió. --}}
                 <form novalidate class="card card-body border-0 shadow-sm h-100" data-cobro data-cobro-saldo="0">
                     <div class="alert alert-danger" role="alert" data-errores-formulario hidden></div>
 
@@ -85,9 +77,8 @@
                         data-ayuda-efectivo="Ya trae el saldo entero. Borralo si no entró efectivo."
                         data-ayuda-transferencia="Ya trae el saldo entero: es lo que el pedido dijo que transfirió. Revisá el comprobante antes.">
 
-                        {{-- El vuelto se muestra y no se guarda: los botones no tienen name y
-                             nada de este bloque viaja. Sólo funciona con JavaScript, y sólo con el
-                             efectivo como medio principal (el JS lo saca si no). --}}
+                        {{-- El vuelto se muestra y no se guarda: nada de este bloque viaja. Sólo con efectivo como
+                             medio principal. --}}
                         <div class="col-12 col-sm-6" data-cobro-billetes hidden>
                             <p class="form-label mb-2" id="billetesTitulo">Con qué billetes pagó</p>
 
@@ -110,8 +101,7 @@
                         </div>
                     </div>
 
-                    {{-- `details` y no un collapse de Bootstrap. Nace plegado: la pantalla no
-                         vuelve de un rechazo, así que nunca trae un importe en los otros medios. --}}
+                    {{-- Nace plegado: la pantalla no vuelve de un rechazo con importes en los otros medios. --}}
                     <details class="mt-3">
                         <summary class="fw-semibold">Dividir el pago o cobrar por otro medio</summary>
 

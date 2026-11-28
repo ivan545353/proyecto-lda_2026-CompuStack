@@ -2,7 +2,7 @@
 
 @use('App\Models\PoliticaPrecios')
 
-{{-- Shell (regla 37): la política, los impuestos y los factores los trae pantallas/precios.js. --}}
+{{-- La política, los impuestos y los factores los trae pantallas/precios.js. --}}
 
 @section('title', 'Precios')
 
@@ -228,7 +228,7 @@
                 </table>
             </div>
 
-            {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+            {{-- Molde de una fila; los textos los pone el JS. --}}
             <template data-impuesto-fila>
                 <tr>
                     <td class="fw-semibold" data-campo="nombre"></td>

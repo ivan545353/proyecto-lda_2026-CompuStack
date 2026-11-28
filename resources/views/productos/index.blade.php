@@ -2,9 +2,8 @@
 
 @section('title', 'Productos')
 
-{{-- Shell (regla 37): las filas y las opciones de los filtros las trae pantallas/productos.js de la
-     API. De la URL sólo se lee lo que el usuario pidió. Cada filtro que lista otro módulo se ofrece
-     a quien puede ver ese módulo: sus opciones salen de su propio endpoint (C-2). --}}
+{{-- Las filas y las opciones de los filtros las trae pantallas/productos.js. Cada filtro de otro
+     módulo se ofrece sólo a quien puede ver ese módulo. --}}
 @php($hayFiltros = request()->hasAny(['q', 'categoria_id', 'marca_id', 'proveedor_id', 'estado', 'stock']))
 @php($puedeAjustar = auth()->user()->can('precio.ajustar_masivo'))
 @php($veCosto = auth()->user()->can('precio.ver_costo'))
@@ -161,7 +160,7 @@
         </div>
     </form>
 
-    {{-- La tabla llega vacía: las filas las pide pantallas/productos.js a la API (regla 37). --}}
+    {{-- La tabla llega vacía: las filas las pide pantallas/productos.js. --}}
     <div data-pantalla="productos">
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
@@ -201,7 +200,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 @if ($puedeAjustar)
@@ -219,8 +218,7 @@
                 <td>
                     <span class="fw-semibold" data-campo="nombre"></span>
                     <div class="small text-body-secondary" data-campo="detalle"></div>
-                    {{-- Un producto activo colgando de una categoría o marca inactiva no es un error, pero
-                         conviene que se vea: suele ser lo que quedó pendiente al discontinuar una línea. --}}
+                    {{-- Un producto activo en una categoría o marca inactiva se marca. --}}
                     <span class="badge text-bg-light border text-warning-emphasis" data-aviso="categoria-inactiva" hidden>Categoría inactiva</span>
                     <span class="badge text-bg-light border text-warning-emphasis" data-aviso="marca-inactiva" hidden>Marca inactiva</span>
                     <span class="badge text-bg-warning" data-aviso="sin-proveedor" hidden>Sin proveedor</span>

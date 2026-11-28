@@ -9,10 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un vínculo producto-proveedor del comparador (tramo D). El recurso es el proveedor con su pivote;
- * `mas_barato`, `diferencia` y `pedido_en_curso` los calcula el controlador para toda la tabla de una
- * vez (una consulta, no una por fila) y llegan con with(). Los costos viajan con producto.editar,
- * que es lo que pide la ruta: es la pantalla donde se cargan.
+ * Un vínculo producto-proveedor del comparador: el proveedor con su pivote. `mas_barato`, `diferencia` y
+ * `pedido_en_curso` los calcula el controlador para toda la tabla y llegan con with().
  */
 class VinculoProveedorResource extends JsonResource
 {

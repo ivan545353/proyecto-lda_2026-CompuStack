@@ -13,13 +13,13 @@ uses(RefreshDatabase::class);
 
 /*
 |--------------------------------------------------------------------------
-| El guion de la defensa (tramo K), tal como lo recorre la colección
+| El guion de la defensa, tal como lo recorre la colección
 |--------------------------------------------------------------------------
 |
-| docs/demostracion/api-etapa-3.http, bloque «Tramo K»: la compra completa por la API y la
-| operación que el servidor rechaza cuando el rol pierde el permiso. Si este archivo pasa, el
-| guion se puede hacer sin tocar código. El checkout de Mercado Pago de prueba (D-23) lo
-| reemplaza acá el simulador, que resuelve el intento por el mismo camino (D-13).
+| docs/demostracion/api-etapa-3.http: la compra completa por la API y la operación que el
+| servidor rechaza cuando el rol pierde el permiso. Si este archivo pasa, el guion se puede
+| hacer sin tocar código. El checkout de Mercado Pago de prueba lo reemplaza acá el simulador,
+| que resuelve el intento por el mismo camino.
 |
 */
 

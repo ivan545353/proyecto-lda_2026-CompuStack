@@ -11,16 +11,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Editar la cuenta propia (`PATCH /perfil`, D-22). Parcial: se cambia sólo lo que viene, así el
- * paso 4 manda sólo la dirección y un dato que cargó el cajero no traba lo demás. Lo fiscal que
- * decide el comprobante (condición frente al IVA), el correo y la razón social no se mandan.
- *
- * Métodos:
- *   datos()  lo que guarda el servicio, sólo las claves que vinieron
+ * Editar la cuenta propia (`PATCH /perfil`). Parcial: se cambia sólo lo que viene, así un dato que
+ * cargó el cajero no traba lo demás. La condición frente al IVA, el correo y la razón social no se mandan.
  */
 class ActualizarPerfilRequest extends FormRequest
 {
-    /** Largo de `clientes.razon_social` (HL-53). */
+    /** Largo de `clientes.razon_social`. */
     private const RAZON_SOCIAL_MAX = 150;
 
     public function authorize(): bool
@@ -45,7 +41,7 @@ class ActualizarPerfilRequest extends FormRequest
                     ? ['nullable', 'string', "max:{$largo}"]
                     : ['required', 'string', "max:{$largo}"];
             }
-            $direccion['direccion.provincia'][] = Rule::in(Direccion::PROVINCIAS);   // la lista de la web (HL-69)
+            $direccion['direccion.provincia'][] = Rule::in(Direccion::PROVINCIAS);   // la lista de la web
         }
 
         $tipoDoc = $this->input('tipo_doc');

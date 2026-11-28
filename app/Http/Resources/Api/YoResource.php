@@ -6,7 +6,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Quién tiene la sesión: su cuenta, su rol y sus permisos. Los dos clientes pintan la interfaz con
- * esto; el servidor igual vuelve a preguntar el permiso en cada endpoint (regla 11).
+ * esto; el servidor igual vuelve a preguntar el permiso en cada endpoint.
  */
 class YoResource extends JsonResource
 {

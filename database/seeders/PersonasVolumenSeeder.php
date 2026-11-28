@@ -108,8 +108,8 @@ class PersonasVolumenSeeder extends Seeder
      * Una fila de cliente, derivada del índice.
      *
      * Uno de cada veinte es responsable inscripto y uno de cada treinta y siete
-     * monotributista; los dos llevan CUIT y son los que deciden Factura A en la
-     * Etapa 2. El resto es consumidor final con DNI, que es el caso de mostrador.
+     * monotributista; los dos llevan CUIT y son los que deciden Factura A.
+     * El resto es consumidor final con DNI, que es el caso de mostrador.
      * El orden del match importa: un índice múltiplo de 20 y de 37 entra por la
      * primera rama y no genera dos números distintos.
      *
@@ -145,8 +145,7 @@ class PersonasVolumenSeeder extends Seeder
 
         return [
             // Cliente de mostrador: sin cuenta de acceso. Una cuenta por cliente
-            // serían 5.000 filas más en `users` con rol de ámbito tienda, y la tienda
-            // es de la Etapa 2.
+            // serían 5.000 filas más en `users` con rol de ámbito tienda.
             'user_id'       => null,
             'razon_social'  => $razonSocial,
             'tipo_doc'      => $tipoDoc,

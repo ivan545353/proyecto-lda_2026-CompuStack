@@ -1,6 +1,5 @@
-// Las pantallas de productos, por la API (tramo D): el listado de gestión y el formulario de alta y
-// edición, con el desglose del precio y el historial. El shell trae la estructura y un @can por
-// parte; lo que no se puede ver no viaja en la respuesta, así que acá sólo se pinta lo que llegó.
+// Pantallas de productos: el listado y el formulario de alta y edición, con el desglose del precio y
+// el historial. Sólo se pinta lo que llegó: lo que no se puede ver no viaja.
 
 import { api } from '../api/cliente';
 import { avisar, cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -10,7 +9,7 @@ import { iniciarSelectBuscable } from '../componentes/selects-buscables';
 import { iniciarListado, rellenar, todasLasPaginas } from './listado';
 import { llenarOpcionesDeCategoria, porRuta } from './opciones-categoria';
 
-// Los formatos viven en formato.js (tramo F); se reexportan porque producto-proveedores.js los toma de acá.
+// Se reexportan porque producto-proveedores.js los toma de acá.
 import { numero, paraFormulario, pesos } from './formato';
 
 export { paraFormulario, pesos };
@@ -112,7 +111,7 @@ const FILTROS = {
     },
 };
 
-/** Llena un selector de filtro (`data-opciones`) desde su endpoint. Lo usa también el ajuste masivo (tramo F). */
+/** Llena un selector de filtro (`data-opciones`) desde su endpoint. */
 export function cargarFiltro(select) {
     const filtro = FILTROS[select.dataset.opciones];
     const seleccionada = select.dataset.seleccionada || null;
@@ -156,8 +155,7 @@ export function iniciarListadoDeProductos() {
 // El formulario
 // ------------------------------------------------------------------
 
-// El precio de contado sólo se escribe con el precio fijado a mano. Deshabilitado no viaja, así que
-// un producto que pasa al cálculo automático no manda un precio que el servidor va a rechazar.
+// El precio de contado sólo se escribe con el precio fijado a mano; deshabilitado, no viaja.
 function alternarPrecio(formulario) {
     const manual = formulario.precio_manual;
     const precio = formulario.precio_contado;
@@ -232,7 +230,6 @@ function pintarPrecio(producto) {
                 filaDeCalculo('Precio calculado', '', pesos(c.contado.final), { claseFila: 'border-top', destacada: true }),
             ];
 
-            // La comparación es lo que hace útil al panel: dice si el producto está al día o quedó atrás.
             if (producto.precios.contado.importe !== c.contado.final) {
                 filas.push(filaDeCalculo('Hoy está en', '', pesos(producto.precios.contado.importe), { claseImporte: 'text-body-secondary' }));
                 filas.at(-1).querySelector('th').classList.add('text-body-secondary');
@@ -293,8 +290,7 @@ function llenarFormulario(formulario, producto) {
     if (costo && producto.costo_promedio !== undefined) costo.textContent = pesos(producto.costo_promedio);
 }
 
-// Las categorías y marcas que se pueden elegir: las activas, y la que el producto ya tiene aunque esté
-// inactiva (la validación la acepta si no cambia: ProductoRequest::referenciaActiva).
+// Las categorías y marcas que se pueden elegir: las activas, y la que el producto ya tiene aunque esté inactiva.
 async function cargarOpciones(formulario, producto) {
     const [categorias, marcas, { datos: opciones }] = await Promise.all([
         todasLasPaginas('/categorias?forma=lista&estado=activas'),
@@ -312,7 +308,7 @@ async function cargarOpciones(formulario, producto) {
     if (marca && !marcas.some((m) => m.id === marca.id)) marcas.push(marca);
     llenarOpciones(formulario.marca_id, marcas, { seleccionada: marca?.id ?? null, texto: (m) => conEstado(m.nombre, m.activo, 'inactiva') });
 
-    // El alta nace con el 21 %, como siempre.
+    // El alta nace con el 21 %.
     const elegida = producto?.alicuota_iva ?? '21.00';
     opciones.alicuotas.forEach(({ valor, texto }) => {
         const opcion = new Option(texto, valor, false, valor === elegida);
@@ -323,14 +319,14 @@ async function cargarOpciones(formulario, producto) {
     iniciarSelectBuscable(formulario.marca_id);
 }
 
-// El cuerpo del envío. Las casillas viajan siempre en 1 o 0: la API no adivina una ausente (M-31).
+// El cuerpo del envío. Las casillas viajan siempre, en 1 o 0.
 function cuerpo(formulario, id) {
     const datos = new FormData(formulario);
 
     datos.set('activo', formulario.activo.checked ? '1' : '0');
     datos.set('precio_manual', formulario.precio_manual.checked ? '1' : '0');
     if (formulario.destacado) datos.set('destacado', formulario.destacado.checked ? '1' : '0');
-    // Con imágenes, PATCH no sirve: PHP no lee los archivos de un PATCH multipart (HL-110).
+    // Con imágenes, PATCH no sirve: PHP no lee los archivos de un PATCH multipart.
     if (id) datos.set('_method', 'PATCH');
 
     return datos;
@@ -387,7 +383,7 @@ export function iniciarFormularioDeProducto() {
         const terminar = cargando(boton);
 
         try {
-            // No recalcular (precio manual, sin costo) no es un error: es un aviso, no un éxito.
+            // No recalcular (precio manual, sin costo) es un aviso, no un error.
             const respuesta = await api.post(`/productos/${id}/recalcular`);
             avisar(respuesta.datos.aplicado ? 'exito' : 'aviso', respuesta.mensaje);
             const { datos } = await api.get(`/productos/${id}?forma=gestion`);

@@ -201,7 +201,7 @@
                             <hr class="dropdown-divider">
                         </li>
 
-                        {{-- Cierre de sesión: DELETE /api/v1/sesion por el módulo central (tramo C) --}}
+                        {{-- Cierre de sesión: DELETE /api/v1/sesion por el módulo central --}}
                         <li>
                             <button type="button" class="dropdown-item" data-accion="salir">
                                 <i class="bi bi-box-arrow-left" aria-hidden="true"></i> Cerrar sesión

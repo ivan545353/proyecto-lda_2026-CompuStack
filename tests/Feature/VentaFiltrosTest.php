@@ -16,15 +16,12 @@ uses(RefreshDatabase::class);
 |--------------------------------------------------------------------------
 |
 | Primer nivel de los dos: acá se prueba que los scopes filtran. Que el parámetro
-| de la URL llegue al scope se prueba en VentaModuloTest. A-24 pasó once commits sin
-| detectarse porque el scope funcionaba y el cableado no; un solo nivel no lo
-| encuentra.
+| de la URL llegue al scope se prueba en VentaModuloTest: el scope puede funcionar
+| y el cableado no.
 |
 | Al final hay tres casos que no son de filtros sino invariantes del modelo —el
-| borrado, el estado y el precio de la línea—. Viven acá por el mismo criterio con
-| el que OrdenCompraFiltrosTest termina probando el UNIQUE de sus líneas: son
-| afirmaciones sobre el modelo que no tienen pantalla desde donde probarlas, y
-| abrirles un archivo propio rompería la convención de dos archivos por módulo.
+| borrado, el estado y el precio de la línea—, que no tienen pantalla desde donde
+| probarlas.
 |
 */
 
@@ -85,8 +82,7 @@ test('conEstado filtra por estado', function () {
 test('conEstado sin valor o con un estado inexistente no filtra', function () {
     Venta::factory()->count(3)->create();
 
-    // «cobrada» era el nombre del estado en el sistema original y no existe en el
-    // ENUM nuevo: tiene que no filtrar, no devolver vacío.
+    // «cobrada» no es un estado: tiene que no filtrar, no devolver vacío.
     expect(Venta::conEstado(null)->count())->toBe(3)
         ->and(Venta::conEstado('')->count())->toBe(3)
         ->and(Venta::conEstado('cobrada')->count())->toBe(3);
@@ -157,8 +153,7 @@ test('el OR de buscar no se lleva puesto el filtro de estado', function () {
 test('una venta no se puede borrar', function () {
     $venta = Venta::factory()->conLinea(Producto::factory()->create(), 2)->create();
 
-    // El núcleo de M-16: SaleDao::delete() era un DELETE plano y detalle_ventas
-    // tenía ON DELETE CASCADE, así que borrar una venta borraba su historial.
+    // Una venta no se borra: borrarla se llevaría su historial.
     expect(fn () => $venta->delete())->toThrow(LogicException::class);
 
     expect(Venta::count())->toBe(1)
@@ -190,8 +185,7 @@ test('la linea de venta no acepta el precio por asignacion masiva', function () 
         'total'           => 1,
     ]);
 
-    // La nota positiva de M-14 que hay que conservar es releer el precio del
-    // servidor y nunca confiar en el que manda el cliente. Dejar los congelados
+    // El precio lo lee el servidor; nunca se confía en el que manda el cliente. Dejar los congelados
     // fuera de $fillable la convierte en una barrera del modelo y no en una regla
     // que el servicio tiene que recordar.
     expect($linea->cantidad)->toBe(2)
@@ -252,14 +246,14 @@ test('el filtro ofrece exactamente los estados que la etapa 1 alcanza', function
         ->keys()
         ->flatMap(fn (string $estado) => MaquinaEstadosVenta::destinosDesde($estado))
         ->push('presupuesto')
-        // El otro estado de nacimiento, desde el tramo F: el pedido de la tienda nace ahí (D-2).
+        // El otro estado de nacimiento: el pedido de la tienda nace ahí.
         ->push('pendiente_pago')
         ->unique();
 
     // Los de la preparación del envío quedan afuera a propósito: la tabla los declara
     // completos para no reabrirla con media decisión tomada, y ninguna pantalla los
-    // dispara. `pendiente_pago` salió de esta lista en el tramo F (D-2): lo dispara la
-    // confirmación de la tienda, y el cajero tiene que poder filtrar esos pedidos.
+    // dispara. `pendiente_pago` no está en esta lista: lo dispara la confirmación de la
+    // tienda, y el cajero tiene que poder filtrar esos pedidos.
     $deLaEtapa2 = ['en_preparacion', 'despachada', 'lista_retiro'];
 
     expect(Venta::ESTADOS_EN_USO)->toContain('pendiente_pago')

@@ -5,14 +5,8 @@ namespace App\Http\Requests\Api;
 use Illuminate\Validation\Rule;
 
 /**
- * `GET /productos/{p}/proveedores` (tramo D): un recurso, dos representaciones (regla 36).
- *   sin forma          a quién se le puede pedir, para compras: pide proveedor.ver
- *   forma=comparador   el comparador del producto, con sus vínculos: pide producto.editar
- *   forma=disponibles  los activos que todavía no lo proveen, para el alta: pide producto.editar
- * El permiso depende de la forma, así que lo decide acá y no la ruta.
- *
- * Métodos:
- *   forma()         qué forma se pidió (null, la de compras)
+ * Los parámetros de `GET /productos/{p}/proveedores`. El permiso depende de la forma: sin forma
+ * (para compras) pide proveedor.ver; `comparador` y `disponibles` piden producto.editar.
  */
 class ProveedoresDelProductoRequest extends PaginadoRequest
 {

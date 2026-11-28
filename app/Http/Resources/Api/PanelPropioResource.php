@@ -6,7 +6,7 @@ use App\Support\Importe;
 use Illuminate\Http\Request;
 
 /**
- * El panel propio (tramo H): lo que vendí y lo que cobré, cada número con su comparación, y los
+ * El panel propio: lo que vendí y lo que cobré, cada número con su comparación, y los
  * presupuestos abiertos, que son de hoy y no se comparan. No trae ningún número del conjunto.
  */
 class PanelPropioResource extends PanelResource

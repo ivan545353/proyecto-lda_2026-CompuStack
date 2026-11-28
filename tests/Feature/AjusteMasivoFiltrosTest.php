@@ -13,24 +13,10 @@ uses(RefreshDatabase::class);
 | Los recortes del ajuste masivo
 |--------------------------------------------------------------------------
 |
-| Los siete recortes del plan, y qué scope sirve a cada uno:
-|
-|   todos los productos          ningún scope: la consulta sin filtrar
-|   una categoría y sus hijas    deCategoria()        — de la Fase 3
-|   una marca                    deMarca()            — de la Fase 3
-|   un proveedor                 deProveedor()        — del tramo B
-|   selección manual             conIds()             — acá
-|   rango de costo o de precio   conCostoDesde/Hasta, conPrecioDesde/Hasta — acá
-|   cruzados                     los anteriores encadenados
-|
-| El recorte cruzado es el que justifica que esto sean scopes y no un método que
-| los combine: encadenarlos es gratis y cada uno se prueba solo. Los cuatro que ya
-| existían tienen su test en ProductoFiltrosTest y no se repiten acá; lo que sí se
-| prueba acá es que el cruce no deje pasar de más, que es el defecto que A-24
-| describe y que un scope correcto por separado no impide.
-|
-| `conPrecioManual()` no es un recorte: es la tercera salvaguarda. Entra en este
-| archivo porque es una condición más de la misma consulta.
+| Los recortes propios del ajuste (selección manual y rangos de costo y de precio),
+| y que el cruce con los del catálogo no deje pasar de más. Los del catálogo se
+| prueban en ProductoFiltrosTest. También `conPrecioManual()`, que es una condición
+| más de la misma consulta.
 |
 */
 
@@ -149,9 +135,7 @@ test('conPrecioManual en null no filtra, que es lo que hace la casilla', functio
 // --- El recorte cruzado ---------------------------------------------------
 
 test('el recorte cruzado no deja pasar lo que cumple sólo una condición', function () {
-    // El caso del plan: llegó la lista nueva del mayorista, pero sólo para las
-    // memorias. Cada scope por separado está bien y el cruce es lo que puede estar
-    // mal, que es la forma de A-24.
+    // Llegó la lista nueva del mayorista, pero sólo para las memorias: cada scope está bien y el cruce puede no estarlo.
     $componentes = Categoria::factory()->create();
     $memorias    = Categoria::factory()->hijaDe($componentes)->create();
     $monitores   = Categoria::factory()->create();

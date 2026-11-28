@@ -7,20 +7,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * El *contract* del parallel change: se va la columna que decía
-     * «un producto, un proveedor».
-     *
-     * Para cuando esta migración corre, nadie escribe la columna —el formulario de
-     * producto perdió el selector, `ProductoRequest` su regla, el modelo su campo
-     * asignable, `ProductoService::atributos()` su línea, y la factory y el seeder
-     * dejaron de cargarla— y nadie la lee: `Proveedor::productos()` pasa por la
-     * pivote desde el paso 3.
-     *
-     * No hay backfill que hacer acá. Lo hizo el paso 1, manteniendo las dos
-     * estructuras en sincronía mientras convivían; esta migración sólo tira lo que
-     * quedó vacío. Es la parte del expand/contract que suele saltearse, y
-     * saltearla deja dos fuentes para la misma pregunta: tarde o temprano alguien
-     * escribe la que ya no manda.
+     * Se va la columna que decía «un producto, un proveedor»: los proveedores de un
+     * producto viven en la pivote `producto_proveedor`, que ya tiene los datos. Dejarla
+     * sería tener dos fuentes para la misma pregunta.
      */
     public function up(): void
     {

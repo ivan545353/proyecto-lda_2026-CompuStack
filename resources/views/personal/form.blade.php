@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; la persona, su rol y si es la propia cuenta los trae
+{{-- En la edición sólo llega el id; la persona, su rol y si es la propia cuenta los trae
      pantallas/personal.js por la API. Las opciones de rol del alta, también. --}}
 @php($esEdicion = isset($usuarioId))
 
@@ -55,8 +55,7 @@
             </div>
 
             {{-- El rol sólo se elige en el alta. En la edición se muestra como dato: cambiarlo es una acción
-                 aparte, con su propio permiso. Es la corrección de C-3, donde el perfil viajaba en el body
-                 del formulario de edición. --}}
+                 aparte, con su propio permiso. --}}
             <div class="col-12 col-md-6">
                 @if ($esEdicion)
                     <span class="form-label d-block">Rol</span>

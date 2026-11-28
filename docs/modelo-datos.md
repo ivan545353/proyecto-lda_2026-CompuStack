@@ -868,7 +868,7 @@ numeración fiscal, por punto de venta y tipo de comprobante, vivirá en `compro
 la gobierna ARCA (ver §6, Etapa 4).
 
 ### `venta_lineas`
-`id, venta_id FK, producto_id FK, descripcion, cantidad, cantidad_devuelta, cantidad_entregada null, precio_unitario, alicuota_iva, costo_unitario, neto, iva, total`
+`id, venta_id FK, producto_id FK, descripcion, cantidad, cantidad_devuelta, cantidad_entregada null, cantidad_devuelta_sin_entregar, precio_unitario, alicuota_iva, costo_unitario, neto, iva, total`
 
 **Por qué se congela tanto en la línea.** `precio_unitario` y `alicuota_iva` congelados es lo único que hace que una venta de hace seis meses siga siendo reproducible después de un aumento. Esto el sistema actual ya lo hacía bien y se conserva.
 
@@ -889,6 +889,16 @@ lugar que traduce null a cero es `VentaLinea::cantidadPendienteDeEntregar()`, y 
 ahí: sólo se entrega desde `pagada` o `entregada_parcial`, y en una venta `pagada` de la
 Fase 6 no salió nada, porque esa entrega era total y la pasaba a `entregada`. En la primera
 entrega de una venta, sus renglones en null pasan a número.
+
+`cantidad_devuelta_sin_entregar` (default 0) es la parte de lo devuelto que nunca salió del
+local: un reintegro antes de entregar. Sin ella, una venta entregada en parte y devuelta en
+parte no sabría cuánto le falta entregar, porque lo devuelto puede venir de lo que el cliente
+se llevó o de lo que todavía esperaba. La regla es que lo devuelto sale primero de lo
+entregado y sólo el excedente se anota acá; lo pendiente de entregar es
+`cantidad − cantidad_entregada − cantidad_devuelta_sin_entregar`. Al devolver en una venta
+`pagada`, sus renglones en null pasan a 0, que es lo que el estado afirma. En una venta
+`devuelta_parcial` cuyos renglones siguen en null no consta qué salió, y no se ofrece
+entregarlos.
 
 ### `venta_linea_impuestos`
 `id, venta_linea_id FK cascade, nombre, alicuota, importe, comprobante, orden, created_at`
@@ -970,6 +980,9 @@ Reglas, todas validadas en el servidor (esto es lo que hoy no existe — hallazg
   `Venta::estadoDeEntrega()` compara `cantidad_entregada` contra `cantidad` y el servicio
   escribe ese resultado. `entregada_parcial` admite otra entrega parcial, la entrega del
   resto o la devolución, como `pagada`.
+- Una venta en `devuelta_parcial` **entrega lo que le falta sin dejar de serlo**: la entrega
+  queda en sus líneas y en `entregas`, y el estado sigue diciendo que hubo una devolución.
+  No se desdevuelve: `devuelta_parcial → entregada` sigue sin estar en la tabla.
 - **Venta con faltante (backorder): analizada y postergada.** Surgió una pregunta
 real del negocio: si el cliente quiere 4 auriculares y hay 3, ¿se le venden los 3
 y el cuarto se manda a pedir, en lugar de perder la venta? Y la variante de

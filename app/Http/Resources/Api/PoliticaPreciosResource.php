@@ -7,10 +7,7 @@ use App\Support\Importe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * La política de precios del comercio (tramo F). Los multiplicadores con tres decimales, como los guarda la
- * base; `margen_global` es el margen sobre la venta que equivale a la ganancia global, para la pantalla.
- */
+/** La política de precios; `margen_global` es el margen sobre la venta que equivale a la ganancia global. */
 class PoliticaPreciosResource extends JsonResource
 {
     public function toArray(Request $request): array

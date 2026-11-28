@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// Los precios del catálogo: viajan sólo con `tienda.ver_precios` (regla 21, docs/api.md §5).
+// Los precios del catálogo: viajan sólo con `tienda.ver_precios`.
 
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);

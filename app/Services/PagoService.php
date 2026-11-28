@@ -12,107 +12,9 @@ use App\Support\MaquinaEstadosVenta;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El cobro de una venta. Es el cierre del núcleo de C-10.
- *
- * **Qué hacía mal el original, textual.** `SaleService::cobrar()` comparaba el monto
- * contra el saldo **fuera** de la transacción y abría el `FOR UPDATE` recién al
- * insertar:
- *
- *     if ($monto > (float) $venta["saldo"] + 0.001) throw ...
- *     $dao->registrarPago(...);   // recién acá abre transacción y hace FOR UPDATE
- *
- * Dos peticiones concurrentes leían el mismo saldo, las dos pasaban la validación y
- * las dos insertaban. Con Mercado Pago reintentando webhooks eso deja de ser
- * teórico, y la auditoría agregaba una segunda mitad: faltaba una **clave de
- * idempotencia** en `pagos`, así que no había forma de distinguir un reintento de un
- * pago nuevo.
- *
- * Las dos mitades se cierran acá, y cada una con su mecanismo:
- *
- *   1. **El saldo se lee DESPUÉS de bloquear la venta**, dentro de la transacción. El
- *      lock de la fila de `ventas` es el candado de todo lo que es plata de esa
- *      venta: mientras una petición lo tiene, ninguna otra puede leer el saldo ni
- *      escribir un pago, porque las dos empiezan por el mismo lock. Que el candado
- *      sea la fila de `ventas` y no las de `pagos` no es un detalle: un pago que
- *      todavía no existe no se puede bloquear. Es el mismo razonamiento que
- *      `DireccionService`, que bloquea la fila del **cliente** para que el alta de la
- *      primera dirección también se serialice.
- *
- *      De eso se desprende una invariante que hay que respetar en todo lo que se
- *      agregue acá: **el `lockForUpdate()` tiene que ser la primera lectura de la
- *      venta dentro de la transacción.** Si antes hubiera una lectura sin lock, la
- *      transacción se quedaría con esa foto y el saldo leído después podría ser el de
- *      antes de que la otra petición insertara su pago. El test de los dos cobros
- *      concurrentes del paso 3 está justamente para que esto no sea una afirmación de
- *      docblock sino algo que se verifica.
- *
- *   2. **La idempotencia tiene dos niveles**, y cubren dos cosas distintas que
- *      conviene no confundir:
- *
- *      - **El mismo cobro dos veces** —doble clic, dos pestañas, el botón «atrás» y
- *        volver a enviar— lo ataja el estado: `pagada → pagada` no está declarado en
- *        `MaquinaEstadosVenta`, así que el segundo intento no llega a escribir nada.
- *        Es el cuarto agujero de C-9 haciendo el trabajo de C-10, y es el nivel que
- *        opera en la Etapa 1.
- *      - **El mismo pago externo dos veces** —el webhook de Mercado Paga que
- *        reintenta porque no recibió el 200— lo ataja `pagos.mp_payment_id`, que
- *        tiene índice único desde la Fase 1. `cobrar()` lo busca **dentro del lock**:
- *        si ese pago ya está acreditado, no escribe nada y devuelve la venta como
- *        está, que es la definición de idempotente —el mismo mensaje dos veces
- *        produce el mismo estado—. Sin eso, el índice único convertiría el reintento
- *        en un error 500 en lugar de en un no-op, y Mercado Pago seguiría
- *        reintentando.
- *
- *      **Por qué existe el parámetro de la clave si en la Etapa 1 nadie lo manda.**
- *      Es la única excepción que me permito a la regla de que un parámetro sin uso es
- *      decoración —la que hace que `cancelar()` y `marcarEnviada()` no reciban el
- *      usuario—, y la diferencia es que este parámetro **cambia el comportamiento del
- *      método** y cierra una mitad de un hallazgo nombrado. La columna existe desde
- *      la Fase 1 justamente para no pagar una migración después; tener la columna y
- *      ningún código que la lea dejaría el cierre de C-10 diciendo «el índice
- *      existe», que es lo que ya era verdad antes de esta fase. En la Etapa 1 el
- *      único que lo manda es el test, y el formulario lo tiene declarado
- *      `prohibited`: la pantalla del mostrador no es el webhook.
- *
- * **El cobro es por el total exacto.** Los pagos parciales están fuera del alcance, y
- * no es una simplificación arbitraria: la máquina de estados no tiene ningún estado
- * para «un presupuesto con plata adentro». `pendiente_pago` no sirve —no está
- * declarado desde `presupuesto` y significa otra cosa: que el checkout online cerró y
- * Mercado Pago no confirmó— así que una venta parcialmente pagada se quedaría en
- * `presupuesto`, que es el estado en el que la venta **se edita**: alguien podría
- * cambiarle las líneas, mover el total y dejar el saldo inconsistente, o recotizar
- * para abajo y quedar con saldo negativo. Admitirlo pide un valor más en el ENUM —que
- * reescribe la tabla— más bloquear la edición cuando hay pagos. Queda anotado en los
- * pendientes.
- *
- * Lo que **sí** se conserva es lo que la auditoría pedía conservar: `pagos` es una
- * tabla con **varias filas por venta**, porque un cobro se reparte entre medios de
- * pago —la venta 25 del dump original tenía transferencia más Mercado Pago—. Un cobro
- * de un solo monto exacto repartido en tres filas no es un pago parcial: es un pago,
- * con tres medios. Las tres filas se escriben en la misma transacción y la venta pasa
- * a `pagada` en esa misma transacción o en ninguna.
- *
- * **La dependencia va en una sola dirección, y tiene que seguir yendo en una sola
- * dirección.** Este servicio recibe `VentaService` porque el cobro termina en
- * `marcarPagada()`, que es donde se descuenta el stock: el descuento necesita las
- * líneas de la venta y el `origen` del movimiento de kardex **es** la venta, así que
- * no corresponde acá. Lo que no puede pasar es lo inverso: si `VentaService`
- * recibiera `PagoService`, el contenedor entraría en recursión infinita construyendo
- * los dos. Por eso la devolución —que cambia el estado de la venta y por lo tanto
- * vive en `VentaService`— va a escribir sus contra-asientos con el modelo `Pago`
- * directo, igual que `VentaService` ya escribe `VentaLinea` directo, y no pidiéndole
- * nada a este servicio.
- *
- * **Lo que este servicio no valida, a propósito: nada del medio de pago contra la
- * venta.** `pagos.metodo` es informativo —dice cómo entró la plata, no determina el
- * precio—, porque en el mostrador el precio es uno solo: `precio_contado`, con el
- * recargo de tarjeta aplicado por el posnet o arreglado informalmente. El sistema no
- * calcula lo que no controla, así que no hay nada que cruzar entre el método y el
- * total.
- *
- * Métodos:
- *   cobrar()            registra los medios de pago por el total exacto y pasa la venta a pagada
- *   acreditarIntento()  escribe el pago de un intento de pasarela aprobado, sin cajero (tramo G)
+ * El cobro de una venta, por el total exacto y repartido entre uno o más medios, y la acreditación de los
+ * pagos de pasarela. El saldo se lee siempre con la venta bloqueada, y un reintento del mismo pago no escribe
+ * nada. La devolución no pasa por acá: la escribe `VentaService`, para que la dependencia vaya en un solo sentido.
  */
 class PagoService
 {
@@ -121,40 +23,8 @@ class PagoService
     }
 
     /**
-     * Cobra una venta por el total exacto de su saldo.
-     *
-     * El orden de las seis cosas que hace está elegido y cada posición tiene su
-     * motivo:
-     *
-     *   1. **Las comprobaciones sobre lo que llegó, afuera de la transacción.** Que
-     *      los montos sean positivos y que no venga el mismo medio dos veces no
-     *      depende de nada que otra petición pueda cambiar mientras tanto, así que no
-     *      hay motivo para abrir una transacción para preguntarlo. Es la misma
-     *      distinción que `VentaService::crear()` tiene escrita sobre el tope de
-     *      descuento, y el otro lado de ella es el punto 4: el saldo **sí** depende
-     *      del estado, y validarlo afuera es el hallazgo.
-     *   2. **El lock, como primera lectura de la venta.**
-     *   3. **La idempotencia, antes del estado.** Tiene que ir antes: en un reintento
-     *      la venta ya está `pagada`, así que preguntar por el estado primero
-     *      devolvería un error en lugar de un no-op, y el webhook seguiría
-     *      reintentando para siempre.
-     *   4. **El estado, preguntado a la tabla de transiciones.** No se compara contra
-     *      `'presupuesto'` escrito a mano: se le pregunta a `MaquinaEstadosVenta` si
-     *      desde donde está se puede llegar a `pagada`. Así la respuesta sale de la
-     *      única fuente que la tiene, y cuando la Etapa 2 opere `pendiente_pago` este
-     *      método no se toca.
-     *   5. **El saldo, después del lock.** Esto es C-10.
-     *   6. **Los pagos, y después el pase a `pagada`.** El pase descuenta el stock, y
-     *      abre su propia transacción: en Laravel una anidada es un savepoint, así
-     *      que si un producto no tiene disponible se revierten también los pagos que
-     *      se acababan de escribir. Una venta no puede quedar cobrada sin stock
-     *      descontado ni con stock descontado sin cobrar.
-     *
-     * **La comparación de importes se hace en centavos enteros.** Una igualdad de
-     * dinero no se pregunta con `===` sobre flotantes, y la tolerancia de `0.001` que
-     * tenía el plan original es la solución de alguien que ya sospechaba el problema.
-     * El único lugar del sistema donde un flotante decide algo es el promedio
-     * ponderado del costo, y ahí es inevitable porque un promedio es una división.
+     * Cobra una venta por el total exacto de su saldo y la pasa a pagada, que descuenta el stock. Si falta
+     * stock, se revierten también los pagos recién escritos. Los importes se comparan en centavos enteros.
      *
      * @param  array{pagos: array<int, array{metodo: string, monto: float|string|null, mp_payment_id?: string|null}>}  $datos
      *
@@ -173,28 +43,25 @@ class PagoService
             throw new ReglaDeNegocioException('Indicá el monto de al menos un medio de pago.');
         }
 
-        // Punto 1: lo que no depende del estado se pregunta afuera.
+        // Lo que no depende del estado se pregunta antes de abrir la transacción.
         $this->exigirMediosDistintos($pagos);
         $this->exigirMontosPositivos($pagos);
 
         return DB::transaction(function () use ($venta, $pagos, $usuario) {
-            // Punto 2. Primera lectura de la venta, y con lock. No agregar ninguna
-            // lectura de esta venta por encima de esta línea.
+            // Primera lectura de la venta, y con lock: ninguna lectura de esta venta puede ir antes.
             $v = Venta::lockForUpdate()->findOrFail($venta->id);
 
-            // Punto 3. Un reintento del mismo pago externo no escribe nada.
+            // Un reintento del mismo pago externo no escribe nada; va antes del estado, que ya sería `pagada`.
             if ($this->esReintentoYaAcreditado($pagos)) {
                 return $v;
             }
 
-            // Punto 4. La pregunta se la hace la tabla, no un `if` con un literal.
-            // Punto 5. El saldo, DESPUÉS del lock. Acá está el hallazgo.
             $this->exigirQueSePuedaCobrar($v, array_sum(array_map(
                 fn (array $pago) => $this->centavos($pago['monto']),
                 $pagos,
             )));
 
-            // Punto 6. Las filas de pago. En el mostrador la fecha del hecho es ahora.
+            // En el mostrador la fecha del hecho es ahora.
             foreach ($pagos as $datosPago) {
                 $this->escribirPago(
                     $v, $datosPago['metodo'], $datosPago['monto'], $usuario->id, now(),
@@ -202,20 +69,14 @@ class PagoService
                 );
             }
 
-            // El pase a `pagada`, que es el que descuenta el stock exactamente una
-            // vez. El usuario que viaja hasta el kardex es el cajero: la mercadería
-            // salió por su cobro. Quién vendió sigue en `ventas.usuario_id`.
+            // El kardex lleva al cajero: la mercadería salió por su cobro.
             return $this->ventas->marcarPagada($v, $usuario);
         });
     }
 
     /**
-     * Acredita un intento de pasarela aprobado: escribe su pago y pasa el pedido a pagada (HL-3).
-     *
-     * Mismo orden que `cobrar()`, sin cajero: el lock de la venta como primera lectura, la
-     * idempotencia antes del estado (`pagos.intento_pago_id` UNIQUE, HL-2), la tabla de
-     * transiciones y el saldo exacto en centavos. Si algo falla, el intento sigue `aprobado` con
-     * `acreditado_at` nulo y el comando lo reintenta: la aprobación no se pierde (§1.3 E).
+     * Acredita un intento de pasarela aprobado: escribe su pago, sin cajero, y pasa el pedido a pagada. Si algo
+     * falla, el intento sigue aprobado sin acreditar y el comando lo reintenta.
      *
      * @throws ReglaDeNegocioException
      * @throws \App\Exceptions\TransicionInvalidaException
@@ -260,8 +121,7 @@ class PagoService
     // ------------------------------------------------------------------
 
     /**
-     * Los puntos 4 y 5 del cobro, compartidos con la acreditación: la tabla de transiciones y el
-     * saldo exacto, leído con la venta ya bloqueada.
+     * Rechaza el cobro si el estado no admite pasar a pagada o el monto no es el saldo exacto.
      *
      * @throws ReglaDeNegocioException
      */
@@ -283,12 +143,8 @@ class PagoService
     }
 
     /**
-     * Una fila de `pagos`, campo por campo (regla 19).
-     *
-     * De la fila sólo son asignables `metodo` y `monto`. El cajero, la fecha, la clave del
-     * proveedor y el intento se escriben por asignación directa: un `create()` con ellos
-     * adentro los descartaría en silencio. `fecha` es NOT NULL y sin DEFAULT: es la del hecho,
-     * no la de la fila.
+     * Escribe una fila de `pagos`, campo por campo. Sólo `metodo` y `monto` son asignables: el resto va por
+     * asignación directa, porque un `create()` los descartaría en silencio.
      */
     private function escribirPago(
         Venta $v,
@@ -314,21 +170,8 @@ class PagoService
     }
 
     /**
-     * ¿Es el mismo pago externo que ya se acreditó?
-     *
-     * Devuelve `true` sólo cuando **todas** las líneas traen clave y **todas** están
-     * ya registradas: ése es el reintento del webhook, y lo correcto es no hacer nada.
-     *
-     * Una mezcla —algunas acreditadas y otras no— no es un reintento sino un mensaje
-     * inconsistente, y se rechaza en lugar de escribir la mitad. Si se dejara pasar,
-     * el `UNIQUE` de `mp_payment_id` abortaría el insert de la ya acreditada y el
-     * reintento se convertiría en un error del servidor; y si se filtraran las ya
-     * acreditadas para escribir sólo las nuevas, el total cobrado no coincidiría con
-     * el saldo y el rechazo sería por el motivo equivocado.
-     *
-     * La búsqueda es **global y no por venta**: un `mp_payment_id` identifica un pago
-     * en el mundo, no un pago de esta venta, y el índice único es global. Acotarla a
-     * la venta dejaría pasar un mensaje que trae el pago de otra.
+     * ¿Es el reintento de un pago externo ya acreditado? Sólo si todas las líneas traen clave y todas están
+     * registradas; una mezcla se rechaza. La búsqueda es global: la clave identifica un pago en el mundo.
      *
      * @param  array<int, array<string, mixed>>  $pagos
      *
@@ -365,14 +208,7 @@ class PagoService
     }
 
     /**
-     * Un medio de pago por línea, con su monto total.
-     *
-     * Mismo criterio y mismo mensaje que `VentaService::exigirProductosDistintos()`:
-     * no es un agujero de plata —la suma da lo mismo— pero es un documento con el
-     * mismo renglón repetido, y el día que haya que revertirlo habría dos filas
-     * candidatas para la misma cosa. El Form Request lo rechaza primero con
-     * `distinct`, para que el error caiga en la línea; esto es la barrera que hereda
-     * la API de la Etapa 3.
+     * Rechaza un medio de pago repetido: un medio por línea, con su monto total.
      *
      * @param  array<int, array<string, mixed>>  $pagos
      */
@@ -389,7 +225,7 @@ class PagoService
     }
 
     /**
-     * Un cobro suma plata. Un monto negativo es otra cosa y tiene otro camino.
+     * Rechaza un monto que no sea positivo: lo negativo es una devolución y tiene otro camino.
      *
      * @param  array<int, array<string, mixed>>  $pagos
      */
@@ -405,14 +241,7 @@ class PagoService
         }
     }
 
-    /**
-     * El mensaje del desajuste, que es distinto según de qué lado falle.
-     *
-     * Son dos problemas con dos salidas distintas y el usuario tiene que saber cuál
-     * tiene. Que falte plata es el pago parcial, que está fuera del alcance; que
-     * sobre es el vuelto, que el sistema no registra —se carga lo que vale la venta,
-     * no lo que el cliente puso sobre el mostrador—.
-     */
+    /** El error del desajuste, con un mensaje distinto si falta plata (pago parcial) o si sobra (vuelto). */
     private function desajusteDeSaldo(Venta $venta, float $saldo, float $cobrado): ReglaDeNegocioException
     {
         if ($cobrado < $saldo) {
@@ -431,13 +260,7 @@ class PagoService
         );
     }
 
-    /**
-     * El importe en centavos enteros, para poder comparar dos importes con `===`.
-     *
-     * El plan original comparaba con una tolerancia de `0.001`, que es lo que uno
-     * escribe cuando ya sospecha que comparar flotantes está mal. En centavos el
-     * problema no existe: la igualdad es exacta porque son enteros.
-     */
+    /** El importe en centavos enteros, para comparar dos importes con `===`. */
     private function centavos(float|string $importe): int
     {
         return (int) round((float) $importe * 100);

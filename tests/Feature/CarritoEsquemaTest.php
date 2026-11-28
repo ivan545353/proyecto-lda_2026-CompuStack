@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 uses(RefreshDatabase::class);
 
 /**
- * El esquema del carrito (tramo E). Con `Schema::getColumns()`, sin depender de la ayuda de
+ * El esquema del carrito. Con `Schema::getColumns()`, sin depender de la ayuda de
  * EsquemaDatosTest: así el archivo corre solo.
  */
 
@@ -60,7 +60,7 @@ test('las dos tablas tienen marcas de tiempo', function () {
     }
 });
 
-// Tramo F: el pedido de la tienda es una venta más.
+// El pedido de la tienda es una venta más.
 
 test('la venta apunta a un solo carrito, y el mostrador lo deja nulo', function () {
     expect(($this->columna)('ventas', 'carrito_id')['nullable'])->toBeTrue();
@@ -79,7 +79,7 @@ test('el medio de pago es nulo o uno de los tres de la tienda', function () {
     preg_match_all("/'([^']*)'/", $c['type'], $valores);
 
     expect($c['nullable'])->toBeTrue()
-        ->and($valores[1])->toEqualCanonicalizing(['contado', 'transferencia', 'pasarela']);   // + tramo L (D-27)
+        ->and($valores[1])->toEqualCanonicalizing(['contado', 'transferencia', 'pasarela']);
 });
 
 test('la direccion se congela con los largos de direcciones', function () {

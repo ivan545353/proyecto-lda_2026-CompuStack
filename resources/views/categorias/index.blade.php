@@ -2,8 +2,7 @@
 
 @section('title', 'Categorías')
 
-{{-- Shell (regla 37): las filas, la miga de pan y las opciones de «Mostrar» las trae
-     pantallas/categorias.js de la API. De la URL sólo se lee lo que el usuario pidió. --}}
+{{-- Las filas, la miga de pan y las opciones de «Mostrar» las trae pantallas/categorias.js. --}}
 @php($grupo = ctype_digit((string) request('parent_id')) ? (int) request('parent_id') : null)
 
 @section('content')
@@ -25,8 +24,7 @@
         @endcan
     </div>
 
-    {{-- Miga de pan: dónde estoy en el árbol y cómo vuelvo (visibilidad del
-         estado del sistema, y control y libertad del usuario). --}}
+    {{-- Miga de pan: dónde estoy en el árbol y cómo vuelvo. --}}
     @if ($grupo)
         <nav aria-label="Ubicación dentro de las categorías" class="mb-3" data-miga hidden>
             <ol class="breadcrumb mb-0">
@@ -138,7 +136,7 @@
         </div>
     </form>
 
-    {{-- La tabla llega vacía: las filas las pide pantallas/categorias.js a la API (regla 37). --}}
+    {{-- La tabla llega vacía: las filas las pide pantallas/categorias.js. --}}
     <div data-pantalla="categorias">
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
@@ -164,7 +162,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 <td>

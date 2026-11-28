@@ -95,7 +95,7 @@ test('lo cobrado sale de pagos.usuario_id y no de ventas.usuario_id', function (
     $delVendedor = $this->service->paraVendedor($vendedor, $this->desde, $this->hasta);
     $delCajero   = $this->service->paraVendedor($cajero, $this->desde, $this->hasta);
 
-    // Quién vendió y quién cobró son dos columnas de dos tablas (M-19). Sin el segundo
+    // Quién vendió y quién cobró son dos columnas de dos tablas. Sin el segundo
     // bloque, el panel del Cajero —que cobra y no vende— sería todo ceros.
     expect($delVendedor['vendi']['cantidad'])->toBe(1)
         ->and($delVendedor['cobre']['neto'])->toBe(0.0)
@@ -252,7 +252,7 @@ test('el margen es bruto y los descuentos se informan aparte', function () {
     // El margen sale de los importes de la línea, que no conocen `ventas.descuento`:
     // 3 × (1000 − 600) = 1200, sin descontar los 300 del descuento. Por eso el panel
     // lo rotula como bruto y muestra los descuentos al lado, en vez de informar un
-    // margen optimista sin decirlo. El PanelService del plan-accion no lo contemplaba.
+    // margen optimista sin decirlo.
     expect($panel['margenBruto'])->toBe(1200.0)
         ->and($panel['descuentos'])->toBe(300.0)
         ->and($panel['facturado'])->toBe(2700.0);

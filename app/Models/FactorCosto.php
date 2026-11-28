@@ -6,13 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Un factor que FORMA el neto: flete, IIBB que el comercio absorbe, lo que el
- * negocio agregue. No se itemiza: va adentro del precio.
- *
- * `modo` es lo que evita el error clásico. Un impuesto que se calcula sobre la
- * venta no se recupera multiplicando por 1,03 —eso recupera 2,91 %— sino
- * dividiendo por 0,97. Declarado en el dato, el motor lo hace bien sin que
- * nadie lo piense al cargar el factor.
+ * Un factor que forma el neto (flete, IIBB absorbido…), sin itemizarse. `modo` dice si se calcula
+ * sobre el costo o sobre la venta: uno sobre la venta se recupera dividiendo, no multiplicando.
  */
 class FactorCosto extends Model
 {

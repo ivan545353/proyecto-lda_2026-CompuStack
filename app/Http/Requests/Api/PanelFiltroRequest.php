@@ -7,8 +7,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * El período del panel por la API (tramo H): las mismas reglas que el de la web. Un período inválido es
- * un 422 con el error en su campo (patrón HL-120), no una redirección al mes en curso.
+ * El período del panel por la API. Un período inválido es un 422 con el error en su campo, no una
+ * redirección al mes en curso.
  */
 class PanelFiltroRequest extends FormRequest
 {

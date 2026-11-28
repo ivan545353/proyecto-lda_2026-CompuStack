@@ -1,5 +1,4 @@
-// Las pantallas de proveedores, por la API (tramo E): el listado y el formulario de alta y edición.
-// El shell trae la estructura; los datos, el envío y los avisos pasan por el módulo central.
+// Pantallas de proveedores: el listado y el formulario de alta y edición.
 
 import { api } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -137,8 +136,7 @@ export function iniciarFormularioDeProveedor() {
         evento.preventDefault();
         limpiarErrores(formulario);
 
-        // `activo` viaja siempre: la API no adivina una casilla ausente (M-31). La dirección del portal
-        // deshabilitada (otro canal) va vacía, no se manda lo que quedó escrito.
+        // `activo` viaja siempre. La dirección del portal deshabilitada (otro canal) va vacía.
         const datos = {
             razon_social: formulario.razon_social.value,
             cuit: formulario.cuit.value,

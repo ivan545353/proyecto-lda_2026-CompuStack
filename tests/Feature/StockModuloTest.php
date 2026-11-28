@@ -30,13 +30,9 @@ beforeEach(function () {
 | distintas. El administrativo tiene las dos; un rol que sólo audite tendría
 | `stock.ver` y no podría tocar nada.
 |
-| Desde el tramo F de la Etapa 3 el kardex y el ajuste son endpoints: los tests
-| migraron conservando cada aserción.
-|
 */
 
-// Las pantallas. Registrar el ajuste salió de la web en el tramo F: su fila es la del dataset de
-// endpoints, con el mismo permiso.
+// Las pantallas web.
 dataset('rutas de stock', [
     'kardex'              => ['get',  'stock.index',         'stock.ver',     false],
     'formulario ajuste'   => ['get',  'stock.ajuste.create', 'stock.ajustar', true],
@@ -97,7 +93,7 @@ test('quien solo puede ver el kardex no recibe el boton de ajustar', function ()
         ->assertOk()
         ->assertDontSee(route('stock.ajuste.create', $producto));
 
-    // La otra dirección: con el permiso, el enlace está en el shell.
+    // Con el permiso, el enlace está en la página.
     $this->actingAs(usuarioCon('stock.ver', 'stock.ajustar'))
         ->get(route('stock.index', ['producto_id' => $producto->id]))
         ->assertOk()
@@ -105,7 +101,7 @@ test('quien solo puede ver el kardex no recibe el boton de ajustar', function ()
 });
 
 test('las rutas web de escritura del stock ya no existen', function () {
-    // El ajuste y la impresión son de la API (tramo F): la web sólo entrega las pantallas.
+    // El ajuste y la impresión son de la API: la web sólo entrega las pantallas.
     $producto = Producto::factory()->conStock(5)->create();
     $usuario  = usuarioCon(...PERMISOS_STOCK);
 
@@ -117,7 +113,7 @@ test('las rutas web de escritura del stock ya no existen', function () {
 });
 
 test('las pantallas de stock no llevan datos de negocio', function () {
-    // Regla 37: el shell trae la estructura; los movimientos y el stock los pide el JS.
+    // La página trae la estructura; los movimientos y el stock los pide el JS.
     $producto = Producto::factory()->conStock(37)->create(['codigo' => 'CODSHELL', 'nombre' => 'ProductoDelShell']);
     $this->service->ajustar($producto, 41, 'MotivoDelShell', admin());
     $usuario = usuarioCon(...PERMISOS_STOCK);
@@ -136,8 +132,8 @@ test('las pantallas de stock no llevan datos de negocio', function () {
         ->assertDontSee('value="41"', false);
 });
 
-// Desde el tramo D de la Etapa 3 la fila del listado es una plantilla del shell (regla 37): el enlace
-// lleva `__ID__`, que la pantalla reemplaza por el id de cada producto que trae la API.
+// La fila del listado es una plantilla: el enlace lleva `__ID__`, que la pantalla reemplaza por el id
+// de cada producto que trae la API.
 test('el listado de productos ofrece el acceso al stock solo con permiso', function () {
     Producto::factory()->conStock(5)->create();
     $enlace = route('stock.index', ['producto_id' => '__ID__']);
@@ -157,7 +153,7 @@ test('el listado de productos ofrece el acceso al stock solo con permiso', funct
 |--------------------------------------------------------------------------
 |
 | Los scopes ya tienen su test en MovimientoFiltrosTest; estos prueban el
-| cableado entre la URL y el scope, que es lo que estaba roto en A-24.
+| cableado entre la URL y el scope.
 |
 */
 
@@ -234,7 +230,7 @@ test('el rango de fechas llega al kardex e incluye el dia completo', function ()
 });
 
 test('un filtro invalido se rechaza con su campo', function () {
-    // En la web volvía al kardex limpio con un aviso; la API rechaza, no corrige (M-31, HL-120).
+    // Un filtro inválido se rechaza, no se corrige.
     ($this->kardex)(['tipo' => 'telepatia'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('tipo', 'errores');
@@ -248,7 +244,7 @@ test('un filtro invalido se rechaza con su campo', function () {
 });
 
 test('el kardex pagina de a 20, del mas nuevo al mas viejo', function () {
-    // Eran 15 en la web; la API pagina de a 20 como todos sus listados (HL-119).
+    // La API pagina de a 20, como todos sus listados.
     $producto = Producto::factory()->conStock(1000)->create();
     $usuario  = admin();
 

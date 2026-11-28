@@ -16,24 +16,14 @@ use App\Services\UsuarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Los clientes (tramos D y E): traduce entre el contrato y ClienteService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()    listado filtrado y paginado, con cuántas direcciones y qué cuenta tiene cada uno
- *   impresion()  el enlace firmado del mismo listado, en PDF o CSV (D-22)
- *   show()     un cliente, con sus direcciones
- *   store()    alta (201); contesta la misma fila que el listado, para el alta rápida de la venta
- *   update()   edición de datos fiscales y de contacto
- *   accesoTienda()  cuenta de la tienda para un cliente del mostrador, con su enlace de un solo uso (D-26)
- *   destroy()  baja física; el servicio la niega (409) si tiene cuenta o ventas
- */
+/** Endpoints de clientes. */
 class ClienteController extends Controller
 {
     public function __construct(private ClienteService $service)
     {
     }
 
+    /** El listado filtrado y paginado, con cuántas direcciones y qué cuenta tiene cada uno. */
     public function index(ClienteFiltroRequest $request): JsonResponse
     {
         $pagina = Cliente::query()
@@ -49,6 +39,7 @@ class ClienteController extends Controller
         return Paginado::respuesta($pagina, ClienteResource::class, $request->criterios());
     }
 
+    /** El enlace firmado para imprimir el listado en PDF o CSV. */
     public function impresion(ClienteFiltroRequest $request, ImpresionFirmada $impresion): JsonResponse
     {
         return Recurso::respuesta(new JsonResource(
@@ -56,6 +47,7 @@ class ClienteController extends Controller
         ));
     }
 
+    /** Un cliente, con sus direcciones. */
     public function show(Cliente $cliente): JsonResponse
     {
         // La ficha trae sus direcciones, la predeterminada primero (como la pantalla de edición).
@@ -66,6 +58,7 @@ class ClienteController extends Controller
         return Recurso::respuesta(new ClienteResource($this->conExtras($cliente)));
     }
 
+    /** Da de alta un cliente (201), con la misma fila que el listado, para el alta rápida de la venta. */
     public function store(ClienteRequest $request): JsonResponse
     {
         $cliente = $this->service->crear($request->validated());
@@ -77,6 +70,7 @@ class ClienteController extends Controller
         );
     }
 
+    /** Edita los datos fiscales y de contacto. */
     public function update(ClienteRequest $request, Cliente $cliente): JsonResponse
     {
         $cliente = $this->service->actualizar($cliente, $request->validated());
@@ -90,9 +84,7 @@ class ClienteController extends Controller
 
     /**
      * Le da cuenta de la tienda a un cliente del mostrador y devuelve el enlace para que elija su
-     * contraseña. El enlace es un secreto de un solo uso: viaja sólo en esta respuesta, que no se
-     * guarda en ninguna caché, y la ficha no lo vuelve a mostrar. Una URL es de la capa HTTP, por eso
-     * se arma acá y no en el servicio (como en Personal).
+     * contraseña. El enlace es de un solo uso: viaja sólo en esta respuesta y la ficha no lo vuelve a mostrar.
      */
     public function accesoTienda(AccesoTiendaRequest $request, Cliente $cliente, UsuarioService $usuarios): JsonResponse
     {
@@ -110,6 +102,7 @@ class ClienteController extends Controller
         )->header('Cache-Control', 'no-store');
     }
 
+    /** Borra el cliente; si tiene cuenta o ventas, 409. */
     public function destroy(Cliente $cliente): JsonResponse
     {
         $id     = $cliente->id;

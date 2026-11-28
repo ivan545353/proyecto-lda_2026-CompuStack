@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
-// TiendaDemoSeeder (tramo C): lo que la tienda muestra de los productos de demostración.
+// TiendaDemoSeeder: lo que la tienda muestra de los productos de demostración.
 
 beforeEach(function () {
     Storage::fake('public');

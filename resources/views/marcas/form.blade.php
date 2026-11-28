@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; la marca la trae pantallas/marcas.js. --}}
+{{-- En la edición sólo llega el id; la marca la trae pantallas/marcas.js. --}}
 @php($esEdicion = isset($marcaId))
 
 @section('title', $esEdicion ? 'Editar marca' : 'Nueva marca')
@@ -17,14 +17,12 @@
         </p>
     </div>
 
-    {{-- Envía por la API: los errores de validación los marca el módulo central en cada campo. --}}
     <form method="POST" enctype="multipart/form-data" novalidate data-formulario-marca
         data-marca="{{ $marcaId ?? '' }}" data-volver="{{ route('marcas.index') }}"
         class="card card-body border-0 shadow-sm">
         <p class="alert alert-danger" data-errores-formulario hidden></p>
 
         <div class="row g-3">
-            {{-- Nombre de la marca --}}
             <div class="col-12 col-md-6">
                 <label for="nombre" class="form-label">
                     Nombre <span class="text-danger" aria-hidden="true">*</span>
@@ -36,7 +34,6 @@
                 <div id="ayudaNombre" class="form-text">Entre 2 y 100 caracteres. No puede repetirse.</div>
             </div>
 
-            {{-- Logotipo opcional (con soporte para reemplazo y eliminación) --}}
             <div class="col-12 col-md-6">
                 <span class="form-label d-block">Logo</span>
 
@@ -44,7 +41,6 @@
                     etiqueta-agregar="Agregar logo" descripcion="la marca" :diferido="$esEdicion" />
             </div>
 
-            {{-- Estado de disponibilidad en catálogo --}}
             <div class="col-12">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" value="1" id="activo" name="activo"

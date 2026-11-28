@@ -12,8 +12,8 @@ use App\Support\Importe;
 use Illuminate\Http\JsonResponse;
 
 /**
- * El ranking de vendedores y los productos más vendidos por la API (tramo H). Muestran el conjunto, así
- * que piden `panel.ver_global`, como en la web. `InformeVentasService` tal cual: esto sólo traduce.
+ * El ranking de vendedores y los productos más vendidos por la API. Muestran el conjunto, así que
+ * piden `panel.ver_global`. Traduce entre el contrato e `InformeVentasService`.
  */
 class InformeController extends Controller
 {

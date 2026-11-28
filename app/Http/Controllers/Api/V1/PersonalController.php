@@ -19,24 +19,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * El personal (tramo I): traduce entre el contrato y UsuarioService. El permiso lo pide la ruta.
+ * El personal: traduce entre el contrato y UsuarioService. El permiso lo pide la ruta.
  *
- * Lista y abre SÓLO cuentas de gestión: el binding resuelve cualquier fila de `users`, así que toda
+ * Lista y abre sólo cuentas de gestión: el binding resuelve cualquier fila de `users`, así que toda
  * ruta que recibe una persona pasa por `soloPersonal()` (o por el `authorize()` de su Form Request), y
- * una cuenta de la tienda es 404, como en la web.
- *
- * Dos reglas dependen de quién pide y no del dato, y por eso siguen acá y no en el servicio: nadie
- * elimina su propia cuenta ni se genera un enlace para sí. Son 409 con el mismo texto que la web.
- *
- * Métodos:
- *   index()      listado filtrado y paginado
- *   roles()      los roles del personal, para el filtro y el alta
- *   show()       la ficha; con `usuario.cambiar_rol`, también el rol actual y los asignables
- *   store()      alta, con su fila en `empleados` (201)
- *   update()     edición; el rol y la contraseña no son campos
- *   destroy()    baja física, o lógica si tiene historial
- *   cambiarRol() acción aparte, con permiso propio
- *   restablecer()  el enlace de un solo uso para que la persona fije su contraseña
+ * una cuenta de la tienda es 404. Nadie elimina su propia cuenta ni se genera un enlace para sí: dependen
+ * de quién pide, y por eso son 409 acá y no en el servicio.
  */
 class PersonalController extends Controller
 {
@@ -44,10 +32,11 @@ class PersonalController extends Controller
     {
     }
 
+    /** El listado filtrado y paginado. */
     public function index(PersonalFiltroRequest $request): JsonResponse
     {
         $pagina = User::query()
-            // C-1: el hash ni se trae de la base.
+            // El hash ni se trae de la base.
             ->select(['id', 'nombre', 'apellido', 'email', 'rol_id', 'activo'])
             ->with(['rol:id,nombre', 'empleado'])
             ->deAmbito('gestion')
@@ -63,6 +52,7 @@ class PersonalController extends Controller
         return Paginado::respuesta($pagina, PersonalResource::class, $request->criterios());
     }
 
+    /** Los roles del personal, para el filtro y el alta. */
     public function roles(RolesDelPersonalRequest $request): JsonResponse
     {
         $pagina = Rol::query()
@@ -79,11 +69,13 @@ class PersonalController extends Controller
         return Paginado::respuesta($pagina, JsonResource::class, []);
     }
 
+    /** La ficha; con `usuario.cambiar_rol`, también el rol actual y los asignables. */
     public function show(User $usuario): JsonResponse
     {
         return Recurso::respuesta($this->ficha($this->soloPersonal($usuario)));
     }
 
+    /** Da de alta a la persona, con su fila en `empleados` (201). */
     public function store(PersonalRequest $request): JsonResponse
     {
         $usuario = $this->service->crear($request->validated());
@@ -95,6 +87,7 @@ class PersonalController extends Controller
         );
     }
 
+    /** Edita a la persona; el rol y la contraseña no son campos. */
     public function update(PersonalRequest $request, User $usuario): JsonResponse
     {
         $seDesactiva = $usuario->activo && ! $request->validated('activo');
@@ -107,6 +100,7 @@ class PersonalController extends Controller
             : "Se guardaron los datos de {$usuario->nombre_completo}.");
     }
 
+    /** Da de baja a la persona: física, o lógica si tiene historial. */
     public function destroy(Request $request, User $usuario): JsonResponse
     {
         $usuario = $this->soloPersonal($usuario);
@@ -128,6 +122,7 @@ class PersonalController extends Controller
         );
     }
 
+    /** Cambia el rol, con su permiso propio. */
     public function cambiarRol(CambiarRolRequest $request, User $usuario): JsonResponse
     {
         $usuario = $this->service->cambiarRol($usuario, $request->integer('rol_id'));
@@ -177,6 +172,7 @@ class PersonalController extends Controller
         return $usuario;
     }
 
+    /** La ficha, con lo que la pantalla lee. */
     private function ficha(User $usuario): PersonalResource
     {
         return new PersonalResource($usuario->load(['rol.permisos', 'empleado']), ficha: true);

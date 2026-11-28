@@ -5,26 +5,7 @@ namespace App\Http\Requests\Api;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del listado de productos de la administración (tramo D): `GET /productos?forma=gestion`
- * y `GET /productos/impresion`. Sin `forma`, `GET /productos` sigue siendo el catálogo de la tienda
- * (CatalogoRequest) y no lee nada de esto. Un filtro inválido es 422.
- *
- * Contrato:
- *   ?q=             texto, código o nombre contiene
- *   ?categoria_id=  id, la categoría y todas sus subcategorías
- *   ?marca_id=      id
- *   ?proveedor_id=  id, los productos que se le compran a ese proveedor
- *   ?estado=        activos | inactivos
- *   ?stock=         disponible | agotado | critico | sin_proveedor
- *   ?con_proveedor= 1, sólo los que se le pueden comprar a alguien activo (el buscador de compras)
- *   ?excluir[]=     ids que ya están cargados en la pantalla, hasta 50 (el buscador de compras)
- *
- * Métodos:
- *   authorize()  la forma de gestión pide producto.ver; también al visitante, que recibe 403
- *   porPagina()  de a 20 por omisión, como la pantalla de siempre
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del listado de productos de la administración y de su impresión; uno inválido es 422. */
 class ProductoFiltroRequest extends PaginadoRequest
 {
     public const POR_PAGINA = 20;
@@ -35,7 +16,7 @@ class ProductoFiltroRequest extends PaginadoRequest
 
     private const FILTROS = ['q', 'categoria_id', 'marca_id', 'proveedor_id', 'estado', 'stock'];
 
-    // Los recortes del buscador remoto (tramo D, ex /buscar/productos): no son filtros de la pantalla.
+    // Los recortes del buscador de compras: no son filtros de la pantalla.
     private const RECORTES = ['con_proveedor', 'excluir'];
 
     public function authorize(): bool
@@ -43,7 +24,7 @@ class ProductoFiltroRequest extends PaginadoRequest
         return $this->user()?->can('producto.ver') === true;
     }
 
-    /** Sin sesión es 401, como en una ruta protegida: lo que falta es ingresar, no un permiso. */
+    /** Sin sesión, 401 en lugar de 403. */
     protected function failedAuthorization(): void
     {
         if ($this->user() === null) {
@@ -61,7 +42,7 @@ class ProductoFiltroRequest extends PaginadoRequest
             'q'            => ['nullable', 'string', 'max:100'],
             'categoria_id' => ['nullable', 'integer', 'min:1'],
             'marca_id'     => ['nullable', 'integer', 'min:1'],
-            // Que exista: ignorar un recorte por un proveedor que no está devolvería el catálogo entero (M-31).
+            // Que exista: ignorarlo devolvería el catálogo entero.
             'proveedor_id' => ['nullable', 'integer', 'min:1', 'exists:proveedores,id'],
             'estado'       => ['nullable', Rule::in(self::ESTADOS)],
             'stock'        => ['nullable', Rule::in(self::STOCK)],
@@ -90,7 +71,7 @@ class ProductoFiltroRequest extends PaginadoRequest
         return $this->integer('por_pagina', self::POR_PAGINA);
     }
 
-    /** Los filtros validados, sin la forma ni el paginado: lo que reciben la consulta y el enlace. */
+    /** Los filtros validados, sin la forma ni el paginado. */
     public function filtros(): array
     {
         return array_intersect_key($this->validated(), array_flip([...self::FILTROS, ...self::RECORTES]));

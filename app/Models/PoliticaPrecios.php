@@ -4,13 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Los números únicos del comercio: la ganancia de la que cuelga la cascada, el
- * recargo del precio de lista y la política de redondeo.
- *
- * Una sola fila, la 1, garantizada por una restricción CHECK en la base. No
- * autoincrementa porque no hay una segunda que numerar.
- */
+/** La política de precios del comercio (ganancia global, recargo de lista, redondeo): una sola fila, la 1. */
 class PoliticaPrecios extends Model
 {
     /** La única fila que la tabla admite. */

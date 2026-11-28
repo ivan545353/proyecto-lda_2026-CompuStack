@@ -2,8 +2,8 @@
 
 @section('title', 'Entregar una parte')
 
-{{-- Shell (tramo H, regla 37): los renglones y lo pendiente llegan en la ficha (`GET /api/v1/ventas/{venta}`);
-     entregar es `POST /api/v1/ventas/{venta}/entregas` con `cantidades`. --}}
+{{-- Los renglones y lo pendiente llegan en la ficha, por la API; entregar es
+     `POST /api/v1/ventas/{venta}/entregas` con `cantidades`. --}}
 @section('content')
     <a href="{{ route('ventas.show', $venta) }}" class="btn btn-link link-dark px-0 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la venta

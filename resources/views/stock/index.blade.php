@@ -3,8 +3,8 @@
 @use('App\Models\MovimientoStock')
 @use('App\Models\Venta')
 
-{{-- Shell (regla 37): los movimientos, el panel del producto y las opciones de «Lo registró» los trae
-     pantallas/stock.js. Lo que viene de la URL es lo que el operador eligió, no datos de negocio. --}}
+{{-- Los movimientos, el panel del producto y las opciones de «Lo registró» los trae pantallas/stock.js;
+     los filtros salen de la URL. --}}
 @php($productoId = request()->integer('producto_id') ?: null)
 @php($hayFiltros = request()->hasAny(['producto_id', 'tipo', 'usuario_id', 'canal', 'desde', 'hasta']))
 
@@ -35,7 +35,7 @@
                             <span class="text-body-secondary">mínimo <span data-campo="stock_minimo"></span></span>
                         </div>
 
-                        {{-- Lo reservado no es un movimiento: sale del depósito recién al cobrar (regla 5, D-25). --}}
+                        {{-- Lo reservado no es un movimiento: sale del depósito recién al cobrar. --}}
                         <p class="small text-body-secondary mb-0 mt-2" data-reservas hidden>
                             De las reservadas, <span data-campo="pedidos"></span> están en pedidos de la tienda sin cobrar
                             y <span data-campo="carritos"></span> en compras que se están confirmando. Salen del depósito,

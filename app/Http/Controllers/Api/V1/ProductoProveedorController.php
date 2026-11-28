@@ -18,25 +18,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
-/**
- * Los proveedores de un producto (tramo D): traduce entre el contrato y ProductoProveedorService.
- * Recurso anidado: el producto lo determina la URL, nunca el cuerpo. Los mensajes dicen lo que pasó
- * de verdad (el primero queda elegido, el que asciende al quitar al elegido), como en la web.
- *
- * Métodos:
- *   index()      a quién se le puede pedir (compras), el comparador o los disponibles para el alta
- *   show()       un vínculo, para su edición
- *   store()      agrega un proveedor (201)
- *   update()     cambia costo, código y preferencia
- *   preferido()  elige a quién pedirle, sin tocar el resto del vínculo
- *   destroy()    quita el vínculo; con un pedido en curso es 409
- */
+/** Endpoints de los proveedores de un producto; el producto lo da la URL. */
 class ProductoProveedorController extends Controller
 {
     public function __construct(private ProductoProveedorService $service)
     {
     }
 
+    /** A quién se le puede pedir (compras), el comparador o los proveedores disponibles para agregar. */
     public function index(ProveedoresDelProductoRequest $request, Producto $producto): JsonResponse
     {
         $filas = match ($request->forma()) {
@@ -57,11 +46,13 @@ class ProductoProveedorController extends Controller
         ]);
     }
 
+    /** Un vínculo, para su edición. */
     public function show(Request $request, Producto $producto, int $proveedor): JsonResponse
     {
         return Recurso::respuesta($this->vinculo($request, $producto, $this->vinculoDe($producto, $proveedor)));
     }
 
+    /** Agrega un proveedor al producto (201). */
     public function store(ProductoProveedorRequest $request, Producto $producto): JsonResponse
     {
         $datos       = $request->validated();
@@ -70,8 +61,7 @@ class ProductoProveedorController extends Controller
 
         $this->service->vincular($producto, $datos);
 
-        // El primero queda elegido aunque nadie marque la casilla: callarlo dejaría al usuario
-        // creyendo que no eligió a nadie.
+        // El primero queda elegido aunque nadie marque la casilla: el mensaje lo dice.
         return Recurso::respuesta(
             $this->vinculo($request, $producto, $this->vinculoDe($producto, $proveedor->id)),
             201,
@@ -81,6 +71,7 @@ class ProductoProveedorController extends Controller
         );
     }
 
+    /** Cambia costo, código y preferencia del vínculo. */
     public function update(ProductoProveedorRequest $request, Producto $producto, int $proveedor): JsonResponse
     {
         $vinculo = $this->vinculoDe($producto, $proveedor);
@@ -99,6 +90,7 @@ class ProductoProveedorController extends Controller
         );
     }
 
+    /** Marca al proveedor como preferido, sin tocar el resto del vínculo. */
     public function preferido(Request $request, Producto $producto, int $proveedor): JsonResponse
     {
         $vinculo = $this->vinculoDe($producto, $proveedor);
@@ -112,7 +104,7 @@ class ProductoProveedorController extends Controller
         );
     }
 
-    /** Con un pedido en curso, el servicio lanza ReglaDeNegocioException: es el 409 (M-30). */
+    /** Quita el vínculo; con un pedido en curso es 409. */
     public function destroy(Producto $producto, int $proveedor): JsonResponse
     {
         $vinculo = $this->vinculoDe($producto, $proveedor);
@@ -131,11 +123,7 @@ class ProductoProveedorController extends Controller
         );
     }
 
-    /**
-     * El comparador: por costo, con los que no lo tienen cargado al FINAL (el criterio de
-     * Producto::proveedorParaReponer, para que la pantalla y la reposición no se contradigan).
-     * El más barato y los pedidos vivos, una vez para toda la tabla.
-     */
+    /** El comparador: los proveedores por costo, los sin costo al final, con el más barato y los pedidos en curso. */
     private function comparador(Producto $producto, Request $request): Collection
     {
         $producto->load('proveedores');
@@ -156,7 +144,6 @@ class ProductoProveedorController extends Controller
 
                 return (new VinculoProveedorResource($proveedor))->conContexto([
                     'mas_barato' => $esBarato,
-                    // Cuánto más caro que el más barato: lo que convierte una lista en una comparación.
                     'diferencia' => $costo !== null && $referencia !== null && (float) $referencia > 0 && ! $esBarato
                         ? (int) round(((float) $costo / (float) $referencia - 1) * 100)
                         : null,
@@ -165,11 +152,7 @@ class ProductoProveedorController extends Controller
             });
     }
 
-    /**
-     * Los que se pueden agregar: sólo activos y que todavía no estén (vincular es preparar una
-     * compra). Es lo que exige ProductoProveedorRequest: la pantalla no ofrece lo que va a rechazar.
-     * Va aparte de GET /proveedores porque lo pide quien edita el producto, no quien ve proveedores.
-     */
+    /** Los proveedores que se pueden agregar: activos y que todavía no lo proveen. */
     private function disponibles(Producto $producto): Collection
     {
         return Proveedor::query()
@@ -181,7 +164,7 @@ class ProductoProveedorController extends Controller
             ->map(fn (Proveedor $proveedor) => ['id' => $proveedor->id, 'razon_social' => $proveedor->razon_social]);
     }
 
-    /** A quién se le puede pedir, en el orden en que conviene (Producto::proveedoresParaElegir). */
+    /** A quién se le puede pedir, en orden de conveniencia. */
     private function paraElegir(Producto $producto, Request $request): Collection
     {
         $conCosto = $request->user()->can('precio.ver_costo');
@@ -190,12 +173,12 @@ class ProductoProveedorController extends Controller
             'id'           => $proveedor['id'],
             'razon_social' => $proveedor['nombre'],
             'es_preferido' => $proveedor['preferido'],
-            // Sin precio.ver_costo la clave no viaja, ni en null (regla 36).
+            // Sin precio.ver_costo la clave no viaja, ni en null.
             ...($conCosto ? ['costo_ultimo' => $proveedor['costo'] === null ? null : Importe::json($proveedor['costo'])] : []),
         ]);
     }
 
-    /** El vínculo como lo devuelven show y las escrituras, con el producto al que pertenece. */
+    /** El vínculo, con el producto al que pertenece. */
     private function vinculo(Request $request, Producto $producto, Proveedor $proveedor): JsonResource
     {
         $pedido = $this->service->pedidosEnCurso($producto)[$proveedor->id] ?? null;
@@ -206,7 +189,7 @@ class ProductoProveedorController extends Controller
         ]);
     }
 
-    /** El vínculo, buscado DENTRO de los proveedores del producto: uno ajeno es 404. */
+    /** El vínculo, buscado entre los proveedores del producto: uno ajeno es 404. */
     private function vinculoDe(Producto $producto, int $proveedorId): Proveedor
     {
         return $producto->proveedores()->findOrFail($proveedorId);

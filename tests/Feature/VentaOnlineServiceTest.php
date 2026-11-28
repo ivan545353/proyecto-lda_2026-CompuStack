@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * El pedido de la tienda en VentaService (tramo F): nace con la reserva del carrito, la consume
+ * El pedido de la tienda en VentaService: nace con la reserva del carrito, la consume
  * al cobrarse y la suelta al cancelarse o vencer.
  */
 
@@ -175,7 +175,7 @@ test('la venta online cobrada en el mostrador consume la reserva con el stock ju
 });
 
 test('una reserva vencida pero no liberada todavia se consume', function () {
-    // HL-10: la hora pasó y el comando no corrió; las unidades siguen siendo del pedido.
+    // La hora pasó y el comando no corrió: las unidades siguen siendo del pedido.
     $producto = ($this->tiendaProducto)(2);
     $venta    = ($this->tiendaPedido)($producto, 2);
     $this->travel(49)->hours();
@@ -288,7 +288,7 @@ test('el ranking de vendedores no cuenta la venta online y el panel general si',
         ->and($panel['facturado'])->toBe(3000.0);
 });
 
-// ---------- lo que está en el aire no se cancela (tramo G, HL-63) ----------
+// ---------- lo que está en el aire no se cancela ----------
 
 test('un pedido vencido con un intento pendiente no se cancela', function () {
     config(['tienda.pagos.simulador' => true]);

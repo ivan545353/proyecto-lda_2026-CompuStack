@@ -1,4 +1,4 @@
-// Los dos paneles, por la API (tramo H): `GET /panel` y `GET /panel/general`. El período del filtro es un GET
+// Los dos paneles, por la API: `GET /panel` y `GET /panel/general`. El período del filtro es un GET
 // a la misma pantalla; lo que se pide a la API es la consulta de la URL tal cual. Los números, sus
 // comparaciones y las dos series vienen hechos: acá sólo se escriben.
 
@@ -97,7 +97,7 @@ function pintarGeneral(raiz, datos) {
     })));
 }
 
-/** Cualquiera de los dos paneles: pide la ruta del shell con el período de la URL y pinta lo que vuelve. */
+/** Cualquiera de los dos paneles: pide la ruta de la página con el período de la URL y pinta lo que vuelve. */
 export function iniciarPanel() {
     const raiz = document.querySelector('[data-pantalla="panel"]');
     if (!raiz) return;

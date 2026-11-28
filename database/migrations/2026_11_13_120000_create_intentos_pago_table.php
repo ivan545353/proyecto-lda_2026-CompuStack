@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Cada vez que el cliente intenta pagar por una pasarela (tramo G). No es `pagos`: un intento
- * rechazado o vencido no movió plata, y en `pagos` afirmaría un cobro que no ocurrió (regla 16).
+ * Cada vez que el cliente intenta pagar por una pasarela. No es `pagos`: un intento
+ * rechazado o vencido no movió plata, y en `pagos` afirmaría un cobro que no ocurrió.
  */
 return new class extends Migration
 {
@@ -27,7 +27,7 @@ return new class extends Migration
             $table->string('detalle', 100)->nullable();   // el `status_detail` del proveedor
             $table->timestamp('vence_at');
             $table->timestamp('resuelto_at')->nullable();
-            $table->timestamp('acreditado_at')->nullable();   // aprobado y todavía null: falta acreditar (§1.3 E)
+            $table->timestamp('acreditado_at')->nullable();   // aprobado y todavía null: falta acreditar
             $table->timestamps();
 
             $table->index(['venta_id', 'estado']);

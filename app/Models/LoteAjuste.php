@@ -9,15 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Un ajuste masivo de precios, con su criterio, su parámetro y su resultado.
- *
- * Relaciones:
- *   usuario()    BelongsTo  quién lo corrió; null es el sistema
- *   cambios()    HasMany    las filas de historial que escribió
- *   revertido()  BelongsTo  el lote que este deshace
- *   reversion()  HasOne     el lote que deshizo a este, si alguno lo hizo
- */
+/** Un ajuste masivo de precios, con su criterio, su parámetro y su resultado. */
 class LoteAjuste extends Model
 {
     /** Las operaciones, con su texto para la pantalla. */
@@ -84,25 +76,13 @@ class LoteAjuste extends Model
         return $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
-    /**
-     * Los que todavía se pueden deshacer.
-     *
-     * Dos condiciones, y las dos son de los datos y no de una bandera: que nadie lo
-     * haya revertido ya, y que no sea él mismo una reversión. Deshacer un «deshacer»
-     * es volver a aplicar el ajuste, y para eso está volver a aplicarlo.
-     */
+    /** Los que se pueden deshacer: nadie los revirtió y no son una reversión. */
     public function scopeReversibles(Builder $query): Builder
     {
         return $query->where('operacion', '!=', 'deshacer')->whereDoesntHave('reversion');
     }
 
-    /**
-     * El último lote que se puede deshacer, o null si no hay ninguno.
-     *
-     * Sólo el último, a propósito: el precio anterior que guarda el historial vale
-     * mientras nada haya pasado después. Revertir el lote de la semana pasada
-     * devolvería precios que dos ajustes posteriores ya movieron.
-     */
+    /** El último lote que se puede deshacer, o null; sólo el último, porque después nada lo movió. */
     public static function ultimoReversible(): ?self
     {
         return static::query()->reversibles()->recientes()->first();

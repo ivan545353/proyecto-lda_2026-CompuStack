@@ -8,8 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 /**
- * El panel general (tramo H): el conjunto del período con su comparación, lo que requiere atención (de
- * hoy, sin comparar) y las dos series ya agregadas por la base (A-26): facturado por día y cobrado por
+ * El panel general: el conjunto del período con su comparación, lo que requiere atención (de hoy,
+ * sin comparar) y las dos series ya agregadas por la base: facturado por día y cobrado por
  * medio. El gráfico y las tablas dibujan esas filas; no cuentan nada.
  */
 class PanelGeneralResource extends PanelResource

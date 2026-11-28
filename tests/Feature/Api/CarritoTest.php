@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * Los endpoints del carrito (tramo E): `/carrito` y `/carrito/lineas`.
+ * Los endpoints del carrito: `/carrito` y `/carrito/lineas`.
  */
 
 beforeEach(function () {

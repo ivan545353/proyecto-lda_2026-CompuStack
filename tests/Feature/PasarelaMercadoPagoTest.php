@@ -10,7 +10,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Mercado Pago contra `Http::fake()` (tramo G, HL-71 y HL-72). Sin base y sin red: ningún test
+ * Mercado Pago contra `Http::fake()`. Sin base y sin red: ningún test
  * le pega al proveedor real.
  */
 

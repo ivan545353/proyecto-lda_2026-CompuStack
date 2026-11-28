@@ -5,14 +5,12 @@ namespace App\Support\Api;
 use App\Support\Importe;
 
 /**
- * El desglose del motor de precios en el contrato, con los importes como cadena (regla 13). Lo comparten
- * la ficha de gestión del producto (tramo D) y el simulador (tramo F): una sola forma para la misma cuenta.
- *
- * Métodos:
- *   de()  el array de MotorPrecios::calcular() → el JSON
+ * El desglose del motor de precios en el contrato, con los importes como cadena. Lo comparten la ficha
+ * de gestión del producto y el simulador: una sola forma para la misma cuenta.
  */
 final class Desglose
 {
+    /** El resultado de MotorPrecios::calcular(), en la forma del JSON. */
     public static function de(array $calculo): array
     {
         $etapa = fn (array $parte) => [

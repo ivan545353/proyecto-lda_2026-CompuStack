@@ -6,7 +6,7 @@ use App\Models\FactorCosto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Un factor de costo (tramo F). El porcentaje es cadena con tres decimales, como lo guarda la base. */
+/** Un factor de costo; el porcentaje, con tres decimales. */
 class FactorCostoResource extends JsonResource
 {
     public function toArray(Request $request): array

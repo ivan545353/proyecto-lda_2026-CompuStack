@@ -5,7 +5,7 @@ namespace App\Pagos;
 use App\Models\IntentoPago;
 
 /**
- * El simulador no cobra (D-13): no hay URL ni proveedor. El resultado lo pone quien prueba, con
+ * El simulador no cobra: no hay URL ni proveedor. El resultado lo pone quien prueba, con
  * `IntentoPagoService::resolverSimulado()`, y la consulta devuelve lo que ya está guardado.
  */
 final class PasarelaSimulador implements Pasarela

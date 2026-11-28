@@ -10,10 +10,7 @@ uses(RefreshDatabase::class);
 | Filtros del listado de marcas
 |--------------------------------------------------------------------------
 |
-| Cubre el hallazgo A-24. Cada filtro del contrato tiene su test: si alguien
-| renombra un scope, cambia el parámetro o rompe la condición, esto falla.
-| En el sistema original tres módulos tenían filtros que no filtraban y el
-| bug convivió con la versión final justamente porque no existía este archivo.
+| Un test por filtro: si se renombra un scope o se rompe la condición, falla.
 |
 */
 
@@ -40,8 +37,7 @@ test('buscar trata el comodin de LIKE como texto literal', function () {
     Marca::factory()->create(['nombre' => 'Marca 100%', 'slug' => 'marca-100']);
     Marca::factory()->create(['nombre' => 'Otra marca', 'slug' => 'otra-marca']);
 
-    // Sin escapar, '%' traería las dos: el buscador devolvería la tabla entera
-    // a quien busque un porcentaje.
+    // Sin escapar, '%' traería las dos.
     expect(Marca::buscar('100%')->count())->toBe(1);
 });
 

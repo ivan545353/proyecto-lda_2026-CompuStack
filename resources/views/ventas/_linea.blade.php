@@ -1,8 +1,6 @@
 {{--
-    La plantilla de un renglón de la venta (tramo H): el producto ya elegido, la cantidad y el precio que
-    pone el servidor. No lleva datos: el JS la clona con lo que trae el buscador o la ficha, reemplaza
-    __INDICE__ en los id y pone los `name` al mandar (`lineas.{i}.campo`, en el orden en que viajan), así
-    un 422 cae en su renglón. El precio de hoy y el disponible viajan en los data- de la fila.
+    Molde de un renglón de la venta; los textos los pone el JS. Los `name` siguen la clave de error de la
+    API (`lineas.{i}.campo`), así un 422 cae en su renglón.
 --}}
 <tr data-linea data-precio-hoy="" data-disponible="">
     <td style="min-width: 15rem;">

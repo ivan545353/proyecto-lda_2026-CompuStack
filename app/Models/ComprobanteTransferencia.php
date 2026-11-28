@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * Un comprobante de transferencia que cargó el comprador de un pedido (D-27). Es un hecho: no se
- * modifica ni se borra; uno nuevo se suma al lado (regla 1).
+ * Un comprobante de transferencia que cargó el comprador de un pedido. Es un hecho: no se
+ * modifica ni se borra; uno nuevo se suma al lado.
  */
 class ComprobanteTransferencia extends Model
 {

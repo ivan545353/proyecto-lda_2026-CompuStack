@@ -14,34 +14,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\HasApiTokens;
 /**
- * Usuario del sistema: credenciales, nombre para mostrar y rol.
- *
- * Es el núcleo de acceso y nada más. Los datos particulares de cada tipo de
- * persona viven en las tablas satélite: los fiscales en `clientes`, los
- * laborales en `empleados`. Meterlos todos acá dejaría columnas siempre nulas
- * para la mitad del padrón.
- *
- * Relaciones:
- *   rol()       BelongsTo   el rol que determina sus permisos
- *   empleado()  HasOne      si su rol es de ámbito gestión
- *   cliente()   HasOne      si su rol es de ámbito tienda
- *   ventas()    HasMany     lo que vendió
- *   pagos()     HasMany     lo que cobró, que no es lo mismo que haber vendido
- *
- * Métodos:
- *   getNombreCompletoAttribute()  accesor para mostrar
- *   clavesDePermiso()             claves del rol, memorizadas por petición
- *   tienePermiso(string)          lo que consulta Gate::before
- *   esDeGestion()                 lee roles.ambito, nunca el nombre del rol
- *   claveCache(int)               la clave de caché, compartida con RolService
- * 
- * Scopes (uno por filtro del listado; el contrato está declarado acá y en
- * PersonalFiltroRequest):
- *   ?q=          → buscar($texto)          nombre, apellido, correo o legajo
- *   ?rol_id=     → deRol($id)              rol exacto
- *   ?ambito=     → deAmbito($ambito)       gestion | tienda
- *   ?estado=     → conEstado($estado)      activos | inactivos (acceso)
- *   ?situacion=  → conSituacion($valor)    en_actividad | dados_de_baja (laboral)
+ * Usuario del sistema: credenciales, nombre para mostrar y rol. Los datos particulares de cada tipo de
+ * persona viven en las tablas satélite: los fiscales en `clientes`, los laborales en `empleados`.
  */
 class User extends Authenticatable
 {
@@ -51,8 +25,7 @@ class User extends Authenticatable
 
     protected $fillable = ['nombre', 'apellido', 'email', 'password', 'rol_id', 'activo'];
 
-    // Cierra el hallazgo C-1: el hash de contraseña nunca sale en una respuesta
-    // ni en una vista.
+    // El hash de contraseña nunca sale en una respuesta ni en una vista.
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -64,16 +37,19 @@ class User extends Authenticatable
         ];
     }
 
+    /** El rol que determina sus permisos. */
     public function rol(): BelongsTo
     {
         return $this->belongsTo(Rol::class, 'rol_id');
     }
 
+    /** Su legajo, si su rol es de gestión. */
     public function empleado(): HasOne
     {
         return $this->hasOne(Empleado::class, 'user_id');
     }
 
+    /** Su ficha de cliente, si su rol es de tienda. */
     public function cliente(): HasOne
     {
         return $this->hasOne(Cliente::class, 'user_id');
@@ -95,6 +71,7 @@ class User extends Authenticatable
         return $this->hasMany(Pago::class, 'usuario_id');
     }
 
+    /** «Apellido, Nombre», para mostrar. */
     public function getNombreCompletoAttribute(): string
     {
         return "{$this->apellido}, {$this->nombre}";
@@ -123,6 +100,7 @@ class User extends Authenticatable
         );
     }
 
+    /** Lo que consulta Gate::before. */
     public function tienePermiso(string $clave): bool
     {
         return $this->clavesDePermiso()->contains($clave);
@@ -134,12 +112,13 @@ class User extends Authenticatable
         return $this->rol->ambito === 'gestion';
     }
 
+    /** La clave de caché de los permisos del rol, compartida con RolService. */
     public static function claveCache(int $rolId): string
     {
         return "permisos.rol.{$rolId}";
     }
 
-     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
     // Filtros del listado
     // ------------------------------------------------------------------
 
@@ -159,6 +138,7 @@ class User extends Authenticatable
         });
     }
 
+    /** Filtra por rol exacto. */
     public function scopeDeRol(Builder $query, int|string|null $id): Builder
     {
         return $query->when(

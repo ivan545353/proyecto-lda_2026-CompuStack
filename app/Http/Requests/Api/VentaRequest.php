@@ -10,34 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Validación del alta y la edición del presupuesto (tramo H): la de la web, pasada a la API sin cambiar
- * ninguna regla. Las rutas exigen venta.crear o venta.editar.
- *
- * Uno solo para las dos, y `$this->route('venta')` las distingue, que es el patrón
- * del proyecto.
- *
- * **Lo que el formulario NO manda está declarado `prohibited`, no omitido.** El
- * estado lo mueve la máquina de estados, los totales se derivan de las líneas, el
- * canal y el modo de entrega están fijos en la Etapa 1, el vendedor sale de la
- * sesión, y el precio de cada línea lo lee el servidor. Todos esos campos ya tienen
- * dos barreras silenciosas —el servicio no los mira y el modelo no los puede
- * escribir— pero omitirlos acá los haría desaparecer **sin dejar rastro**: un
- * intento de cargar `lineas[0][precio_unitario]=1` se descartaría y el usuario vería
- * un presupuesto correcto sin saber que su dato se tiró. `prohibited` lo rechaza y
- * lo explica, que es la doctrina de M-31 aplicada a la entrada que nadie debería
- * mandar.
- *
- * **El tope de descuento se valida acá y en el servicio.** Acá para que el error
- * caiga en el campo (422 con `lineas.{i}.campo`); allá para que ningún camino la
- * saltee. Los dos leen el mismo `config/venta.php` a
- * través de `VentaService::topeDeDescuento()`, así que el número está en un solo
- * lugar (A-12).
- *
- * Métodos:
- *   prepareForValidation()  descarta filas vacías y normaliza el porcentaje
- *   rules()                 las reglas
- *   vendible()              el producto se puede vender, o ya estaba en la venta
- *   messages() / attributes()
+ * Valida el alta y la edición del presupuesto. Lo que el servidor decide —estado, totales, vendedor, precios—
+ * está declarado `prohibited`, para rechazarlo en lugar de descartarlo en silencio. El tope de descuento se
+ * valida acá, para que el error caiga en el campo, y otra vez en el servicio.
  */
 class VentaRequest extends FormRequest
 {
@@ -81,9 +56,7 @@ class VentaRequest extends FormRequest
         $tope = $this->tope();
 
         return [
-            // Null es consumidor final, y es el caso más común del mostrador.
-            // `clientes` no tiene columna `activo`: un cliente no se desactiva, así
-            // que no hay estado que exigir acá.
+            // Null es consumidor final, el caso más común del mostrador.
             'cliente_id' => ['nullable', 'integer', Rule::exists('clientes', 'id')],
 
             'descuento_porcentaje' => ['nullable', 'numeric', 'min:0', 'max:'.$tope],
@@ -95,9 +68,7 @@ class VentaRequest extends FormRequest
 
             'lineas.*.producto_id' => [
                 'required', 'integer',
-                // `distinct` es lo que impide el mismo producto dos veces, y el
-                // error cae en la línea culpable. El servicio lo vuelve a verificar,
-                // porque la base no tiene UNIQUE que lo garantice.
+                // El mismo producto dos veces; el servicio lo vuelve a verificar, porque la base no tiene UNIQUE.
                 'distinct',
                 Rule::exists('productos', 'id'),
                 $this->vendible(...),
@@ -125,31 +96,15 @@ class VentaRequest extends FormRequest
         ];
     }
 
-    /**
-     * El tope que rige para quien está cargando, en porcentaje.
-     *
-     * Sale del servicio y no de `config()` directo, para que el Request, la vista y
-     * el servicio lean el mismo número por el mismo camino: el tope depende del
-     * permiso, y duplicar esa decisión acá sería duplicar A-12.
-     */
+    /** El tope de descuento de quien está cargando, en porcentaje; lo decide el servicio. */
     private function tope(): float
     {
         return app(VentaService::class)->topeDeDescuento($this->user());
     }
 
     /**
-     * El producto se puede vender.
-     *
-     * Activo, **o** ya presente en la venta que se está editando. La excepción es la
-     * misma que `ProductoRequest::referenciaActiva()`: una referencia que cambió
-     * después no puede volver inválido un registro que ya existe. Sin ella, dar de
-     * baja un producto dejaría sin poder editar los presupuestos que lo mencionan, y
-     * el usuario no tendría ni cómo quitar ese renglón.
-     *
-     * No es laxitud: la venta con un producto de baja tampoco se va a poder cobrar
-     * —eso lo valida el pase a `pagada`, en la segunda mitad de la fase— y
-     * `recotizar()` sí lo rechaza, porque recotizar es cotizar y no se cotiza lo que
-     * no se puede vender.
+     * Rechaza un producto que no se puede vender: tiene que estar activo, o ya estar en la venta que se edita,
+     * para que dar de baja un producto no deje sin poder editar los presupuestos que lo mencionan.
      */
     protected function vendible(string $atributo, mixed $valor, Closure $fallar): void
     {
@@ -163,10 +118,7 @@ class VentaRequest extends FormRequest
     }
 
     /**
-     * Los productos que esta venta puede tener.
-     *
-     * Se consultan **sólo los ids de la petición**, no el catálogo entero: una
-     * consulta por petición, no una por línea ni una tabla completa en memoria.
+     * Los productos que esta venta puede tener, de entre los que trae la petición, en una sola consulta.
      *
      * @return array<int, int>  producto_id => posición, para buscar con array_key_exists
      */

@@ -10,7 +10,7 @@ test('normalizar saca guiones, puntos y espacios', function () {
 
 test('normalizar no toca las letras', function () {
     // Normaliza el formato, no el contenido. Limpiarlas convertiría "30-ABC" en
-    // "30" y lo guardaría como un documento válido: es M-31 exacto.
+    // "30" y lo guardaría como un documento válido.
     expect(ReglasFiscales::normalizar('30-ABC-1'))->toBe('30ABC1');
 });
 

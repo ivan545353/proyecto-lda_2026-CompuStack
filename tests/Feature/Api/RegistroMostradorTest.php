@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * El cliente del mostrador frente al registro de la app y al enlace (HL-89, D-26): el registro rechaza
+ * El cliente del mostrador frente al registro de la app y al enlace: el registro rechaza
  * su correo, no lo une; y quien elige la contraseña de una cuenta de la tienda sabe que entra por la app.
  */
 

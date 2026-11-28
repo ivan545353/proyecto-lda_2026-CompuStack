@@ -5,14 +5,9 @@ namespace App\Http\Requests\Api;
 use Illuminate\Validation\Rule;
 
 /**
- * Los filtros del listado de personal (tramo I). Los mismos cuatro de la pantalla web, que eran la
- * corrección de A-24: el listado es sólo del personal, siempre, y no hay filtro de ámbito. `estado`
- * (acceso, `users.activo`) y `situacion` (vínculo laboral, `empleados.fecha_baja`) son dos datos.
- * Un filtro inválido es 422 en su campo (HL-120), no una redirección con aviso.
- *
- * Métodos:
- *   porPagina()  de a 15 por omisión, como la pantalla web
- *   criterios()  lo que se aplicó, normalizado
+ * Los filtros del listado de personal. El listado es sólo del personal, siempre. `estado` (acceso,
+ * `users.activo`) y `situacion` (vínculo laboral, `empleados.fecha_baja`) son dos datos. Un filtro
+ * inválido es 422 en su campo.
  */
 class PersonalFiltroRequest extends PaginadoRequest
 {
@@ -46,11 +41,13 @@ class PersonalFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** De a 15 por omisión, como la pantalla. */
     public function porPagina(): int
     {
         return $this->integer('por_pagina', self::POR_PAGINA);
     }
 
+    /** Lo que se aplicó, normalizado. */
     public function criterios(): array
     {
         return [

@@ -121,7 +121,7 @@
         </div>
     </form>
 
-    {{-- La tabla llega vacía: las filas las pide pantallas/proveedores.js a la API (regla 37). --}}
+    {{-- La tabla llega vacía: las filas las pide pantallas/proveedores.js a la API. --}}
     <div data-pantalla="proveedores">
         <div class="card border-0 shadow-sm">
             <table class="table table-hover align-middle mb-0">
@@ -148,8 +148,7 @@
             </table>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent.
-             Un número se enlaza al catálogo o a las compras filtrados sólo con el permiso de ese
+        {{-- Molde de una fila; los textos los pone el JS. Un número se enlaza al catálogo o a las compras filtrados sólo con el permiso de ese
              listado, que sin él devolvería un 403; un cero no se enlaza. --}}
         <template data-listado-fila>
             <tr>

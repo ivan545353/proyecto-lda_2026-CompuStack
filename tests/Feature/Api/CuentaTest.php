@@ -177,7 +177,7 @@ describe('sesión', function () {
         expect(\Laravel\Sanctum\PersonalAccessToken::count())->toBe(0);
     })->with(['contraseña incorrecta', 'correo inexistente', 'cuenta inactiva']);
 
-    // Era 422 hasta la Etapa 2 (HL-98): entrar es de todos, hacer es de los permisos.
+    // Entrar es de todos; hacer es de los permisos.
     test('una cuenta de gestión inicia sesión por el mismo endpoint, con su propia credencial', function () {
         User::factory()->conRol('Vendedor')->create(['email' => 'vende@sistema.local', 'password' => 'Secreta123']);
 
@@ -250,7 +250,6 @@ describe('sesión', function () {
             ->assertJsonPath('codigo', 'sin_sesion');
     });
 
-    // Era `sesion_invalida` hasta la Etapa 2 (plan Etapa 3 §6).
     test('una credencial vencida da 401 sesion_expirada', function () {
         $credencial = ($this->tiendaIniciar)()->json('datos.credencial');
 
@@ -275,7 +274,7 @@ test('el perfil muestra la cuenta de quien tiene la sesión, sin documento hasta
     app('auth')->forgetGuards();
     $respuesta = $this->getJson('/api/v1/perfil', ['Authorization' => 'Bearer '.$credencial]);
 
-    // El registro guarda `dni` sin número: sin número, el tipo no viaja (HL-65).
+    // El registro guarda `dni` sin número: sin número, el tipo no viaja.
     $respuesta->assertOk()->assertExactJson(['datos' => [
         'nombre'              => 'Lucía',
         'apellido'            => 'Paredes',

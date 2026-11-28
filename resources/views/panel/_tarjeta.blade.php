@@ -1,4 +1,4 @@
-{{-- Un número con su rótulo (tramo H: shell). El número y su comparación los pone pantallas/panel.js con
+{{-- Un número con su rótulo. El número y su comparación los pone pantallas/panel.js con
      lo que trae la API. Recibe:
        $titulo, $campo     el rótulo y la clave del número en la respuesta (`vendi.cantidad`)
        $formato            'pesos' si el número es un importe

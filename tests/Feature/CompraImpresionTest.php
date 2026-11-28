@@ -19,7 +19,7 @@ beforeEach(function () {
         return $orden->fresh();
     };
 
-    // El CSV o el PDF de compras por la API (tramo G): se pide el enlace firmado y se abre sin credencial.
+    // El CSV o el PDF de compras: se pide el enlace firmado y se abre sin credencial.
     $this->descargar = function (array $consulta = []) {
         app('auth')->forgetGuards();
         $url = $this->getJson('/api/v1/compras/impresion?'.http_build_query($consulta), bearer(usuarioCon('compra.ver')))
@@ -85,7 +85,7 @@ test('un filtro invalido de compras impresas se rechaza en lugar de imprimir otr
         ->assertJsonValidationErrors('estado', 'errores');
 });
 
-// Desde el tramo G el botón pide el enlace al endpoint con los filtros de la URL; que no lleve la página
+// El botón pide el enlace al endpoint con los filtros de la URL; que no lleve la página
 // lo prueba «el enlace de imprimir de compras lleva los filtros puestos y no la pagina», arriba.
 test('el boton de imprimir de compras pide el enlace al endpoint', function () {
     $this->actingAs(usuarioCon('compra.ver'))

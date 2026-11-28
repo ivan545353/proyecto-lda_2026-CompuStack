@@ -7,15 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
 /**
- * El alta y la edición de un cliente (tramo E). Las reglas fiscales son las de
- * `App\Support\ReglasFiscales`, las mismas que exige el formulario de usuarios para una cuenta de
- * tienda. Rechaza, no corrige (M-31): sólo normaliza el formato (documento sin separadores, correo en
- * minúscula). La cuenta de acceso no se asigna desde acá.
- *
- * Métodos:
- *   prepareForValidation()  normaliza el documento y el correo
- *   rules()                 las fiscales más la prohibición de `user_id`
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
+ * Valida el alta y la edición de un cliente con las reglas de `App\Support\ReglasFiscales`. Sólo normaliza
+ * el formato (documento sin separadores, correo en minúscula); `user_id` está prohibido.
  */
 class ClienteRequest extends FormRequest
 {

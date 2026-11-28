@@ -8,12 +8,8 @@ use App\Models\Venta;
 use Illuminate\Validation\Rule;
 
 /**
- * Los filtros del listado de ventas (tramo H). Los mismos que la web, con el nombre de su scope; un
- * filtro inválido —también un rango invertido— es 422 en lugar de volver al listado limpio (M-31, HL-120).
- * `estado` acepta los once de `Venta::ESTADOS`: un enlace guardado puede traer cualquiera.
- *
- * Métodos:
- *   criterios()  lo que se aplicó, normalizado; el cliente y el vendedor, también con su nombre (el chip)
+ * Los filtros del listado de ventas, con el nombre de su scope. Un filtro inválido, también un rango
+ * invertido, es 422. `estado` acepta todos los de `Venta::ESTADOS`: un enlace guardado puede traer cualquiera.
  */
 class VentaFiltroRequest extends PaginadoRequest
 {
@@ -50,6 +46,7 @@ class VentaFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** Lo que se aplicó, normalizado; el cliente y el vendedor, también con su nombre. */
     public function criterios(): array
     {
         $cliente  = $this->filled('cliente_id') ? Cliente::find($this->integer('cliente_id')) : null;

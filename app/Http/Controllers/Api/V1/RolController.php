@@ -15,17 +15,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Roles y permisos (tramo I): traduce entre el contrato y RolService. El permiso lo pide la ruta. Las tres
+ * Roles y permisos: traduce entre el contrato y RolService. El permiso lo pide la ruta. Las tres
  * protecciones del módulo (el rol propio, los de sistema y los que tienen usuarios) son del servicio, y
  * llegan como 409.
- *
- * Métodos:
- *   index()     listado paginado, los de sistema primero, con cuántos permisos y usuarios tiene cada uno
- *   permisos()  el catálogo de permisos, para el formulario (que los agrupa por módulo)
- *   show()      la ficha, con los ids de sus permisos
- *   store()     alta (201)
- *   update()    edición; el autor es quien pide, para la protección del rol propio
- *   destroy()   baja
  */
 class RolController extends Controller
 {
@@ -35,6 +27,7 @@ class RolController extends Controller
     {
     }
 
+    /** El listado paginado, los de sistema primero, con cuántos permisos y usuarios tiene cada uno. */
     public function index(PaginadoRequest $request): JsonResponse
     {
         $pagina = Rol::query()
@@ -47,6 +40,7 @@ class RolController extends Controller
         return Paginado::respuesta($pagina, RolResource::class, []);
     }
 
+    /** El catálogo de permisos, para el formulario. */
     public function permisos(PaginadoRequest $request): JsonResponse
     {
         $pagina = Permiso::query()
@@ -64,11 +58,13 @@ class RolController extends Controller
         return Paginado::respuesta($pagina, JsonResource::class, []);
     }
 
+    /** La ficha, con los ids de sus permisos. */
     public function show(Rol $rol): JsonResponse
     {
         return Recurso::respuesta($this->ficha($rol));
     }
 
+    /** Da de alta el rol (201). */
     public function store(RolRequest $request): JsonResponse
     {
         $rol = $this->service->crear($request->validated());
@@ -76,6 +72,7 @@ class RolController extends Controller
         return Recurso::respuesta($this->ficha($rol), 201, "Rol «{$rol->nombre}» creado.");
     }
 
+    /** Edita el rol; el autor es quien pide, para la protección del rol propio. */
     public function update(RolRequest $request, Rol $rol): JsonResponse
     {
         $rol = $this->service->actualizar($rol, $request->validated(), $request->user());
@@ -83,6 +80,7 @@ class RolController extends Controller
         return Recurso::respuesta($this->ficha($rol), 200, "Rol «{$rol->nombre}» actualizado.");
     }
 
+    /** Elimina el rol. */
     public function destroy(Rol $rol): JsonResponse
     {
         $id     = $rol->id;
@@ -97,6 +95,7 @@ class RolController extends Controller
         );
     }
 
+    /** La ficha, con sus conteos y sus permisos. */
     private function ficha(Rol $rol): RolResource
     {
         return new RolResource($rol->load('permisos')->loadCount(['permisos', 'usuarios']));

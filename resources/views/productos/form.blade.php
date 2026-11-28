@@ -2,8 +2,7 @@
 
 @use('App\Models\Producto')
 
-{{-- Shell (regla 37): en la edición sólo llega el id. El producto, sus opciones, el desglose del
-     precio y el historial los trae pantallas/productos.js de la API; cada parte, por su permiso. --}}
+{{-- En la edición sólo llega el id; los datos los trae pantallas/productos.js. --}}
 @php($esEdicion = isset($productoId))
 
 @section('title', $esEdicion ? 'Editar producto' : 'Nuevo producto')
@@ -18,7 +17,6 @@
         <p class="text-body-secondary small mb-0">Los campos con * son obligatorios.</p>
     </div>
 
-    {{-- Envía por la API: los errores de validación los marca el módulo central en cada campo. --}}
     <form method="POST" enctype="multipart/form-data" novalidate data-formulario-producto
         data-producto="{{ $productoId ?? '' }}" data-volver="{{ route('productos.index') }}">
         <p class="alert alert-danger" data-errores-formulario hidden></p>
@@ -67,8 +65,7 @@
                     </select>
                 </div>
 
-                {{-- El proveedor dejó de ser un campo del producto: se le puede comprar a varios, con un
-                     costo distinto cada uno. Queda el camino a la pantalla que lo administra. --}}
+                {{-- Los proveedores se administran en su propia pantalla. --}}
                 <div class="col-12">
                     <div class="form-text mb-0">
                         @if ($esEdicion)
@@ -106,8 +103,7 @@
             @endunless
 
             <div class="row g-3">
-                {{-- Gobierna a los demás campos, así que va primero. En el alta va marcada y fija: el
-                     servidor la exige, y la pantalla la manda siempre. --}}
+                {{-- Gobierna a los demás campos. En el alta va marcada y fija. --}}
                 <div class="col-12">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" value="1" id="precio_manual" name="precio_manual"
@@ -178,7 +174,7 @@
             </div>
 
             @if ($esEdicion)
-                {{-- De sólo lectura: el stock y el costo se mueven con compras y ajustes (A-13). --}}
+                {{-- De sólo lectura: el stock y el costo se mueven con compras y ajustes. --}}
                 <dl class="row mb-3">
                     <dt class="col-6 col-md-3 fw-normal text-body-secondary">Stock disponible</dt>
                     <dd class="col-6 col-md-3 fw-semibold"><span data-dato="disponible">—</span> u.</dd>
@@ -247,7 +243,7 @@
         </div>
     </form>
 
-    {{-- Cómo sale su precio: la estructura, con un @can por parte; los números, de la ficha. --}}
+    {{-- Cómo sale su precio; los números, de la ficha. --}}
     @if ($esEdicion)
         <section class="card border-0 shadow-sm mb-4" data-seccion-precio>
             <div class="card-header bg-white border-0 pt-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">

@@ -20,9 +20,8 @@
         @endcan
     </div>
 
-    {{-- Shell (tramo H, regla 37): la tabla, el paginado y los vendedores del filtro llegan por la API.
-         Los chips arman su texto con la URL y con constantes; el nombre del cliente y del vendedor lo
-         pone el JS con lo que el servidor devuelve en `criterios`. --}}
+    {{-- La tabla, el paginado y los vendedores del filtro llegan por la API. El nombre del cliente y del
+         vendedor de los chips lo pone el JS con lo que devuelve `criterios`. --}}
     @php
         $hayFiltros = request()->hasAny(['q', 'estado', 'cliente_id', 'vendedor_id', 'canal', 'pago', 'desde', 'hasta']);
 

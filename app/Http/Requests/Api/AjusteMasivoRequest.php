@@ -8,23 +8,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * El ajuste masivo de precios (tramo F): la operación, su parámetro y el recorte.
- *
- * **Uno solo para la vista previa (`GET`) y para el ajuste (`POST`)**, como en la web: con reglas
- * distintas, la pantalla podría previsualizar un conjunto y el ajuste escribir otro, y la vista previa
- * dejaría de ser una salvaguarda. En la web, el campo oculto `previsualizar` distinguía «abrir la
- * pantalla» de «previsualizar»; en la API pedir la vista previa ya es previsualizar. La casilla
- * `incluir_manuales` viaja siempre (la API rechaza, no corrige).
- *
- * Contrato: operacion (costo | precio | ganancia | recalculo | redondeo), porcentaje (con signo),
- * ganancia, redondeo_multiplo, alcance (todos | recorte), categoria_id, marca_id, proveedor_id, ids[],
- * costo_desde/hasta, precio_desde/hasta, incluir_manuales; y pagina / por_pagina en la vista previa.
- *
- * Métodos:
- *   prepareForValidation()  los números en formato argentino, con el signo del porcentaje
- *   rules()                 reglas
- *   withValidator()         las tres coherencias que una regla sola no puede ver
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
+ * Valida el ajuste masivo: la operación, su parámetro y el recorte. Es el mismo para la vista previa
+ * y para el ajuste, para que los dos alcancen al mismo conjunto. `incluir_manuales` viaja siempre.
  */
 class AjusteMasivoRequest extends PaginadoRequest
 {
@@ -34,7 +19,7 @@ class AjusteMasivoRequest extends PaginadoRequest
         'costo_desde', 'costo_hasta', 'precio_desde', 'precio_hasta',
     ];
 
-    /** Los campos que el servicio lee: el paginado no es parte del ajuste ni del criterio del lote. */
+    /** Los campos que lee el servicio, sin el paginado. */
     public const CAMPOS = [
         'operacion', 'porcentaje', 'ganancia', 'redondeo_multiplo', 'alcance', 'incluir_manuales',
         ...self::RECORTES,
@@ -117,7 +102,7 @@ class AjusteMasivoRequest extends PaginadoRequest
         });
     }
 
-    /** El alcance y el recorte tienen que decir lo mismo: «todos» con un recorte haría creer que se filtró. */
+    /** Rechaza el alcance «todos» con un recorte, y el «recorte» sin ninguno. */
     private function exigirUnAlcanceCoherente(Validator $validator): void
     {
         $hayRecorte = collect(self::RECORTES)->contains(fn (string $campo) => filled($this->input($campo)));
@@ -135,7 +120,7 @@ class AjusteMasivoRequest extends PaginadoRequest
         }
     }
 
-    /** Un ajuste de 0 % corre y no cambia nada: lo que se quiso escribir es otro número. */
+    /** Rechaza un porcentaje de 0 %, que no cambiaría nada. */
     private function rechazarUnPorcentajeQueNoHaceNada(Validator $validator): void
     {
         if (in_array($this->input('operacion'), ['costo', 'precio'], true)
@@ -147,7 +132,7 @@ class AjusteMasivoRequest extends PaginadoRequest
         }
     }
 
-    /** El extremo de arriba no puede ser menor que el de abajo: así el recorte no alcanza a nadie. */
+    /** Rechaza un rango con el extremo de arriba menor que el de abajo. */
     private function exigirRangosEnOrden(Validator $validator): void
     {
         foreach (['costo', 'precio'] as $campo) {

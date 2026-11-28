@@ -3,7 +3,6 @@
 @section('title', 'Marcas')
 
 @section('content')
-    {{-- Encabezado del módulo y acción de alta --}}
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start mb-4 gap-3">
         <div>
             <h1 class="h3 mb-1">Marcas</h1>
@@ -21,10 +20,8 @@
 
     @php($hayFiltros = request()->hasAny(['q', 'estado']))
 
-    {{-- Formulario de búsqueda y filtros (GET para preservar estado en URL) --}}
     <form method="GET" action="{{ route('marcas.index') }}" class="card card-body border-0 shadow-sm mb-4">
         <div class="row g-3 align-items-end">
-            {{-- Búsqueda por coincidencia de texto en nombre --}}
             <div class="col-12 col-md-7">
                 <label for="q" class="form-label">Buscar por nombre</label>
                 <div class="input-group">
@@ -36,7 +33,6 @@
                 </div>
             </div>
 
-            {{-- Filtro por estado activo/inactivo --}}
             <div class="col-12 col-md-5">
                 <label for="estado" class="form-label">Estado</label>
                 <select class="form-select" id="estado" name="estado">
@@ -46,7 +42,6 @@
                 </select>
             </div>
 
-            {{-- Botones de acción del filtro y feedback --}}
             <div class="col-12 d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
                 <div class="text-body-secondary small">
                     @if ($hayFiltros)
@@ -102,7 +97,7 @@
         </div>
     </form>
 
-    {{-- La tabla llega vacía: las filas las pide pantallas/marcas.js a la API (regla 37). --}}
+    {{-- La tabla llega vacía: las filas las pide pantallas/marcas.js. --}}
     <div data-pantalla="marcas">
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
@@ -127,7 +122,7 @@
             </div>
         </div>
 
-        {{-- Una fila, con un @can por acción (regla 12). Los textos los pone el JS con textContent. --}}
+        {{-- Molde de una fila; los textos los pone el JS. --}}
         <template data-listado-fila>
             <tr>
                 <td>

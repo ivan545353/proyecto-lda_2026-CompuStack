@@ -6,10 +6,7 @@ use App\Support\Importe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Una orden de compra en el listado (tramo G). `editable` lo decide el modelo, no la pantalla: sólo un
- * borrador se edita. `generada_por_el_sistema` es lo que significa no tener quién la creó.
- */
+/** Una orden de compra en el listado; `editable` lo decide el modelo: sólo un borrador se edita. */
 class OrdenCompraResource extends JsonResource
 {
     public function toArray(Request $request): array

@@ -1,5 +1,4 @@
-// Los proveedores de un producto, por la API (tramo D): el comparador y la edición de un vínculo.
-// El shell trae la estructura; los vínculos, los disponibles y las acciones pasan por el módulo central.
+// Pantallas de los proveedores de un producto: el comparador y la edición de un vínculo.
 
 import { api } from '../api/cliente';
 import { cargando, completado, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -59,7 +58,7 @@ function llenarFila(fila, vinculo, producto, cuantos) {
     editar.href = editar.getAttribute('href').replace('__PROVEEDOR__', proveedor.id);
     editar.setAttribute('aria-label', `Editar el vínculo con ${nombre}`);
 
-    // No se ofrece el camino que el sistema va a negar: con un pedido en curso, el motivo.
+    // Con un pedido en curso no se ofrece quitarlo: se muestra el motivo.
     const quitar = fila.querySelector('[data-accion="quitar"]');
     const bloqueo = fila.querySelector('[data-campo="bloqueo"]');
     const pedido = vinculo.pedido_en_curso;
@@ -81,7 +80,7 @@ function ayudaDePreferencia(formulario, { esElPrimero = false, esElElegido = fal
     else ayuda.textContent = 'Es a quien le va a pedir la reposición automática. Marcarlo desmarca al que lo sea hoy.';
 }
 
-// El cuerpo del alta o la edición: `es_preferido` viaja siempre, la API no adivina un checkbox ausente.
+// El cuerpo del alta o la edición: `es_preferido` viaja siempre.
 function cuerpo(formulario) {
     const datos = {
         costo_ultimo: formulario.costo_ultimo.value,
@@ -93,7 +92,7 @@ function cuerpo(formulario) {
     return datos;
 }
 
-// Las opciones del alta: sólo los activos que todavía no están (la pantalla no ofrece lo que se rechaza).
+// Las opciones del alta: sólo los activos que todavía no están.
 function llenarDisponibles(select, disponibles) {
     select.tomselect?.destroy();
     select.replaceChildren(new Option('Elegí el proveedor', ''));

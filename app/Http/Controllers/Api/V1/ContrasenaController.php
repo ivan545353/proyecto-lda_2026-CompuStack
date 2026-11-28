@@ -13,15 +13,9 @@ use Illuminate\Support\Facades\Password as BrokerDePassword;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Fijar la contraseña con el enlace de un solo uso (tramo I). Público: el token es la autorización, y lo
- * verifica el broker de Laravel (hasheado, con vencimiento) antes de llamar al servicio.
- *
- * No emite credencial: que la persona entre con la contraseña nueva confirma que quedó bien, y evita
- * abrirle sesión a una cuenta que el ingreso rechazaría por otro motivo (desactivada, o de la tienda en
- * la gestión). `datos.ambito` le dice a la pantalla adónde mandarla (D-26).
- *
- * Métodos:
- *   restablecer()  verifica el token y guarda la contraseña; un token inválido es 422 en `email`
+ * Fijar la contraseña con el enlace de un solo uso. Público: el token es la autorización, y lo verifica
+ * el broker de Laravel (hasheado, con vencimiento). No emite credencial: la persona entra después con la
+ * contraseña nueva. `datos.ambito` le dice a la pantalla adónde mandarla.
  */
 class ContrasenaController extends Controller
 {
@@ -29,6 +23,7 @@ class ContrasenaController extends Controller
     {
     }
 
+    /** Verifica el token y guarda la contraseña; un token inválido es 422 en `email`. */
     public function restablecer(RestablecerPasswordRequest $request): JsonResponse
     {
         $cuenta = null;

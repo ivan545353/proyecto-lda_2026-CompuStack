@@ -13,19 +13,19 @@ uses(RefreshDatabase::class);
 | El buscador remoto: el contrato del endpoint
 |--------------------------------------------------------------------------
 |
-| Desde el tramo D de la Etapa 3 el buscador no tiene endpoint propio: es el listado
+| El buscador no tiene endpoint propio: es el listado
 | de cada entidad en la API (`GET /productos?forma=gestion`, `GET /clientes`,
 | `GET /proveedores`, `GET /productos/{p}/proveedores`), con el mismo token. Lo que
-| se fija sigue siendo el contrato, en el mismo orden de importancia:
+| se fija es el contrato, en orden de importancia:
 |
-|   1. El permiso, en las dos direcciones de C-2: con todos los del módulo menos
+|   1. El permiso, en las dos direcciones: con todos los del módulo menos
 |      el de la ruta se deniega, y con sólo ése se permite.
 |   2. El recorte: una página de veinte, y `ultima_pagina` dice si recortó.
 |   3. El costo: con `precio.ver_costo` viaja, y sin el permiso la clave NO ESTÁ,
 |      que es distinto de estar en null.
 |
 | Lo que NO se prueba acá es el peso del HTML de las pantallas: eso es
-| `PesoHtmlTest`, y es el criterio de terminado del tramo.
+| `PesoHtmlTest`.
 |
 */
 
@@ -41,7 +41,7 @@ dataset('endpoints', [
 ]);
 
 test('el endpoint exige el permiso de ver su entidad', function (string $url, string $modulo, string $clave) {
-    // La primera mitad de C-2: sin esta comprobación, una ruta protegida por el
+    // La primera mitad: sin esta comprobación, una ruta protegida por el
     // permiso equivocado del mismo módulo pasaría.
     $otros = array_values(array_diff(permisosDelModulo($modulo), [$clave]));
 
@@ -60,9 +60,8 @@ test('sin sesion el endpoint contesta 401 y no manda al login', function (string
     ['/api/v1/proveedores?q=zz'],
 ]);
 
-// Desde el tramo D la búsqueda es el listado de la API, donde `q` es opcional (sin texto, el listado
-// trae todo: es la pantalla del catálogo). El mínimo de dos caracteres pasa a ser de la interfaz,
-// decidido con el usuario: el selector no le pregunta al servidor antes de eso. Lo que se fija es que
+// La búsqueda es el listado de la API, donde `q` es opcional (sin texto, el listado
+// trae todo: es la pantalla del catálogo). El mínimo de dos caracteres es de la interfaz: el selector no le pregunta al servidor antes de eso. Lo que se fija es que
 // cada buscador lo publique, y que la API siga rechazando el texto que no puede ser una búsqueda.
 test('la busqueda sin texto o de una sola letra se rechaza', function (string $url) {
     // Un producto activo que se le puede pedir a alguien: sin eso, la venta y el armador no muestran el buscador.
@@ -121,7 +120,7 @@ test('se puede pedir que el buscador incluya los dados de baja', function () {
 
     $respuesta = $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&q=discontinuada')->assertOk();
 
-    // En la API «todos» es no mandar el estado (tramo D).
+    // En la API «todos» es no mandar el estado.
     // Lo pide el filtro del kardex: de un producto discontinuado se sigue queriendo
     // mirar la historia, y la pantalla hasta tiene un badge «Producto inactivo» para
     // ese caso. Que por omisión no se ofrezca lo fija el test de arriba.
@@ -129,7 +128,7 @@ test('se puede pedir que el buscador incluya los dados de baja', function () {
 });
 
 test('un estado que no existe se rechaza', function () {
-    // Rechaza, no corrige (M-31): ignorar el parámetro devolvería un conjunto
+    // Rechaza, no corrige: ignorar el parámetro devolvería un conjunto
     // distinto del que el que llama pidió, en silencio.
     $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&q=cable&estado=cualquiera')
         ->assertStatus(422);
@@ -143,8 +142,7 @@ test('el precio y el disponible viajan con cada resultado', function () {
     $respuesta = $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&estado=activos&q=rígido')
         ->assertOk();
 
-    // Es lo que hace que la isla `preciosDelCatalogo` del formulario de venta deje
-    // de existir, que es el pendiente #39.
+    // El precio llega con el producto elegido: el formulario de venta no necesita la lista de precios.
     expect($respuesta->json('datos.0.precios.contado.importe'))->toBe('12345.67')
         // stock − stock_reservado, la misma definición de todo el sistema.
         ->and($respuesta->json('datos.0.disponible'))->toBe(7);
@@ -216,7 +214,7 @@ test('el recorte por proveedor y el de con proveedor filtran', function () {
 });
 
 test('un proveedor inexistente en el recorte se rechaza', function () {
-    // Rechaza, no corrige (M-31): ignorar el recorte devolvería el catálogo entero,
+    // Rechaza, no corrige: ignorar el recorte devolvería el catálogo entero,
     // que es lo contrario de lo que el usuario pidió.
     $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&estado=activos&q=switch&proveedor_id=9999')
         ->assertStatus(422);
@@ -316,8 +314,7 @@ test('el buscador no ofrece los productos que ya estan cargados', function () {
     $respuesta = $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&estado=activos&q=cable&excluir[]='.$cargado->id)
         ->assertOk();
 
-    // El pendiente #30 dejando de existir: no se puede elegir dos veces lo que no se
-    // ofrece dos veces.
+    // No se puede elegir dos veces lo que no se ofrece dos veces.
     expect($respuesta->json('datos'))->toHaveCount(1)
         ->and($respuesta->json('datos.0.id'))->toBe($libre->id);
 });
@@ -341,7 +338,7 @@ test('excluir mas productos que los que entran en un documento se rechaza', func
 });
 
 test('excluir algo que no es un id se rechaza', function (string $query) {
-    // Rechaza, no corrige (M-31). El segundo caso es el que el componente tiene
+    // Rechaza, no corrige. El segundo caso es el que el componente tiene
     // prohibido mandar: una lista vacía se omite del todo, no se manda vacía.
     $this->withHeaders(bearer(usuarioCon('producto.ver')))->getJson('/api/v1/productos?forma=gestion&estado=activos&q=cable'.$query)
         ->assertStatus(422);

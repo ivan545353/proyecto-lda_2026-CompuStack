@@ -6,13 +6,7 @@ use App\Models\MovimientoStock;
 use App\Models\Venta;
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del kardex (tramo F). Los mismos que la web, con el nombre de su scope; un filtro
- * inválido —también un rango invertido— es 422 en lugar de volver al kardex limpio (M-31, HL-120).
- *
- * Métodos:
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del kardex; uno inválido, también un rango de fechas invertido, es 422. */
 class MovimientoFiltroRequest extends PaginadoRequest
 {
     public function rules(): array
@@ -44,6 +38,7 @@ class MovimientoFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

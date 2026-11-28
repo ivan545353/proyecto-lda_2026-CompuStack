@@ -160,7 +160,7 @@ test('editar no toca el stock ni el costo aunque vengan en los datos', function 
 
     $this->service->actualizar($producto->fresh(), ($this->datos)(['stock' => 999, 'costo_promedio' => 1]));
 
-    // Sin kardex no hay cambio de stock (A-13): eso lo hace la Fase 5.
+    // El stock y el costo no se editan desde la ficha: sólo los mueve el StockService.
     expect($producto->fresh()->stock)->toBe(7)
         ->and($producto->fresh()->costo_promedio)->toBe('123.45');
 });

@@ -1,6 +1,5 @@
-// Las pantallas de precios, por la API (tramo F): la configuración (la política, los impuestos y los
-// factores), los formularios de impuesto y de factor, y el simulador. El shell trae la estructura con un
-// @can por acción; los datos, el envío y los avisos pasan por el módulo central.
+// Pantallas de precios: la configuración (política, impuestos y factores), los formularios de impuesto
+// y de factor, y el simulador.
 
 import { api } from '../api/cliente';
 import { cargando, completado, completadoAlVolver, limpiarErrores } from '../api/estados';
@@ -93,10 +92,7 @@ function filaDeFactor(plantilla, factor) {
     return fila;
 }
 
-/**
- * Una tabla de configuración: son pocas filas, así que se traen todas las páginas (la API igual pagina,
- * regla 15) y no hay pie. Dos listas en la misma pantalla no se pisan el `?pagina=` de la URL.
- */
+/** Una tabla de configuración: son pocas filas, así que se traen todas las páginas y no hay paginado. */
 function tablaDeConfiguracion(raiz, { ruta, cuerpo, plantilla, armar }) {
     const tbody = raiz.querySelector(cuerpo);
     const molde = raiz.querySelector(plantilla);

@@ -9,11 +9,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una persona del personal (tramo I), para el listado y la ficha. La contraseña no viaja nunca: ni el
- * hash ni nada que se le parezca (C-1). `es_la_propia` le dice a la pantalla que no ofrezca eliminarse
+ * Una persona del personal, para el listado y la ficha. La contraseña no viaja nunca: ni el
+ * hash ni nada que se le parezca. `es_la_propia` le dice a la pantalla que no ofrezca eliminarse
  * ni generarse un enlace; quien lo decide igual es el servidor.
  *
- * Sólo en la ficha y con `usuario.cambiar_rol` (HL-131): la descripción y los permisos del rol actual
+ * Sólo en la ficha y con `usuario.cambiar_rol`: la descripción y los permisos del rol actual
  * («Hoy puede») y los roles que se le pueden asignar, que el servicio decide. Sin el permiso, las claves
  * no están.
  */

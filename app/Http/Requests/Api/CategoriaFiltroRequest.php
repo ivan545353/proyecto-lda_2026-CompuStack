@@ -5,14 +5,8 @@ namespace App\Http\Requests\Api;
 use Illuminate\Validation\Rule;
 
 /**
- * `GET /categorias` (tramo D). Sin `forma`, el árbol de la tienda de siempre: no lee ningún otro
- * filtro, y nada cambia para la app (regla 40). Con `forma=lista`, el listado de la administración,
- * que muestra también las inactivas: exige `categoria.ver`, y sin él es 403 antes de validar.
- *
- * Métodos:
- *   esLista()    si se pidió el listado de la administración
- *   porPagina()  de a 15 en la lista, como la pantalla de siempre
- *   criterios()  lo que se aplicó, normalizado
+ * Los parámetros de `GET /categorias`: sin `forma`, el árbol de la tienda; con `forma=lista`, el
+ * listado de la administración, que exige `categoria.ver`.
  */
 class CategoriaFiltroRequest extends PaginadoRequest
 {
@@ -52,17 +46,19 @@ class CategoriaFiltroRequest extends PaginadoRequest
         ];
     }
 
-    // La impresión es siempre del listado de la administración: no hay árbol que imprimir.
+    /** Si se pidió el listado de la administración; la impresión siempre lo es. */
     public function esLista(): bool
     {
         return $this->query('forma') === 'lista' || $this->route()?->getActionMethod() === 'impresion';
     }
 
+    /** De a 15 en el listado de la administración. */
     public function porPagina(): int
     {
         return $this->esLista() ? $this->integer('por_pagina', self::POR_PAGINA_LISTA) : parent::porPagina();
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

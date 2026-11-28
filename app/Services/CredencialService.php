@@ -9,14 +9,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * La credencial con la que un cliente —la app de la tienda o la administración— se identifica
- * ante la API. Es la única clase que sabe que existe Sanctum.
- *
- * Métodos:
- *   iniciar()       verifica correo y contraseña de una cuenta activa y emite su credencial
- *   emitir()        crea una credencial nueva y devuelve su forma de docs/api.md §6.4
- *   revocarActual() cierra la sesión de este dispositivo
- *   revocarTodas()  cierra todas las sesiones de la persona (baja, desactivación)
- *   vencio()        si una credencial que no sirvió existe y la venció el tiempo
+ * ante la API: emitirla, revocarla y saber si venció. Es la única clase que sabe que existe Sanctum.
  */
 class CredencialService
 {
@@ -25,8 +18,8 @@ class CredencialService
 
     /**
      * Sin abrir sesión web. Entrar es de toda cuenta activa; lo que puede hacer lo deciden sus
-     * permisos (HL-98). Inexistente, contraseña incorrecta o inactiva dan el mismo error: decir
-     * cuál falló permitiría enumerar cuentas (docs/api.md §4).
+     * permisos. Inexistente, contraseña incorrecta o inactiva dan el mismo error: decir
+     * cuál falló permitiría enumerar cuentas.
      *
      * @throws ValidationException
      */
@@ -57,7 +50,7 @@ class CredencialService
      */
     public function emitir(User $usuario): array
     {
-        // La vigencia sale del ámbito de la cuenta, que es un dato, y no del cliente que dice ser (D-31).
+        // La vigencia sale del ámbito de la cuenta, que es un dato, y no del cliente que dice ser.
         $deGestion = $usuario->esDeGestion();
 
         $nueva = $usuario->createToken(

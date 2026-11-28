@@ -7,15 +7,7 @@ use App\Support\Importe;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * El alta y la edición de un factor de costo (tramo F). Rechaza, no corrige (M-31): sólo normaliza el
- * formato del porcentaje; `orden` y `activo` viajan siempre.
- *
- * Métodos:
- *   prepareForValidation()  porcentaje en formato argentino
- *   rules()                 reglas; el tope depende del modo
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
- */
+/** Valida el alta y la edición de un factor de costo; el tope del porcentaje depende del modo. */
 class FactorCostoRequest extends FormRequest
 {
     public function authorize(): bool

@@ -6,22 +6,9 @@ use App\Models\Cliente;
 use Illuminate\Validation\Rule;
 
 /**
- * Reglas de validación de los datos fiscales de un cliente.
- *
- * Dos formularios piden los mismos datos con distinto nombre de campo: el de
- * usuarios, cuando el rol es de ámbito tienda y hay que crear la ficha del
- * cliente (`cliente.nro_doc`), y el de clientes (`nro_doc`). Hasta la Fase 4
- * las reglas vivían sólo en PersonalRequest; con el segundo uso quedó claro qué
- * es lo compartido —el juego de reglas— y qué cambia —el prefijo del campo—.
- * `normalizar()` la usa además ProveedorRequest sobre `proveedores.cuit`: es el
- * mismo dato y se guarda igual en las dos tablas, en once dígitos sin
- * separadores. Las reglas de `para()` no se reusan ahí, porque un proveedor no
- * tiene condición frente al IVA en este modelo.
- *
- * Métodos:
- *   para()        las reglas, con el prefijo que corresponda
- *   normalizar()  saca los separadores de un documento, sin tocar el resto
- *   mensajes()    los mensajes en español, con el mismo prefijo
+ * Reglas de validación de los datos fiscales de un cliente, con el prefijo del campo como parámetro
+ * por si un formulario anida la ficha (`cliente.nro_doc`). `normalizar()` la usan además el perfil de
+ * la tienda y ProveedorRequest sobre `proveedores.cuit`: se guarda igual, en once dígitos sin separadores.
  */
 final class ReglasFiscales
 {
@@ -79,8 +66,8 @@ final class ReglasFiscales
      * Saca los separadores con los que se escribe un CUIT (30-71555888-1).
      *
      * Normaliza el formato, no el contenido: si hay letras siguen ahí y la regla
-     * las rechaza con un mensaje que lo dice. Limpiarlas sería repetir M-31,
-     * donde "30-ABC" se convertía en "30" y se guardaba igual.
+     * las rechaza con un mensaje que lo dice. Limpiarlas convertiría "30-ABC" en "30", y se
+     * guardaría como un documento válido.
      */
     public static function normalizar(?string $documento): ?string
     {

@@ -1,5 +1,5 @@
 {{-- Filtro de período por GET: la pantalla queda enlazable y el botón "atrás" funciona. Lo que se pide a la
-     API es la consulta de la URL; sin fechas, el JS pone las del período que contestó (tramo H). --}}
+     API es la consulta de la URL; sin fechas, el JS pone las del período que contestó. --}}
 <form method="GET" action="{{ route($ruta) }}" class="card card-body border-0 shadow-sm mb-4" data-filtro-periodo novalidate>
     <div class="alert alert-danger" role="alert" data-errores-formulario hidden></div>
 

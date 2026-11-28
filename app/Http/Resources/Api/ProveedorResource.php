@@ -6,9 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un proveedor. Las tres primeras claves son las del tramo D (selectores); lo de su ficha va al final
- * (regla 40). `productos` y `ordenes_compra` viajan si se contaron; `productos_activos` sólo en la ficha:
- * es el número que se ve antes de pedir la cascada de desactivación.
+ * Un proveedor. `productos` y `ordenes_compra` viajan si se contaron; `productos_activos`, sólo en la ficha,
+ * es lo que tocaría la cascada de desactivación.
  */
 class ProveedorResource extends JsonResource
 {

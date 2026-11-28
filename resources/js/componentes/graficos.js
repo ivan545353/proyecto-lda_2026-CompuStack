@@ -3,11 +3,9 @@ import Chart from 'chart.js/auto';
 /**
  * El gráfico del panel general: facturado por día.
  *
- * Los números llegan ya agregados desde el servidor y acá sólo se dibujan: un gráfico
- * que recibiera filas y las contara en el navegador sería A-26 otra vez con otra ropa.
- * Desde el tramo H la serie la pasa pantallas/panel.js, con lo que trae la API
- * (`por_dia`): `dias` es [{ dia: '21/11', facturado: 5000 }]. La tabla plegada debajo
- * del gráfico muestra exactamente los mismos números.
+ * Los números llegan ya agregados desde el servidor y acá sólo se dibujan. La serie la pasa
+ * pantallas/panel.js con lo que trae la API (`por_dia`): `dias` es [{ dia: '21/11', facturado: 5000 }].
+ * La tabla plegada debajo del gráfico muestra exactamente los mismos números.
  */
 export function dibujarFacturadoPorDia(lienzoDias, dias) {
 

@@ -2,8 +2,7 @@
 
 @section('title', 'Proveedores del producto')
 
-{{-- Shell (tramo D, regla 37): el producto, los vínculos y los proveedores para agregar llegan por
-     la API. La fila es una plantilla; el texto lo pone la pantalla. --}}
+{{-- El producto, los vínculos y los proveedores para agregar los trae pantallas/producto-proveedores.js. --}}
 @section('content')
     <a href="{{ route('productos.index') }}" class="btn btn-link link-dark px-0 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al catálogo
@@ -78,8 +77,7 @@
                         <i class="bi bi-pencil" aria-hidden="true"></i>
                         <span class="d-none d-lg-inline">Editar</span>
                     </a>
-                    {{-- No se ofrece el camino que el sistema va a negar: con un pedido en curso, el
-                         botón se reemplaza por el motivo. --}}
+                    {{-- Con un pedido en curso, el botón se reemplaza por el motivo. --}}
                     <span class="badge text-bg-light border text-body-secondary text-wrap" data-campo="bloqueo" hidden></span>
                     <button type="button" class="btn btn-sm btn-outline-danger" data-accion="quitar">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>

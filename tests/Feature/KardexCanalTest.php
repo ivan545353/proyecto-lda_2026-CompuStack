@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
 uses(RefreshDatabase::class);
 
 /**
- * La venta de la tienda en el kardex (HL-85, D-25): se dice de qué canal es y se filtra; un pedido sin
- * cobrar no tiene asiento (regla 5), y la ficha del producto dice dónde está lo reservado.
+ * La venta de la tienda en el kardex: se dice de qué canal es y se filtra; un pedido sin cobrar no tiene
+ * asiento, y la ficha del producto dice dónde está lo reservado.
  */
 
 beforeEach(function () {
@@ -72,8 +72,7 @@ beforeEach(function () {
     };
 });
 
-// Desde el tramo F de la Etapa 3 el kardex es un endpoint: lo que la pantalla leía en el HTML se lee
-// en el JSON que la pinta, con el mismo texto.
+// El kardex se lee en el JSON que pinta la pantalla, con el mismo texto.
 
 test('la venta de la tienda cobrada sale en el kardex con su canal y sin cajero', function () {
     $producto = ($this->tiendaProducto)(5);

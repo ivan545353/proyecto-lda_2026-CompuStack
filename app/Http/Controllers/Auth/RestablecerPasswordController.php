@@ -7,14 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Pantalla pública donde una persona fija su contraseña con un enlace. Desde el tramo I sólo sirve la
- * página: el envío va por `POST /api/v1/contrasena/restablecer` (Api\V1\ContrasenaController).
- *
- * Métodos:
- *   mostrar()  el formulario, con el token y el correo del enlace
+ * Pantalla pública donde una persona fija su contraseña con un enlace. El envío va por
+ * `POST /api/v1/contrasena/restablecer`.
  */
 class RestablecerPasswordController extends Controller
 {
+    /** El formulario, con el token y el correo del enlace. */
     public function mostrar(Request $request, string $token): View
     {
         // No se verifica el token todavía: hacerlo acá revelaría si es válido

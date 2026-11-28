@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Impresión de listados por la API (D-22, tramo D de la Etapa 3)
+| Impresión de listados por la API
 |--------------------------------------------------------------------------
 |
 | El enlace firmado se pide con la credencial y se abre enseguida: alcanza con unos

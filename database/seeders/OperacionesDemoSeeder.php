@@ -275,7 +275,7 @@ class OperacionesDemoSeeder extends Seeder
     }
 
     // ------------------------------------------------------------------
-    // Una baja lógica, para poder mostrar M-16 en vivo
+    // Una baja lógica, para mostrar en vivo que lo referenciado no se borra
     // ------------------------------------------------------------------
 
     private function bajaLogica(): void

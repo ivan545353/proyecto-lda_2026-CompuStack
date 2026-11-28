@@ -5,14 +5,8 @@ namespace App\Http\Requests\Api;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * `pagina` y `por_pagina` de todo listado de la API (docs/api.md §2).
- *
- * Los mensajes van acá y no en lang/: la API habla igual con cualquier APP_LOCALE.
- * La validación rechaza, no corrige: un `por_pagina` sobre el tope es 422, no se recorta.
- *
- * Métodos:
- *   pagina()      la página pedida (1 por omisión)
- *   porPagina()   el tamaño pedido (`paginado.por_pagina` por omisión)
+ * `pagina` y `por_pagina` de todo listado de la API. Los mensajes van acá y no en lang/: la API habla
+ * igual con cualquier APP_LOCALE. Un `por_pagina` sobre el tope es 422, no se recorta.
  */
 class PaginadoRequest extends FormRequest
 {
@@ -40,11 +34,13 @@ class PaginadoRequest extends FormRequest
         ];
     }
 
+    /** La página pedida (1 por omisión). */
     public function pagina(): int
     {
         return $this->integer('pagina', 1);
     }
 
+    /** El tamaño pedido (`paginado.por_pagina` por omisión). */
     public function porPagina(): int
     {
         return $this->integer('por_pagina', (int) config('tienda.paginado.por_pagina'));

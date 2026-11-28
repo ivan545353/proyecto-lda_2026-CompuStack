@@ -11,39 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-/**
- * Producto del catálogo.
- *
- * Scopes (uno por filtro del listado; la correspondencia con el parámetro de
- * la URL está declarada acá y en Api\ProductoFiltroRequest):
- *   ?q=             → buscar($texto)          código o nombre contiene
- *   ?categoria_id=  → deCategoria($id)        la categoría y todas sus subcategorías
- *   ?marca_id=      → deMarca($id)            marca exacta
- *   ?proveedor_id=  → deProveedor($id)        los que se le compran a ese proveedor
- *   ?estado=        → conEstado($estado)      activos | inactivos
- *   ?stock=         → conStock($stock)        disponible | agotado | critico
- *
- * Los recortes del ajuste masivo. No son filtros del listado del
- * catálogo: su contrato lo declara AjusteMasivoRequest, y por eso no están en
- * Api\ProductoFiltroRequest. Se encadenan con los de arriba, y de ahí salen los
- * recortes cruzados sin una línea más:
- *   ?ids[]=            → conIds($ids)                  la selección con casillas
- *   ?costo_desde=      → conCostoDesde($costo)         inclusive
- *   ?costo_hasta=      → conCostoHasta($costo)         inclusive
- *   ?precio_desde=     → conPrecioDesde($precio)       sobre precio_contado
- *   ?precio_hasta=     → conPrecioHasta($precio)       sobre precio_contado
- *   ?incluir_manuales= → conPrecioManual($manual)      null no filtra
- *   ?excluir[]=        → sinIds($ids)                  lo que ya está cargado
- *
- * 
- *
- * Relaciones:
- *   proveedores()       BelongsToMany  a quiénes se le compra, con el precio de cada uno
- *   ordenCompraLineas() HasMany        en qué órdenes de compra aparece
- *   ventaLineas()       HasMany        en qué ventas aparece
- *   movimientos()       HasMany        el kardex del producto
- *
- */
+/** Producto del catálogo, con los filtros del listado, los recortes del ajuste masivo y las consultas de la tienda. */
 class Producto extends Model
 {
     use HasFactory;
@@ -100,12 +68,7 @@ class Producto extends Model
     }
 
    
-    /**
-     * Los proveedores a los que se le puede comprar, cada uno con su precio.
-     *
-     * `withPivot` trae las columnas del vínculo, que es lo que hace útil la
-     * relación: sin `costo_ultimo` no se puede comparar nada.
-     */
+    /** Los proveedores a los que se le compra, con su costo, su código y cuál es el preferido. */
     public function proveedores(): BelongsToMany
     {
         return $this->belongsToMany(Proveedor::class, 'producto_proveedor', 'producto_id', 'proveedor_id')
@@ -113,10 +76,7 @@ class Producto extends Model
             ->withTimestamps();
     }
 
-    /**
-     * A quién se le pide la reposición de este producto.
-     *
-     */
+    /** A quién se le pide la reposición: el preferido o, si no hay, el activo más barato. */
     public function proveedorParaReponer(): ?Proveedor
     {
         $this->loadMissing('proveedores');
@@ -170,13 +130,7 @@ class Producto extends Model
             ->all();
     }
 
-    /**
-     * Un producto que se repone pero no se le puede comprar a nadie.
-     *
-     * La reposición automática lo iba a detectar como crítico todas las noches sin
-     * poder pedirle a nadie, en silencio. El listado lo avisa y el comando lo
-     * informa.
-     */
+    /** Si se repone (activo, con stock mínimo) pero no tiene ningún proveedor activo. */
     public function noSePuedeReponer(): bool
     {
         $this->loadMissing('proveedores');
@@ -198,17 +152,13 @@ class Producto extends Model
         return $this->hasMany(HistorialPrecio::class, 'producto_id');
     }
 
-    /**
-     * Todas las líneas de orden de compra en las que aparece este producto.
-     */
+    /** Las líneas de orden de compra en las que aparece. */
     public function ordenCompraLineas(): HasMany
     {
         return $this->hasMany(OrdenCompraLinea::class, 'producto_id');
     }
 
-    /**
-     * Todas las líneas de venta en las que aparece este producto.
-     */
+    /** Las líneas de venta en las que aparece. */
     public function ventaLineas(): HasMany
     {
         return $this->hasMany(VentaLinea::class, 'producto_id');
@@ -231,12 +181,7 @@ class Producto extends Model
         };
     }
 
-    /**
-     * Las primeras `descripcion_breve.palabras` palabras de la descripción (D-12), con «…» si se cortó.
-     *
-     * Además, nunca más de `descripcion_breve.caracteres`: un texto de 5.000 caracteres sin espacios
-     * es una sola «palabra» y viajaría entero en cada fila del listado (pendiente #83).
-     */
+    /** El comienzo de la descripción, con tope de palabras y de caracteres, y «…» si se cortó. */
     public function descripcionBreve(): string
     {
         $palabras = preg_split('/\s+/u', trim((string) $this->descripcion), -1, PREG_SPLIT_NO_EMPTY);
@@ -256,11 +201,7 @@ class Producto extends Model
     }
 
     /**
-     * Los ids de las novedades: los `novedades.tope` más recientes de la tienda, creados dentro
-     * de `novedades.dias`. Es la única definición: la sección y la marca `es_novedad` la comparten.
-     *
-     * Con el catálogo de volumen todos nacen el mismo día: la ventana sola daría todos, y el
-     * tope solo, los que sean. Por eso van los dos, y el desempate por id vuelve estable la lista.
+     * Ids de las novedades: los más recientes de la tienda dentro de `novedades.dias`, hasta `novedades.tope`.
      *
      * @return array<int, int>
      */
@@ -282,9 +223,7 @@ class Producto extends Model
         return in_array($this->id, $idsNovedades ?? self::idsNovedades(), true);
     }
 
-    /**
-     * El margen sobre la venta del precio de contado, en porcentaje.
-     */
+    /** El margen sobre el precio de contado neto de IVA, en porcentaje; null sin costo. */
     public function margen(): ?float
     {
         $costo = (float) $this->costo_promedio;
@@ -298,9 +237,7 @@ class Producto extends Model
         return $neto > 0 ? round((($neto - $costo) / $neto) * 100, 2) : null;
     }
 
-    /**
-     * Cómo se nombra un producto cuando hay que elegirlo: «TEC-00123 — Teclado».
-     */
+    /** Cómo se nombra al elegirlo: «TEC-00123 — Teclado». */
     public function rotulo(): string
     {
         return "{$this->codigo} — {$this->nombre}";
@@ -310,6 +247,7 @@ class Producto extends Model
     // Filtros
     // ------------------------------------------------------------------
 
+    /** Filtra por código o nombre que contiene el texto. */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
         return $query->when(filled($texto), function (Builder $query) use ($texto) {
@@ -321,9 +259,7 @@ class Producto extends Model
         });
     }
 
-    /**
-     * La categoría y todas sus subcategorías.
-     */
+    /** Filtra por la categoría y todas sus subcategorías. */
     public function scopeDeCategoria(Builder $query, int|string|null $id): Builder
     {
         if (! ctype_digit((string) $id)) {
@@ -332,9 +268,7 @@ class Producto extends Model
 
         $categoria = Categoria::find((int) $id);
 
-        // Una categoría inexistente filtra y no devuelve nada. Ignorarla
-        // mostraría el catálogo entero, como si el usuario hubiera elegido
-        // "Todas".
+        // Una categoría inexistente no devuelve nada, en lugar del catálogo entero.
         if ($categoria === null) {
             return $query->whereRaw('0 = 1');
         }
@@ -420,7 +354,7 @@ class Producto extends Model
         );
     }
 
-    /** Hasta ese costo, inclusive: el recorte «todo lo de menos de $10.000». */
+    /** Hasta ese costo, inclusive. */
     public function scopeConCostoHasta(Builder $query, float|string|null $costo): Builder
     {
         return $query->when(
@@ -429,9 +363,7 @@ class Producto extends Model
         );
     }
 
-    /**
-     * Desde ese precio, inclusive.
-     */
+    /** Desde ese precio de contado, inclusive. */
     public function scopeConPrecioDesde(Builder $query, float|string|null $precio): Builder
     {
         return $query->when(
@@ -449,9 +381,7 @@ class Producto extends Model
         );
     }
 
-    /**
-     * Los que tienen el precio fijado a mano, o los que no.
-     */
+    /** Los que tienen el precio fijado a mano, o los que no; null no filtra. */
     public function scopeConPrecioManual(Builder $query, ?bool $manual): Builder
     {
         return $query->when(
@@ -484,7 +414,7 @@ class Producto extends Model
     }
 
     /**
-     * Las novedades (ver `idsNovedades`). MariaDB no admite LIMIT dentro de un IN: los ids se leen antes.
+     * Las novedades. MariaDB no admite LIMIT dentro de un IN: los ids se leen antes.
      *
      * @param  array<int, int>|null  $ids  ya leídos por quien arma el pedido; sin ellos se leen
      */
@@ -512,11 +442,7 @@ class Producto extends Model
     }
 
     /**
-     * Una página del catálogo público con los criterios ya normalizados (`CatalogoRequest::criterios()`).
-     *
-     * Las categorías visibles y los ids de novedad se leen una vez y se reparten: la consulta
-     * principal y la marca `es_novedad` de cada fila salen de los mismos números, y una página
-     * de 50 productos no cuesta 50 consultas más.
+     * Una página del catálogo de la tienda, cada fila con su marca `es_novedad`.
      *
      * @param  array{categoria_id: ?int, q: ?string, orden: string, seccion: ?string}  $criterios
      */
@@ -542,14 +468,10 @@ class Producto extends Model
         return $paginador;
     }
 
-    /**
-     * La ficha pública de un producto. Inexistente, inactivo o en una categoría oculta es lo
-     * mismo para quien mira: no existe (ModelNotFoundException → 404).
-     */
+    /** La ficha de un producto visible en la tienda; si no lo es, ModelNotFoundException (404). */
     public static function fichaEnTienda(string $id): Producto
     {
-        // La ruta sólo deja pasar dígitos, pero un número más grande que cualquier id no cabe en un
-        // int: llega como texto y la base responde que no hay fila, en vez de un TypeError.
+        // `$id` es texto: un número que no cabe en un int da 404 en vez de un TypeError.
         $visibles  = Categoria::idsVisiblesEnTienda();
         $novedades = static::idsNovedades($visibles);
 
@@ -568,18 +490,13 @@ class Producto extends Model
         return $query->whereRaw(self::DISPONIBLE.' <= productos.stock_minimo');
     }
 
-    /**
-     * Los productos que la reposición automática mira.
-     */
+    /** Los que mira la reposición automática: activos y con stock mínimo. */
     public function scopeReponibles(Builder $query): Builder
     {
         return $query->where('activo', true)->where('stock_minimo', '>', 0);
     }
 
-    /**
-     * Los que no están ya dentro de una orden de compra abierta.
-     *
-     */
+    /** Los que no están en una orden de compra abierta. */
     public function scopeSinPedidoEnCurso(Builder $query): Builder
     {
         return $query->whereDoesntHave(
@@ -606,13 +523,13 @@ class Producto extends Model
         );
     }
 
-    /** Lo que hay que pedir, y la única definición de eso en el sistema. */
+    /** Lo que hay que pedir: reponible, en stock crítico y sin pedido en curso. */
     public function scopeParaReponer(Builder $query): Builder
     {
         return $query->reponibles()->stockCritico()->sinPedidoEnCurso();
     }
 
-    /** Lo que hay que pedir y no se le puede pedir a nadie: el aviso del armador. */
+    /** Lo que hay que pedir y no tiene ningún proveedor activo. */
     public function scopeSinProveedorParaReponer(Builder $query): Builder
     {
         return $query->paraReponer()->sinProveedorActivo();

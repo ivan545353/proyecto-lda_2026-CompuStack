@@ -8,9 +8,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Lo común a los dos paneles por la API (tramo H): el período, el anterior con el que se compara y la
- * comparación de cada número. La frase de la comparación la arma el servidor con `Comparacion`, la misma
- * de la web: la regla de cuándo hay porcentaje (invariante 16) no se duplica en el cliente.
+ * Lo común a los dos paneles por la API: el período, el anterior con el que se compara y la
+ * comparación de cada número. La frase la arma el servidor con `Comparacion`: la regla de cuándo
+ * hay porcentaje no se duplica en el cliente.
  *
  * @property array $resource las métricas de `PanelService`
  */

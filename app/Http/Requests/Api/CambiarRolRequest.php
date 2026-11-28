@@ -8,21 +8,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida el cambio de rol de una persona.
- *
- * Form Request propio porque la acción es propia: ruta propia, permiso propio
- * (`usuario.cambiar_rol`) y pantalla propia. Que el rol no sea un campo del
- * formulario de edición es la mitad de la corrección de C-3; esta clase es la
- * otra mitad.
- *
- * Prohíbe que alguien se cambie el rol a sí mismo. No es paranoia: es el
- * escenario exacto del hallazgo. Un usuario con permiso de edición se asignaba
- * el perfil Administrador porque el controlador armaba el DTO desde el body y
- * nunca comparaba el id del body contra el del token.
- *
- * La regla vive acá y no en el servicio porque depende de QUIÉN está pidiendo,
- * y el servicio no conoce la sesión. Pasó a la API en el tramo I sin cambiar
- * una regla: `PUT /api/v1/personal/{usuario}/rol`.
+ * Valida el cambio de rol de una persona (`PUT /api/v1/personal/{usuario}/rol`). El rol no es un campo
+ * del formulario de edición: es una acción con ruta, permiso y pantalla propios. Prohíbe que alguien se
+ * cambie el rol a sí mismo; vive acá y no en el servicio porque depende de quién pide.
  */
 class CambiarRolRequest extends FormRequest
 {
@@ -33,6 +21,7 @@ class CambiarRolRequest extends FormRequest
         return true;   // la ruta exige usuario.cambiar_rol
     }
 
+    /** La persona de la ruta. */
     private function usuario(): User
     {
         return $this->route('usuario');

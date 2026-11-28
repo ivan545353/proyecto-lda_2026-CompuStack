@@ -8,7 +8,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => $this->seed(RolPermisoSeeder::class));
 
-// El orden de las imágenes es el de la galería de la tienda, y el formulario lo dice (HL-87).
+// El orden de las imágenes es el de la galería de la tienda, y el formulario lo dice.
 
 it('el formulario del producto dice que en la tienda se ven de izquierda a derecha', function () {
     $this->actingAs(admin())->get(route('productos.create'))
@@ -17,7 +17,7 @@ it('el formulario del producto dice que en la tienda se ven de izquierda a derec
         ->assertSee('de izquierda a derecha');
 });
 
-// Desde el tramo D la edición de producto es un shell: las imágenes llegan por la API, en su orden, y
+// En la edición de producto las imágenes llegan por la API, en su orden, y
 // el gestor las numera con el mismo texto. La numeración sin JS es del componente: se afirma ahí.
 it('cada imagen guardada lleva su número, y la primera dice que es la principal', function () {
     $imagenes = ['productos/a.jpg', 'productos/b.jpg', 'productos/c.jpg'];

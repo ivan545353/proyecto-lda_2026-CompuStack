@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 /**
- * La cuenta de la tienda para un cliente del mostrador (HL-89, D-26): la da el operador, sobre la misma
+ * La cuenta de la tienda para un cliente del mostrador: la da el operador, sobre la misma
  * ficha, y la persona elige la contraseña con el enlace.
  */
 
@@ -22,7 +22,7 @@ beforeEach(function () {
         'user_id'      => null,
     ], $cambios));
 
-    // Desde el tramo E es `POST /api/v1/clientes/{cliente}/acceso-tienda`, con la credencial de quien lo da.
+    // `POST /api/v1/clientes/{cliente}/acceso-tienda`, con la credencial de quien lo da.
     $this->tiendaDarAcceso = fn (Cliente $cliente, ?User $quien = null) => $this->postJson(
         "/api/v1/clientes/{$cliente->id}/acceso-tienda",
         ['nombre' => 'Rosa', 'apellido' => 'Tilos'],
@@ -120,7 +120,7 @@ test('la ficha ofrece el acceso sólo con el permiso, y sin correo pide cargarlo
     $sinCorreo = ($this->tiendaFicha)(['email' => null, 'razon_social' => 'Kiosco Sur']);
     $operador  = usuarioCon('cliente.ver', 'cliente.editar', 'cliente.dar_acceso_tienda');
 
-    // El shell trae el bloque sólo para quien tiene el permiso; si el cliente tiene correo o no, y si ya
+    // La página trae el bloque sólo para quien tiene el permiso; si el cliente tiene correo o no, y si ya
     // tiene cuenta, lo decide la pantalla con la ficha de la API (que es lo que se prueba acá).
     $this->actingAs($operador)->get(route('clientes.edit', $conCorreo))
         ->assertOk()->assertSee('data-acceso-tienda', false)->assertSee('data-formulario-acceso', false)

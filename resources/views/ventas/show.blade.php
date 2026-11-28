@@ -2,9 +2,8 @@
 
 @section('title', 'Venta')
 
-{{-- Shell (tramo H, regla 37): la venta llega por `GET /api/v1/ventas/{venta}`. Cada acción tiene su
-     `@can` (regla 12) y nace oculta; la muestra el JS si `acciones` dice que el estado la admite. Ninguna
-     de las dos cosas es autoridad: la API vuelve a decidir en cada petición. --}}
+{{-- La venta llega por la API. Cada acción tiene su `@can` y nace oculta; la muestra el JS si `acciones` dice
+     que el estado la admite. La API vuelve a decidir en cada petición. --}}
 @section('content')
     <div data-pantalla="venta" data-venta="{{ $venta->id }}" aria-busy="true">
     {{-- Arriba y no sólo abajo: en un documento largo, salir no debería exigir bajar hasta el final. --}}
@@ -48,8 +47,7 @@
                 </a>
             @endcan
 
-            {{-- Descargar es una lectura y no una transición: va acá y no en la tarjeta de acciones.
-                 El PDF va por enlace firmado (D-22). --}}
+            {{-- Descargar es una lectura y no una transición: va acá y no en la tarjeta de acciones. --}}
             @can('venta.ver')
                 <button type="button" class="btn btn-outline-dark text-nowrap" data-accion="imprimir" hidden>
                     <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
@@ -82,7 +80,7 @@
                     </dl>
 
                     <div class="d-flex flex-wrap gap-2 mt-auto">
-                        {{-- Desde una venta se llega al historial de compras de ese cliente (pendiente #8). --}}
+                        {{-- Desde una venta se llega al historial de compras de ese cliente. --}}
                         <a href="{{ route('ventas.index') }}?cliente_id=__CLIENTE__" class="btn btn-sm btn-outline-dark" data-enlace-cliente>
                             <i class="bi bi-clock-history" aria-hidden="true"></i> Sus compras
                         </a>
@@ -195,7 +193,7 @@
         cambia de precio, la venta no cambia.
     </p>
 
-    {{-- La transferencia de la tienda (D-27): lo que cargó el comprador, para revisarlo antes de cobrar. --}}
+    {{-- La transferencia de la tienda: lo que cargó el comprador, para revisarlo antes de cobrar. --}}
     <div class="card card-body border-0 shadow-sm mb-4" data-transferencia data-si="transferencia" hidden>
         <h2 class="h5 mb-1">Pago por transferencia</h2>
 
@@ -328,7 +326,7 @@
 
                     @can('venta.anular')
                         {{-- Una venta cobrada no se cancela: se devuelve, y la devolución repone el stock y
-                             revierte los pagos (A-11). --}}
+                             revierte los pagos. --}}
                         <a href="{{ route('ventas.devolucion', $venta->id) }}" class="btn btn-outline-danger" data-accion="devolver" hidden>
                             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Devolver
                         </a>
@@ -351,7 +349,7 @@
         </div>
     @endcanany
 
-    {{-- El libro de la venta: una devolución no borra ni edita el cobro, le suma un asiento en contra (A-11). --}}
+    {{-- El libro de la venta: una devolución no borra ni edita el cobro, le suma un asiento en contra. --}}
     <div class="card border-0 shadow-sm" data-si="hay_pagos" hidden>
         <div class="card-body pb-3">
             <div class="d-flex align-items-center gap-2">

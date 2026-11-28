@@ -18,7 +18,7 @@ beforeEach(function () {
         explode("\r\n", rtrim(substr($csv, 3), "\r\n")),
     );
 
-    // El CSV o el PDF del kardex por la API (tramo F): se pide el enlace firmado y se abre sin credencial.
+    // El CSV o el PDF del kardex: se pide el enlace firmado y se abre sin credencial.
     $this->descargar = function (array $consulta = []) {
         app('auth')->forgetGuards();
         $url = $this->getJson('/api/v1/stock/movimientos/impresion?'.http_build_query($consulta), bearer(usuarioCon('stock.ver')))

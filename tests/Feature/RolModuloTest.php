@@ -17,7 +17,7 @@ function idsDe(string ...$claves): array
     return Permiso::whereIn('clave', $claves)->pluck('id')->all();
 }
 
-// Desde el tramo I, el alta, la edición y la baja van por la API; las pantallas siguen en la web.
+// El alta, la edición y la baja van por la API; las pantallas, en la web.
 
 test('crea un rol con sus permisos', function () {
     $this->postJson('/api/v1/roles', [
@@ -62,8 +62,7 @@ test('rechaza un rol de gestion sin permisos', function () {
 });
 
 test('acepta un rol de tienda sin permisos', function () {
-    // El rol Cliente es exactamente este caso: su ámbito es tienda y en la
-    // Etapa 1 no hay tienda.
+    // El rol Cliente es exactamente este caso.
     $this->postJson('/api/v1/roles', [
         'nombre'   => 'Visitante',
         'ambito'   => 'tienda',
@@ -139,10 +138,10 @@ test('elimina un rol sin usuarios', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Los endpoints de roles (tramo I)
+| Los endpoints de roles
 |--------------------------------------------------------------------------
 |
-| Leer con `rol.ver`, escribir con `rol.editar`, como en la web (C-2). Las dos
+| Leer con `rol.ver`, escribir con `rol.editar`. Las dos
 | mitades: sin el permiso del endpoint se deniega, y con él solo alcanza.
 |
 */
@@ -190,7 +189,7 @@ test('el listado trae los conteos y si se puede eliminar, derivado de los datos'
 
 /*
 |--------------------------------------------------------------------------
-| Las rutas web retiradas y los shells (tramo I)
+| Las rutas web retiradas y las páginas
 |--------------------------------------------------------------------------
 */
 
@@ -218,7 +217,7 @@ test('la ruta web retirada de roles ya no existe', function (string $metodo, str
         ->and(Rol::count())->toBe($antes);
 })->with('rutas web retiradas de roles');
 
-// Regla 37: la página llega con su estructura, y los datos por la API.
+// La página llega con su estructura, y los datos por la API.
 test('los shells de roles no traen datos de negocio', function () {
     $rol = Rol::create(['nombre' => 'Rol Reservado', 'descripcion' => 'Descripción reservada', 'ambito' => 'gestion', 'es_sistema' => false]);
     $rol->permisos()->sync(idsDe('venta.ver'));

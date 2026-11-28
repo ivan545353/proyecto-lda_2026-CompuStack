@@ -13,22 +13,14 @@ use App\Services\PrecioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Los impuestos (tramo F): traduce entre el contrato y PrecioService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()    listado en el orden del desglose, con cuántos productos usa cada alícuota
- *   show()     un impuesto, con el mismo conteo (dice si eliminarlo lo va a desactivar)
- *   store()    alta (201)
- *   update()   edición; el alcance no cambia
- *   destroy()  baja física, o desactivación si hay productos con esa alícuota
- */
+/** Endpoints de impuestos. */
 class ImpuestoController extends Controller
 {
     public function __construct(private PrecioService $service)
     {
     }
 
+    /** El listado en el orden del desglose, con cuántos productos usan cada alícuota. */
     public function index(PaginadoRequest $request): JsonResponse
     {
         $pagina = Impuesto::query()->conUso()->ordenados()
@@ -37,11 +29,13 @@ class ImpuestoController extends Controller
         return Paginado::respuesta($pagina, ImpuestoResource::class, []);
     }
 
+    /** Un impuesto, con cuántos productos lo usan. */
     public function show(Impuesto $impuesto): JsonResponse
     {
         return Recurso::respuesta(new ImpuestoResource($this->conUso($impuesto)));
     }
 
+    /** Crea un impuesto (201). */
     public function store(ImpuestoRequest $request): JsonResponse
     {
         $impuesto = $this->service->guardarImpuesto($request->validated());
@@ -53,6 +47,7 @@ class ImpuestoController extends Controller
         );
     }
 
+    /** Actualiza un impuesto; el alcance no cambia. */
     public function update(ImpuestoRequest $request, Impuesto $impuesto): JsonResponse
     {
         $impuesto = $this->service->guardarImpuesto($request->validated(), $impuesto);
@@ -64,7 +59,7 @@ class ImpuestoController extends Controller
         );
     }
 
-    /** No miente sobre lo que pasó: «eliminado» sólo si de verdad se borró la fila (regla 2). */
+    /** Borra o desactiva el impuesto y dice cuál de las dos. */
     public function destroy(Impuesto $impuesto): JsonResponse
     {
         $id      = $impuesto->id;
@@ -80,7 +75,7 @@ class ImpuestoController extends Controller
         );
     }
 
-    /** El mismo conteo que la fila del listado, para que la ficha y el alta tengan su forma (HL-115). */
+    /** El impuesto con el mismo conteo de uso que la fila del listado. */
     private function conUso(Impuesto $impuesto): Impuesto
     {
         return Impuesto::query()->conUso()->findOrFail($impuesto->id);

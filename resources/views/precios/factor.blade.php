@@ -2,7 +2,7 @@
 
 @use('App\Models\FactorCosto')
 
-{{-- Shell (regla 37): en la edición sólo llega el id; el factor lo trae pantallas/precios.js. --}}
+{{-- En la edición sólo llega el id; el factor lo trae pantallas/precios.js. --}}
 @php($esEdicion = isset($factorId))
 
 @section('title', $esEdicion ? 'Editar factor' : 'Nuevo factor')

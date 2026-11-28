@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 uses(RefreshDatabase::class);
 
 /**
- * Los pagos de la API (tramo G): iniciar, listar, consultar y el simulador. Lo ajeno es 404, y
+ * Los pagos de la API: iniciar, listar, consultar y el simulador. Lo ajeno es 404, y
  * el regreso de la app no confirma nada: sólo la consulta al proveedor.
  */
 

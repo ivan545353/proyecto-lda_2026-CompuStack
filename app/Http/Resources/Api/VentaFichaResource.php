@@ -15,15 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * La ficha de una venta (tramo H): lo del listado (regla 40), el cliente, los renglones congelados, las
- * entregas, los comprobantes de transferencia, los movimientos de dinero y `acciones`.
- *
- * `acciones` dice qué permite **el estado** (la tabla de transiciones y lo pendiente), no el permiso: eso
- * lo decide el `@can` de cada botón y la ruta en cada petición (regla 12). `cobro` y `devolucion` traen lo
- * que esas pantallas necesitan para armarse (HL-128, HL-131): sólo cuando el estado las admite.
- *
- * El disponible de un renglón viaja sólo en un presupuesto (en `faltante` si lo supera, y en `cotizacion_hoy`
- * para editarlo): es lo que la web ya le mostraba en la ficha y en el formulario, no el stock del producto.
+ * La ficha de una venta: lo del listado, el cliente, los renglones congelados, las entregas, los comprobantes
+ * de transferencia, los movimientos de dinero y `acciones`, que dice qué permite el estado (el permiso lo decide
+ * cada botón y la ruta). `cobro` y `devolucion` viajan sólo cuando el estado las admite. El disponible de un
+ * renglón viaja sólo en un presupuesto.
  *
  * @property Venta $resource
  */
@@ -33,7 +28,7 @@ class VentaFichaResource extends JsonResource
     {
         $venta      = $this->resource;
         $faltantes  = $venta->esPresupuesto() ? $venta->faltantesDeStock()->keyBy('id') : collect();
-        $pendientes = (int) $venta->lineas->sum(fn (VentaLinea $linea) => $linea->cantidadPendienteDeEntregar());
+        $pendientes = (int) $venta->lineas->sum(fn (VentaLinea $linea) => $venta->pendienteDeEntregar($linea));
         $acciones   = $this->acciones($venta, $pendientes);
 
         return [
@@ -74,7 +69,7 @@ class VentaFichaResource extends JsonResource
                 'cantidad'              => $linea->cantidad,
                 'cantidad_entregada'    => (int) ($linea->cantidad_entregada ?? 0),
                 'cantidad_devuelta'     => (int) $linea->cantidad_devuelta,
-                'pendiente_de_entregar' => $linea->cantidadPendienteDeEntregar(),
+                'pendiente_de_entregar' => $venta->pendienteDeEntregar($linea),
                 'pendiente_de_devolver' => $linea->cantidadPendienteDeDevolver(),
                 'precio_unitario'       => Importe::json($linea->precio_unitario),
                 'neto'                  => Importe::json($linea->neto),
@@ -117,7 +112,7 @@ class VentaFichaResource extends JsonResource
                 ->map(fn (string $metodo) => ['metodo' => $metodo, 'texto' => Pago::METODOS[$metodo]])
                 ->all(),
             'cobro'                => $acciones['cobrar'] ? [
-                // Por transferencia, el saldo se propone en transferencia: es lo que el pedido dijo (D-27).
+                // Por transferencia, el saldo se propone en transferencia: es lo que el pedido dijo.
                 'principal' => $venta->medio_pago === 'transferencia' ? 'transferencia' : 'efectivo',
                 'problemas' => $this->problemasDelCobro($venta),
             ] : null,
@@ -126,7 +121,11 @@ class VentaFichaResource extends JsonResource
         ];
     }
 
-    /** @return array<string, bool> */
+    /**
+     * Qué operaciones admite el estado de la venta.
+     *
+     * @return array<string, bool>
+     */
     private function acciones(Venta $venta, int $pendientes): array
     {
         $estado = $venta->estado;
@@ -136,9 +135,9 @@ class VentaFichaResource extends JsonResource
             'editar'         => $venta->esPresupuesto(),
             'recotizar'      => $venta->esPresupuesto(),
             'cobrar'         => MaquinaEstadosVenta::puede($estado, 'pagada'),
-            'entregar'       => MaquinaEstadosVenta::puede($estado, 'entregada'),
+            'entregar'       => MaquinaEstadosVenta::puedeEntregar($estado) && $pendientes > 0,
             // Con una sola unidad pendiente no hay parte que elegir.
-            'entregar_parte' => MaquinaEstadosVenta::puede($estado, 'entregada_parcial') && $pendientes > 1,
+            'entregar_parte' => MaquinaEstadosVenta::puedeEntregarEnParte($estado) && $pendientes > 1,
             'devolver'       => MaquinaEstadosVenta::puedeDevolver($estado),
             'cancelar'       => MaquinaEstadosVenta::puede($estado, 'cancelada'),
             'imprimir'       => $venta->sePuedeImprimir(),

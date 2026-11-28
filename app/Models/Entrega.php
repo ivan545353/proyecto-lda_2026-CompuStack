@@ -10,8 +10,7 @@ use LogicException;
 /**
  * Una entrega de mercadería de una venta: el comprobante interno de entrega.
  *
- * No es un remito RG 1415 ni lleva CAI; el porqué está en la migración y en
- * docs/modelo-datos.md. Es un hecho: no se modifica ni se borra.
+ * No es un remito RG 1415 ni lleva CAI. Es un hecho: no se modifica ni se borra.
  */
 class Entrega extends Model
 {

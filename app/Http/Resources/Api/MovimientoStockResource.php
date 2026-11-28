@@ -5,10 +5,7 @@ namespace App\Http\Resources\Api;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Un renglón del kardex (tramo F): lo que había, lo que se movió y lo que quedó, con su origen en
- * palabras del negocio. Nunca el nombre de una clase: `origen_texto` lo escribe el modelo.
- */
+/** Un renglón del kardex: lo que había, lo que se movió y lo que quedó, con su origen en palabras. */
 class MovimientoStockResource extends JsonResource
 {
     public function toArray(Request $request): array

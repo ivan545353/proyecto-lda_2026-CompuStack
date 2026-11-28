@@ -2,9 +2,8 @@
 
 @section('title', 'Orden de compra')
 
-{{-- Shell (tramo G, regla 37): la orden llega por `GET /api/v1/compras/{orden}`. Cada acción tiene su
-     `@can` (regla 12) y nace oculta; la muestra el JS si `acciones` dice que el estado la admite. Ninguna
-     de las dos cosas es autoridad: la API vuelve a decidir en cada petición. --}}
+{{-- La orden la trae pantallas/compras.js. Cada acción tiene su `@can` y nace oculta; la muestra el JS si
+     `acciones` dice que el estado la admite. --}}
 @section('content')
     <div data-pantalla="orden-compra" data-orden="{{ $orden->id }}" aria-busy="true">
     <a href="{{ route('compras.index') }}" class="btn btn-link link-dark px-0 mb-3">
@@ -153,7 +152,7 @@
         <h2 class="h5 mb-3">Acciones</h2>
 
         <div class="d-grid d-sm-flex flex-wrap gap-2 mb-3">
-            {{-- La ruta ya exige compra.ver: no hace falta otro @can. El PDF va por enlace firmado (D-22). --}}
+            {{-- La ruta ya exige compra.ver: no hace falta otro @can. El PDF va por enlace firmado. --}}
             <button type="button" class="btn btn-outline-dark" data-accion="imprimir" hidden>
                 <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Descargar el pedido
             </button>

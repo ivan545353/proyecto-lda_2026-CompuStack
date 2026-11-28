@@ -6,7 +6,7 @@ use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
-// GET /api/v1/tienda: lo que la tienda ofrece, para el bloque de confianza de Inicio (tramo J, HL-81).
+// GET /api/v1/tienda: lo que la tienda ofrece, para el bloque de confianza de Inicio.
 
 test('sin envío habilitado, la tienda ofrece sólo el retiro', function () {
     config(['tienda.envio.habilitado' => false]);

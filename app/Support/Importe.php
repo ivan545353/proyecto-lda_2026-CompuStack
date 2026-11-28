@@ -3,15 +3,11 @@
 namespace App\Support;
 
 /**
- * Conversión entre cómo escribe un importe el usuario y cómo lo guarda la base.
- *
- * Métodos:
- *   normalizar()      lo que escribió el usuario → "1500.50"
- *   paraFormulario()  "1500.50" → "1.500,50", para mostrar en un campo
- *   json()            1500.5 → "1500.50", la forma de un importe en la API
+ * Conversión entre cómo escribe un importe el usuario, cómo lo guarda la base y cómo viaja en la API.
  */
 final class Importe
 {
+    /** Lo que escribió el usuario («1.500,50») en la forma de la base («1500.50»). */
     public static function normalizar(mixed $valor): mixed
     {
         // null (campo vacío) o un número que ya viene como número
@@ -79,7 +75,7 @@ final class Importe
      * Un importe tal como viaja en la API: cadena, dos decimales, punto, sin miles.
      *
      * Cadena y no número porque un número JSON es `double` en Dart, y `decimal(12,2)`
-     * (A-17) no tiene que pasar por punto flotante en el camino. La app sólo formatea.
+     * no tiene que pasar por punto flotante en el camino. La app sólo formatea.
      * Como paraFormulario(), trabaja con float sólo para mostrar: no es el valor que
      * se guarda ni el que se calcula.
      */

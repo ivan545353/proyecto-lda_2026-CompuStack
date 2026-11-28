@@ -5,14 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Models\Proveedor;
 use Illuminate\Validation\Rule;
 
-/**
- * Los filtros del listado de proveedores: búsqueda, estado (tramo D, selectores del catálogo) y
- * canal de pedido (tramo E, la pantalla). Un filtro inválido es 422.
- *
- * Métodos:
- *   porPagina()  de a 20 por omisión
- *   criterios()  lo que se aplicó, normalizado
- */
+/** Los filtros del listado de proveedores: búsqueda, estado y canal de pedido. Uno inválido es 422. */
 class ProveedorFiltroRequest extends PaginadoRequest
 {
     public const POR_PAGINA = 20;
@@ -39,11 +32,13 @@ class ProveedorFiltroRequest extends PaginadoRequest
         ];
     }
 
+    /** De a 20 por omisión. */
     public function porPagina(): int
     {
         return $this->integer('por_pagina', self::POR_PAGINA);
     }
 
+    /** Los filtros aplicados, normalizados. */
     public function criterios(): array
     {
         return [

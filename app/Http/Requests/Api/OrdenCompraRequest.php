@@ -9,19 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Validación de la edición de un borrador de orden de compra (tramo G): la de la web, pasada a la API
- * sin cambiar ninguna regla. La ruta exige compra.editar.
- *
- * `estado` y `total_estimado` se declaran **prohibited**. El estado lo mueve la
- * máquina de estados y el total se deriva de las líneas; omitirlos los ignoraría en
- * silencio, y el intento de aprobar una orden mandando `estado=aprobada` en el
- * cuerpo desaparecería sin dejar rastro.
- *
- * Se deja afuera `aceptables()`, que la versión web arrastraba sin usar: `provistos()` lo reemplazó
- * (su docblock cuenta por qué).
- *
- * Métodos:
- *   loProvee()   el proveedor de la orden provee ese producto
+ * Valida la edición de un borrador de orden de compra. `estado` y `total_estimado` están prohibidos: los
+ * mueven la máquina de estados y las líneas.
  */
 class OrdenCompraRequest extends FormRequest
 {
@@ -38,20 +27,13 @@ class OrdenCompraRequest extends FormRequest
             return;
         }
 
-        // Una fila completamente vacía es una fila que el usuario agregó y no usó:
-        // se descarta, igual que un campo de texto vacío se trata como ausente. Si
-        // tiene **algo** cargado se conserva, para que la validación le diga qué le
-        // falta en lugar de borrarle lo que escribió.
+        // Una fila vacía se descarta; con algo cargado se conserva, para que la validación diga qué le falta.
         $lineas = array_values(array_filter(
             $lineas,
             fn ($linea) => is_array($linea) && collect($linea)->contains(fn ($valor) => filled($valor)),
         ));
 
-        // El costo se escribe "25.000,50" y la regla `numeric` espera "25000.50".
-        // Importe::normalizar() sólo acepta las formas con una única lectura posible
-        // y devuelve lo ambiguo sin tocar, para que la regla lo rechace en vez de
-        // adivinar: leer "1.500" como 1,5 guardaría un costo de mil quinientos
-        // pesos como uno con cincuenta sin reportar ningún error.
+        // "25.000,50" pasa a "25000.50"; lo ambiguo queda sin tocar para que la regla lo rechace.
         foreach ($lineas as $indice => $linea) {
             if (array_key_exists('costo_unitario', $linea)) {
                 $lineas[$indice]['costo_unitario'] = Importe::normalizar($linea['costo_unitario']);
@@ -93,25 +75,7 @@ class OrdenCompraRequest extends FormRequest
     private ?array $provistos = null;
 
     /**
-     * Los productos que el proveedor de la orden provee.
-     *
-     * No hay excepción para «el producto ya estaba en la orden», y eso es un
-     * cambio respecto de la primera versión. La excepción existía con el criterio de
-     * `ProductoRequest::referenciaActiva()` —una referencia que cambió después no
-     * puede volver inválido un registro existente—, pero acá **ese estado no se
-     * puede alcanzar**: este Form Request sirve sólo a la edición, sólo se edita un
-     * borrador, un borrador es una orden abierta, y
-     * `ProductoProveedorService::desvincular()` rechaza mientras haya un pedido en
-     * curso de ese par. Era lógica muerta, y la encontró el test que intentaba
-     * reproducir el caso.
-     *
-     * Consecuencia buscada: si alguien cambia el proveedor de un borrador y deja las
-     * líneas, se rechazan contra el proveedor nuevo. Es lo correcto —una orden no
-     * puede pedirle a alguien algo que no vende— y la pantalla filtra el selector
-     * para que no se llegue ahí por accidente.
-     *
-     * Se calcula una vez por petición y no una por línea: una orden de cincuenta
-     * productos haría cincuenta consultas de validación.
+     * Los productos que provee el proveedor de la orden, calculados una vez por petición.
      *
      * @return array<int, int>  producto_id => posición, para buscar con isset
      */
@@ -129,11 +93,7 @@ class OrdenCompraRequest extends FormRequest
             ->all();
     }
 
-    /**
-     * La pantalla ya filtra el selector a los productos del proveedor. Esto es la
-     * barrera, para una petición armada a mano o para un selector que quedó abierto
-     * mientras alguien desvinculaba el producto en otra pestaña.
-     */
+    /** Rechaza un producto que el proveedor de la orden no provee. */
     protected function loProvee(string $atributo, mixed $valor, Closure $fallar): void
     {
         if (! ctype_digit((string) $valor)) {

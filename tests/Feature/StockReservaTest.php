@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 /**
- * La reserva por la única puerta (tramo E, D-5, HL-4). El mostrador sigue en StockServiceTest,
- * que no se toca: `descontar()` sin `$deReserva` tiene que comportarse como antes.
+ * La reserva y la liberación por StockService. El mostrador está en StockServiceTest: `descontar()`
+ * sin `$deReserva` se comporta igual que siempre.
  */
 
 beforeEach(function () {

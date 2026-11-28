@@ -4,7 +4,7 @@
 
 @section('title', 'Panel general')
 
-{{-- Shell (tramo H, regla 37): los números, sus comparaciones, las dos series y el período llegan por
+{{-- Los números, sus comparaciones, las dos series y el período llegan por
      `GET /api/v1/panel/general`. Las tablas plegadas y el gráfico se llenan con las mismas filas. --}}
 @section('content')
     <div data-pantalla="panel" data-ruta="/panel/general" aria-busy="true">

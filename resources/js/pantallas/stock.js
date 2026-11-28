@@ -1,5 +1,5 @@
-// El kardex y el ajuste de inventario, por la API (tramo F de la Etapa 3). Los filtros siguen siendo un
-// GET a la misma pantalla; lo que se pide a la API es la consulta de la URL tal cual.
+// Pantallas del kardex y del ajuste de inventario. Los filtros son un GET a la misma pantalla, y a la
+// API se le pide la consulta de la URL tal cual.
 
 import { api } from '../api/cliente';
 import { cargando, completadoAlVolver, limpiarErrores } from '../api/estados';

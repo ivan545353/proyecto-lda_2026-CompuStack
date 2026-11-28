@@ -15,17 +15,8 @@ use App\Models\LoteAjuste;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El motor de precios conectado a la base: resuelve la cascada de ganancia,
- * arma el MotorPrecios con la parametrización vigente, y escribe el precio
- * dejando su asiento en el historial.
-
- * Métodos:
- *   calcular()      el desglose de un producto, sin guardar
- *   simular()       el desglose de un costo suelto, sin producto
- *   gananciaDe()    la cascada producto → categoría y sus padres → global
- *   recalcular()    recalcula y asienta; devuelve cuál de los cuatro casos fue
- *   fijarPrecios()  escribe dos precios dados y asienta el cambio, con su lote si lo tiene
- *   motor()         el MotorPrecios armado para una alícuota de IVA
+ * Los precios: resuelve la ganancia en cascada, arma el MotorPrecios con la parametrización vigente
+ * y escribe cada precio con su fila en el historial. También administra impuestos y factores.
  */
 class PrecioService
 {
@@ -71,10 +62,7 @@ class PrecioService
         return $this->motor($alicuotaIva)->calcular($costoNeto, $ganancia);
     }
 
-    /**
-     * La ganancia que le toca al producto: la suya, la de su categoría o la de
-     * alguna categoría de arriba, y si ninguna define, la global.
-     */
+    /** La ganancia del producto: la suya, la de su categoría o una de arriba, o si no, la global. */
     public function gananciaDe(Producto $producto): string
     {
         if ($producto->ganancia !== null) {
@@ -99,7 +87,7 @@ class PrecioService
     }
 
     /**
-     * Recalcula el precio del producto desde los factores.
+     * Recalcula el precio del producto desde los factores y asienta el cambio.
      *
      * @return string  MANUAL, SIN_COSTO, SIN_CAMBIO o APLICADO
      */
@@ -109,8 +97,7 @@ class PrecioService
             return self::MANUAL;
         }
 
-        // Con costo cero el cálculo daría cero, y un precio cero es regalar el
-        // producto. No hay precio que afirmar hasta que entre mercadería.
+        // Con costo cero el precio daría cero: no hay precio hasta que entre mercadería.
         if ((float) $producto->costo_promedio <= 0) {
             return self::SIN_COSTO;
         }
@@ -127,7 +114,8 @@ class PrecioService
     }
 
     /**
-     * Escribe los dos precios y asienta el cambio.
+     * Escribe los dos precios y asienta el cambio, con su lote si lo tiene.
+     *
      * @param  array<string, float|string|null>  $economia
      * @return string  SIN_CAMBIO o APLICADO
      */
@@ -190,10 +178,7 @@ class PrecioService
         );
     }
 
-    /**
-     * El precio de lista que le corresponde a un precio de contado tipeado a mano.
-     *
-     */
+    /** El precio de lista que le corresponde a un precio de contado tipeado a mano. */
     public function listaDesdeContado(float|string $contado): float
     {
         $recargo = 1 + ((float) $this->politica()->recargo_lista / 100);
@@ -201,21 +186,13 @@ class PrecioService
         return $this->redondeador()->redondear((float) $contado * $recargo);
     }
 
-    /**
-     * El desglose de un importe que ya se cobró, con los impuestos vigentes para
-     * esa alícuota. Es lo que la línea de venta congela.
-     */
+    /** El desglose de un importe ya cobrado, con los impuestos vigentes para esa alícuota. */
     public function desglosarImporte(float|string $total, float|string $alicuotaIva): array
     {
         return $this->motor($alicuotaIva)->descomponer($total);
     }
 
-    /**
-     * Asienta el precio con el que nace un producto.
-     *
-     * Los anteriores van en cero: antes del alta no había precio. Es lo que hace
-     * que el historial se pueda leer completo desde la primera fila.
-     */
+    /** Asienta el precio con el que nace un producto, con los anteriores en cero. */
     public function asentarAlta(Producto $producto, ?User $usuario): void
     {
         HistorialPrecio::create([
@@ -247,9 +224,7 @@ class PrecioService
 
         return [
             [
-                // Si la alícuota se dio de baja del catálogo el producto sigue
-                // teniéndola, y el desglose la nombra por su número en vez de
-                // quedarse sin nombre.
+                // Una alícuota dada de baja se nombra por su número.
                 'nombre'      => $this->catalogoIva()[$clave] ?? "IVA {$clave} %",
                 'alicuota'    => $clave,
                 'comprobante' => 'iva',
@@ -329,6 +304,8 @@ class PrecioService
     }
 
     /**
+     * Borra el impuesto, o lo desactiva si hay productos con esa alícuota.
+     *
      * @return bool  true si se borró la fila, false si sólo se desactivó
      */
     public function eliminarImpuesto(Impuesto $impuesto): bool
@@ -344,14 +321,7 @@ class PrecioService
         return true;
     }
 
-    /**
-     * Si hay productos con esa alícuota.
-     *
-     * Sólo tiene sentido para los de alcance 'producto': un impuesto general
-     * no lo referencia ninguna fila, vive adentro del precio ya calculado, y
-     * el desglose congelado del renglón guarda su nombre. Borrarlo no deja
-     * nada colgando.
-     */
+    /** Si hay productos con esa alícuota; un impuesto general nunca está en uso. */
     public function estaEnUso(Impuesto $impuesto): bool
     {
         return $impuesto->alcance === 'producto'
@@ -375,22 +345,14 @@ class PrecioService
         });
     }
 
-    /**
-     * Baja física, y no lógica como la del impuesto.
-     *
-     * Un factor de costo no lo referencia ninguna fila: ni el producto, ni la
-     * línea de venta, que congela impuestos y no factores porque los factores
-     * no van en el comprobante. Los precios que ya lo tenían adentro siguen
-     * como están hasta que se recalculen, y eso lo dice el mensaje.
-     */
+    /** Borra el factor: ninguna fila lo referencia, y los precios siguen igual hasta recalcularse. */
     public function eliminarFactor(FactorCosto $factor): void
     {
         DB::transaction(fn () => $factor->delete());
     }
 
     /**
-     * Cuántos productos usan cada alícuota, para que la pantalla muestre qué
-     * se rompe al dar una de baja. Lo cuenta la base, en una sola consulta (A-26).
+     * Cuántos productos usan cada alícuota, en una sola consulta.
      *
      * @return Collection<string, int>
      */

@@ -6,11 +6,7 @@ use App\Models\Impuesto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Un impuesto (tramo F). La alícuota es cadena como un importe (regla 13). `productos` dice cuántos la
- * usan y sólo viaja en una alícuota de IVA contada con `conUso()`: un impuesto general no lo referencia
- * ninguna fila. Con `productos > 0`, eliminarlo lo desactiva.
- */
+/** Un impuesto; `productos` viaja en una alícuota de IVA contada con `conUso()`. */
 class ImpuestoResource extends JsonResource
 {
     public function toArray(Request $request): array

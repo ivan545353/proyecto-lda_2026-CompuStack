@@ -54,8 +54,7 @@ test('el alta con el mismo producto dos veces se rechaza en vez de fusionarse', 
     $proveedor = Proveedor::factory()->create();
     $producto  = Producto::factory()->create();
 
-    // Fusionar obligaría a descartar uno de los dos costos en silencio, que es
-    // M-31 con otra ropa. Y la base lo impide igual con su UNIQUE.
+    // Fusionar obligaría a descartar uno de los dos costos en silencio; la base lo impide igual con su UNIQUE.
     expect(fn () => $this->service->crearBorrador(datosDeOrdenCompra($proveedor, [
         lineaDeOrden($producto, 4, 25000),
         lineaDeOrden($producto, 2, 30000),
@@ -90,8 +89,7 @@ test('editar un borrador reemplaza las lineas y recalcula el total', function ()
         lineaDeOrden($nuevo, 3, 5000),
     ]));
 
-    // En borrador ninguna línea tiene cantidad recibida, así que reemplazarlas no
-    // pierde nada. Es la misma técnica que el SaleDao original usaba mal.
+    // En borrador ninguna línea tiene cantidad recibida, así que reemplazarlas no pierde nada.
     expect($orden->lineas)->toHaveCount(1)
         ->and($orden->lineas->first()->producto_id)->toBe($nuevo->id)
         ->and($orden->total_estimado)->toBe('15000.00');
@@ -666,7 +664,6 @@ test('una canasta sin productos elegidos no devuelve nada', function () {
     Producto::factory()->conStock(0)->conProveedor(Proveedor::factory()->create(), costo: 1000)
         ->create(['stock_minimo' => 5]);
 
-    // Sin la guarda del caso vacío, conIds() no recortaría y esto devolvería todo
-    // lo que hay que reponer: es la trampa que el tramo F dejó anotada.
+    // Sin la guarda del caso vacío, conIds() no recortaría y esto devolvería todo lo que hay que reponer.
     expect($this->service->lineasSugeridas([]))->toBe([]);
 });

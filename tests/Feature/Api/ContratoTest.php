@@ -14,7 +14,7 @@ uses(RefreshDatabase::class);
 
 /*
 |--------------------------------------------------------------------------
-| El contrato de errores de api/* (docs/api.md §6.3)
+| El contrato de errores de api/*
 |--------------------------------------------------------------------------
 |
 | Las rutas de prueba se definen dentro de cada test y llevan el grupo `api`,

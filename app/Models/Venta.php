@@ -14,53 +14,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use LogicException;
 
-/**
- * Venta: el documento comercial, del presupuesto a la entrega.
- * 
- * Relaciones:
- *   cliente()      BelongsTo   a quién se le vende; null = consumidor final
- *   usuario()      BelongsTo   el vendedor; null en las ventas online de la Etapa 2
- *   lineas()       HasMany     qué se vendió, con el precio congelado
- *   pagos()        HasMany     con qué se cobró; el cajero vive en la fila del pago
- *   movimientos()  MorphMany   lo que salió del depósito por esta venta
- *   carrito()      BelongsTo   el carrito de la tienda del que nació; null en el mostrador
- *   intentosPago() HasMany     los intentos de pago por pasarela (tramo G)
- *
- * Pertenencia (API): delCliente($cliente)   los pedidos de la tienda de ese cliente; siempre filtra
- *
- * Scopes (uno por filtro del listado; el contrato está declarado acá y en
- * VentaFiltroRequest):
- *   ?q=            → buscar($texto)        número de venta o razón social del cliente
- *   ?estado=       → conEstado($estado)    lista cerrada de ESTADOS
- *   ?cliente_id=   → deCliente($id)
- *   ?vendedor_id=  → deVendedor($id)       quién vendió, no quién cobró
- *   ?canal=        → deCanal($canal)       mostrador u online
- *   ?pago=         → dePago($filtro)       transferencias por revisar (tramo L)
- *   ?desde=        → desde($fecha)         por fecha de emisión, inclusive
- *   ?hasta=        → hasta($fecha)
- *
- * Métodos:
- *   numeroDe()             el formato del número, para quien tiene el id y no el modelo
- *   numeroFormateado()     V-00042
- *   estadoTexto()          el texto de pantalla del estado
- *   estadoClase()          la clase del badge; el texto viaja siempre con él
- *   esPresupuesto()        el único estado en el que la venta se edita
- *   descuentoPorcentaje()  el porcentaje, derivado del monto guardado
- *   pagado()               cuánta plata quedó de esta venta, sumada en la base
- *   saldo()                lo que falta cobrar; se lee DESPUÉS del lock
- *   situacionDelPago()     la situación del pago, derivada; elige el texto para el cliente
- *   estadoDelPago()        aprobado, pendiente, en_revision, rechazado o sin_cobrar (tramo G)
- *   tienePendientesDeDevolver()  si queda algo sin devolver; de acá sale el estado
- *   clienteTexto()         «Sin identificar» cuando no hay cliente
-
- */
+/** Venta: el documento comercial, del presupuesto a la entrega, del mostrador o de la tienda. */
 class Venta extends Model
 {
     use HasFactory;
 
-    /**
-     * Estados, con su texto para la pantalla. La clave es el valor del ENUM.
-     */
+    /** Estados, con su texto para la pantalla. La clave es el valor del ENUM. */
     public const ESTADOS = [
         'presupuesto'       => 'Presupuesto',
         'pendiente_pago'    => 'Pendiente de pago',
@@ -75,7 +34,7 @@ class Venta extends Model
         'devuelta'          => 'Devuelta',
     ];
 
-    // `pendiente_pago` entra con la tienda (tramo F, D-2): el cajero tiene que poder filtrar los pedidos.
+    // `pendiente_pago` está para que el cajero pueda filtrar los pedidos de la tienda.
     public const ESTADOS_EN_USO = [
         'presupuesto', 'pendiente_pago', 'pagada', 'entregada_parcial', 'entregada', 'cancelada', 'devuelta_parcial', 'devuelta',
     ];
@@ -87,7 +46,7 @@ class Venta extends Model
 
     public const ESTADOS_SIN_COBRO = ['presupuesto', 'pendiente_pago', 'cancelada'];
 
-    /** Filtros del listado por la situación del pago, con su texto (tramo L, D-27). */
+    /** Filtros del listado por la situación del pago, con su texto. */
     public const FILTROS_PAGO = [
         'transferencia_en_revision' => 'Transferencias por revisar',
     ];
@@ -154,9 +113,7 @@ class Venta extends Model
         return $this->hasMany(VentaLinea::class, 'venta_id');
     }
     
-    /**
-     * Con qué se cobró.
-     */
+    /** Con qué se cobró. */
     public function pagos(): HasMany
     {
         return $this->hasMany(Pago::class, 'venta_id');
@@ -169,19 +126,19 @@ class Venta extends Model
     }
 
 
-    /** El carrito de la tienda del que nació el pedido (D-8). */
+    /** El carrito de la tienda del que nació el pedido. */
     public function carrito(): BelongsTo
     {
         return $this->belongsTo(Carrito::class, 'carrito_id');
     }
 
-    /** Cada intento de pagar el pedido por una pasarela (tramo G). */
+    /** Cada intento de pagar el pedido por una pasarela. */
     public function intentosPago(): HasMany
     {
         return $this->hasMany(IntentoPago::class, 'venta_id');
     }
 
-    /** Los comprobantes de transferencia que cargó el comprador (tramo L, D-27). */
+    /** Los comprobantes de transferencia que cargó el comprador. */
     public function comprobantesTransferencia(): HasMany
     {
         return $this->hasMany(ComprobanteTransferencia::class, 'venta_id');
@@ -210,9 +167,7 @@ class Venta extends Model
     // Lectura
     // ------------------------------------------------------------------
 
-    /**
-     * El formato del número, a partir del id.
-     */
+    /** El formato del número (V-00042), a partir del id. */
     public static function numeroDe(int|string $id): string
     {
         return 'V-'.str_pad((string) $id, 5, '0', STR_PAD_LEFT);
@@ -238,9 +193,7 @@ class Venta extends Model
         return $this->estado !== 'cancelada';
     }
 
-    /**
-     * El porcentaje de descuento que se cargó, derivado del monto.
-     */
+    /** El porcentaje de descuento que se cargó, derivado del monto. */
     public function descuentoPorcentaje(): float
     {
         $subtotal = (float) $this->subtotal;
@@ -250,25 +203,21 @@ class Venta extends Model
             : 0.0;
     }
 
-    /**
-     * Cuánta plata quedó de esta venta.
-     */
+    /** Cuánta plata quedó de esta venta, sumada en la base. */
     public function pagado(): float
     {
         return round((float) $this->pagos()->sum('monto'), 2);
     }
 
-    /**
-     * Lo que falta cobrar.
-     */
+    /** Lo que falta cobrar; para validar un cobro, se lee con la venta bloqueada. */
     public function saldo(): float
     {
         return round((float) $this->total - $this->pagado(), 2);
     }
     
     /**
-     * En qué situación está el pago del pedido, derivada de los datos (regla 9, plan tramo G).
-     * Es más fina que `estadoDelPago()`: las tres formas de «pendiente» se dicen distinto.
+     * En qué situación está el pago del pedido, derivada de los datos. Es más fina que `estadoDelPago()`:
+     * las tres formas de «pendiente» se dicen distinto.
      *
      * @return 'pagado'|'contado'|'falta_comprobante'|'esperando'|'en_revision'|'rechazado'|'falta_pagar'|'sin_cobrar'
      */
@@ -301,7 +250,11 @@ class Venta extends Model
         };
     }
 
-    /** @return 'aprobado'|'pendiente'|'en_revision'|'rechazado'|'sin_cobrar' */
+    /**
+     * El estado del pago para el contrato, agrupando las situaciones.
+     *
+     * @return 'aprobado'|'pendiente'|'en_revision'|'rechazado'|'sin_cobrar'
+     */
     public function estadoDelPago(): string
     {
         return match ($this->situacionDelPago()) {
@@ -313,9 +266,7 @@ class Venta extends Model
         };
     }
 
-    /**
-     * ¿Queda algo sin devolver?
-     */
+    /** ¿Queda algo sin devolver? */
     public function tienePendientesDeDevolver(): bool
     {
         return $this->lineas->contains(
@@ -323,17 +274,39 @@ class Venta extends Model
         );
     }
 
-    /** El único lugar que decide si una venta quedó entregada del todo o en parte (invariante 9). */
+    /**
+     * El único lugar que decide en qué estado queda una venta después de una entrega: del todo o en parte, salvo
+     * que ya tuviera devoluciones, que no se borran al entregar lo que faltaba.
+     */
     public function estadoDeEntrega(): string
     {
-        return $this->lineas->contains(fn (VentaLinea $linea) => $linea->cantidadPendienteDeEntregar() > 0)
+        if ($this->estado === 'devuelta_parcial') {
+            return 'devuelta_parcial';
+        }
+
+        return $this->lineas->contains(fn (VentaLinea $linea) => $this->pendienteDeEntregar($linea) > 0)
             ? 'entregada_parcial'
             : 'entregada';
-}
+    }
+
+    /**
+     * Lo que falta entregar de una línea. En una venta devuelta en parte antes de que se registraran las
+     * entregas no consta qué salió, así que no se ofrece entregar nada de esa línea.
+     */
+    public function pendienteDeEntregar(VentaLinea $linea): int
+    {
+        return $this->noConstaLoEntregado($linea) ? 0 : $linea->cantidadPendienteDeEntregar();
+    }
+
+    /** ¿Es una línea sin registro de entregas de una venta devuelta en parte? */
+    public function noConstaLoEntregado(VentaLinea $linea): bool
+    {
+        return $this->estado === 'devuelta_parcial' && $linea->cantidad_entregada === null;
+    }
 
     /**
      * Los renglones que piden más unidades de las que hay disponibles hoy. Un pedido con reserva
-     * cuenta las suyas como propias: si no, avisaría faltantes de lo que él mismo retiene (§1.3 C).
+     * cuenta las suyas como propias: si no, avisaría faltantes de lo que él mismo retiene.
      *
      * @return Collection<int, VentaLinea>
      */
@@ -357,17 +330,13 @@ class Venta extends Model
         return $this->canal === 'online';
     }
 
-    /**
-     * A quién se le vendió, para la pantalla y para el documento.
-     */
+    /** A quién se le vendió, para la pantalla y para el documento. */
     public function clienteTexto(): string
     {
         return $this->cliente?->razon_social ?? 'Sin identificar';
     }
 
-    /**
-     * Clase del badge de estado.
-     */
+    /** Clase del badge de estado. */
     public function estadoClase(): string
     {
         return match ($this->estado) {
@@ -381,22 +350,14 @@ class Venta extends Model
         };
     }
 
-     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
     // Filtros
     //
-    // Un scope por parámetro de la URL, con el mismo nombre declarado acá y en
-    // VentaFiltroRequest. Es la corrección de fondo de A-24: el original mandaba
-    // filtros que el DAO no leía y nunca funcionaron, porque no había ningún lugar
-    // donde constara qué filtros acepta el listado.
-    //
-    // Las columnas van calificadas con `ventas.` aunque hoy no haya ningún join:
-    // `buscar()` arma una subconsulta sobre `clientes`, y una columna sin calificar
-    // en ese contexto es una ambigüedad esperando a que alguien agregue un join.
+    // Las columnas van calificadas con `ventas.`: `buscar()` arma una subconsulta
+    // sobre `clientes`, y una columna sin calificar sería ambigua.
     // ------------------------------------------------------------------
 
-    /**
-     * Busca por número de venta o por razón social del cliente.
-     */
+    /** Busca por número de venta o por razón social del cliente. */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
         return $query->when(filled($texto), function (Builder $query) use ($texto) {
@@ -413,9 +374,7 @@ class Venta extends Model
         });
     }
 
-    /**
-     * Filtro por estado.
-     */
+    /** Filtra por estado. */
     public function scopeConEstado(Builder $query, ?string $estado): Builder
     {
         return $query->when(
@@ -433,8 +392,8 @@ class Venta extends Model
     }
 
     /**
-     * Los pedidos de la tienda de este cliente: la pertenencia de la API (HL-70). No es
-     * `deCliente()`, que es un filtro del listado y sin valor no filtra; éste siempre filtra.
+     * Los pedidos de la tienda de este cliente. No es `deCliente()`, que es un filtro del listado y sin valor
+     * no filtra: éste siempre filtra.
      */
     public function scopeDelCliente(Builder $query, Cliente $cliente): Builder
     {
@@ -442,8 +401,8 @@ class Venta extends Model
     }
 
     /**
-     * Mis pedidos (tramo H): del más nuevo al más viejo, con lo que el listado lee ya traído
-     * (el último intento y las unidades, sumadas por la base). Sin ficha de cliente, ninguno.
+     * «Mis pedidos»: del más nuevo al más viejo, con el último intento y las unidades ya traídos. Sin ficha
+     * de cliente, ninguno.
      */
     public static function paginaDelCliente(?Cliente $cliente, int $pagina, int $porPagina): LengthAwarePaginator
     {
@@ -456,9 +415,7 @@ class Venta extends Model
             ->paginate($porPagina, ['ventas.*'], 'pagina', $pagina);
     }
 
-    /**
-     * Quién vendió.
-     */
+    /** Filtra por quién vendió, no por quién cobró. */
     public function scopeDeVendedor(Builder $query, int|string|null $id): Builder
     {
         return $query->when(
@@ -487,9 +444,7 @@ class Venta extends Model
         );
     }
 
-    /**
-     * Desde la fecha, inclusive.
-     */
+    /** Desde la fecha de emisión, inclusive. */
     public function scopeDesde(Builder $query, ?string $fecha): Builder
     {
         return $query->when(
@@ -498,9 +453,7 @@ class Venta extends Model
         );
     }
 
-    /** Hasta la fecha, inclusive. Ver el comentario de scopeDesde().
-    * 
-    */
+    /** Hasta la fecha de emisión, inclusive. */
     public function scopeHasta(Builder $query, ?string $fecha): Builder
     {
         return $query->when(

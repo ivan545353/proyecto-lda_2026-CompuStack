@@ -7,11 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una venta en el listado de la administración (tramo H). `editable` lo decide el modelo: sólo un
- * presupuesto se edita. `sin_stock` es la insignia del listado: un presupuesto con algún renglón que
- * supera el disponible de hoy, contado por la base (`faltantes_count`, A-26); una venta cobrada no la
- * lleva aunque el stock ya no alcance, porque esa mercadería ya salió. Las dos claves sólo vienen en
- * el listado, que es el que cuenta.
+ * Una venta en el listado de la administración. `sin_stock` marca un presupuesto con algún renglón que supera
+ * el disponible de hoy, contado por la base; una venta cobrada no la lleva, porque esa mercadería ya salió.
  */
 class VentaResource extends JsonResource
 {

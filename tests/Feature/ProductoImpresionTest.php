@@ -11,8 +11,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolPermisoSeeder::class);
 
-    // Desde el tramo D se imprime por la API (D-22): el endpoint da el enlace firmado y el
-    // navegador lo abre sin credencial. Esto es pedir el enlace y abrirlo.
+    // Se pide el enlace firmado a la API y se abre sin credencial, como el navegador.
     $this->imprimir = function (array $consulta = [], ?\App\Models\User $usuario = null) {
         $url = $this->getJson('/api/v1/productos/impresion?'.http_build_query($consulta), bearer($usuario ?? usuarioCon('producto.ver')))
             ->assertOk()->json('datos.url');

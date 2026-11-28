@@ -22,8 +22,7 @@ beforeEach(function () {
 | Los dos informes que salieron del panel
 |--------------------------------------------------------------------------
 |
-| Las tres reglas que PanelServiceTest fijaba sobre el ranking y los más vendidos se
-| mudaron acá con el tramo L, contra las consultas que ahora se paginan.
+| Las reglas del ranking y de los más vendidos, contra las consultas que se paginan.
 |
 */
 

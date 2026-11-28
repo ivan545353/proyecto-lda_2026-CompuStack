@@ -21,8 +21,8 @@ use Illuminate\Support\Str;
 uses(RefreshDatabase::class);
 
 /**
- * `PagoService::acreditarIntento()` (tramo G, HL-3): el pago de la pasarela, sin cajero. Aparte de
- * `PagoServiceTest` (Etapa 1), que sigue fijando que `cobrar()` no cambió.
+ * `PagoService::acreditarIntento()`: el pago de la pasarela, sin cajero. Aparte de
+ * `PagoServiceTest`, que fija `cobrar()`.
  */
 
 beforeEach(function () {
@@ -160,7 +160,7 @@ test('la ficha de la venta dice que el pago es del simulador', function () {
     $venta = ($this->tiendaPedido)(($this->tiendaProducto)(), 1);
     $this->pagos->acreditarIntento(($this->tiendaIntento)($venta));
 
-    // Tramo H: la ficha es un shell; el medio del pago llega por la API.
+    // El medio del pago llega a la ficha por la API.
     $this->getJson("/api/v1/ventas/{$venta->id}", bearer(admin()))
         ->assertOk()
         ->assertJsonPath('datos.pagos.0.metodo_texto', 'Simulador — no es cobro real');

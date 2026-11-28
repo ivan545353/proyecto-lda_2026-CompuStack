@@ -10,8 +10,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * El simulador de pagos: no es un cobro real (D-13). Sus rutas existen sólo con
- * `tienda.pagos.simulador` encendido. Un intento ajeno es 404.
+ * El simulador de pagos: no es un cobro real. Sus rutas existen sólo con `tienda.pagos.simulador`
+ * encendido. Un intento ajeno es 404.
  */
 class SimuladorController extends Controller
 {
@@ -19,11 +19,13 @@ class SimuladorController extends Controller
     {
     }
 
+    /** Aprueba un intento pendiente del simulador. */
     public function aprobar(Request $request, int $intento): JsonResponse
     {
         return $this->resolver($request, $intento, 'aprobado', 'El simulador aprobó el pago.');
     }
 
+    /** Rechaza un intento pendiente del simulador. */
     public function rechazar(Request $request, int $intento): JsonResponse
     {
         return $this->resolver($request, $intento, 'rechazado', 'El simulador rechazó el pago.');

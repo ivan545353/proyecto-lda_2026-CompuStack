@@ -26,7 +26,7 @@ function cuentaCon(string $password, array $sobreescribir = []): User
     );
 }
 
-// Desde el tramo I el cambio va por la API (PUT /api/v1/yo/contrasena); la pantalla sigue en la web.
+// El cambio va por la API (PUT /api/v1/yo/contrasena); la pantalla, en la web.
 function cambioDeContrasena($test, User $usuario, array $datos, ?array $credencial = null)
 {
     app('auth')->forgetGuards();
@@ -36,18 +36,15 @@ function cambioDeContrasena($test, User $usuario, array $datos, ?array $credenci
 
 /*
 |--------------------------------------------------------------------------
-| M-21: siempre hay un camino para cambiar la contraseña
+| Siempre hay un camino para cambiar la contraseña
 |--------------------------------------------------------------------------
-|
-| `resetPass` bloqueaba el login y no existía ninguna pantalla para
-| restablecer la clave: la cuenta quedaba en un estado del que no se salía.
 |
 */
 
 test('un usuario sin ningun permiso puede cambiar su contrasena', function () {
-    // El test central de M-21. Si esta ruta llevara un `can:`, un rol al que se
-    // le olvidara ese permiso dejaría a su gente sin salida, que es el hallazgo
-    // otra vez. usuarioCon() sin argumentos crea un rol sin ningún permiso.
+    // Si esta ruta llevara un `can:`, un rol al que se le olvidara ese permiso
+    // dejaría a su gente sin salida. usuarioCon() sin argumentos crea un rol sin
+    // ningún permiso.
     $usuario = usuarioCon();
     $usuario->update(['password' => 'Vieja12345']);
 
@@ -90,7 +87,7 @@ test('la contrasena nueva sirve para entrar y la vieja no', function () {
         'password_confirmation' => 'Nueva67890',
     ])->assertOk()->json('datos.credencial');
 
-    // Salir e ingresar van por la API desde el tramo C (D-30). Se sale con la credencial rotada.
+    // Salir e ingresar van por la API. Se sale con la credencial rotada.
     app('auth')->forgetGuards();
     $this->deleteJson('/api/v1/sesion', [], ['Authorization' => "Bearer {$nueva}"])->assertNoContent();
 
@@ -115,8 +112,8 @@ test('cambiar la contrasena no cierra la sesion propia', function () {
         'password_confirmation' => 'Nueva67890',
     ], $credencial)->assertOk()->json('datos.credencial');
 
-    // Tramo I (HL-132): el servidor revoca la credencial del pedido y devuelve otra, que el módulo
-    // central guarda. Era el session()->regenerate(): la sesión sigue, con un identificador nuevo.
+    // El servidor revoca la credencial del pedido y devuelve otra, que el módulo central guarda:
+    // la sesión sigue, con un identificador nuevo.
     app('auth')->forgetGuards();
     $this->getJson('/api/v1/yo', ['Authorization' => "Bearer {$nueva}"])
         ->assertOk()
@@ -144,7 +141,7 @@ test('sin sesion no se llega a la pantalla', function () {
 });
 
 test('una cuenta desactivada no cambia su contrasena', function () {
-    // La cuenta activa se revalida en cada pedido, no sólo en el ingreso (A-5):
+    // La cuenta activa se revalida en cada pedido, no sólo en el ingreso:
     // en la API, `api.cuenta_activa`. Si le quitaron el acceso, no hace nada.
     $usuario = cuentaCon('Vieja12345', ['activo' => false]);
 
@@ -214,7 +211,7 @@ test('la contrasena nueva no puede ser igual a la actual', function () {
 
 /*
 |--------------------------------------------------------------------------
-| C-1 y limpieza
+| La contraseña no se expone, y la limpieza
 |--------------------------------------------------------------------------
 */
 
@@ -240,7 +237,7 @@ test('la pantalla no trae la contrasena escrita en el formulario', function () {
         ->assertDontSee('Vieja12345')
         ->assertDontSee('value="corta"', false)
         ->assertDontSee($usuario->password, false)
-        // Shell (regla 37): ni el correo de la cuenta llega en la página; lo trae el JS de /yo.
+        // Ni el correo de la cuenta llega en la página; lo trae el JS de /yo.
         ->assertDontSee($usuario->email);
 });
 
@@ -267,7 +264,7 @@ test('el cambio borra los tokens de restablecimiento pendientes', function () {
 
 /*
 |--------------------------------------------------------------------------
-| Las rutas web retiradas (tramo I)
+| Las rutas web retiradas
 |--------------------------------------------------------------------------
 */
 

@@ -9,18 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use LogicException;
 
-/**
- * Kardex: el libro de movimientos de stock.
- *
- * MovimientoFiltroRequest):
- *   ?producto_id=  → deProducto($id)    el kardex de un producto
- *   ?tipo=         → deTipo($tipo)      lista cerrada de TIPOS
- *   ?usuario_id=   → deUsuario($id)     quién lo registró
- *   ?canal=        → deCanal($canal)    el canal de la venta: mostrador o tienda online (HL-85)
- *   ?desde=        → desde($fecha)      desde esa fecha, inclusive
- *   ?hasta=        → hasta($fecha)      hasta esa fecha, inclusive
- *
- */
+/** Un renglón del kardex: un movimiento de stock, con su origen y quién lo registró. */
 class MovimientoStock extends Model
 {
     /** Tipos de movimiento, con su texto para la pantalla. */
@@ -86,9 +75,7 @@ class MovimientoStock extends Model
         return self::TIPOS[$this->tipo] ?? $this->tipo;
     }
 
-    /**
-     * De dónde salió el movimiento, en palabras del negocio.
-     */
+    /** De dónde salió el movimiento, en palabras del negocio. */
     public function origenTexto(): ?string
     {
         if ($this->origen_type === null) {
@@ -105,7 +92,7 @@ class MovimientoStock extends Model
         };
     }
 
-    /** Quién lo registró, en palabras; un cobro de la tienda sin cajero lo hizo la pasarela (HL-85). */
+    /** Quién lo registró, en palabras; un cobro de la tienda sin cajero lo hizo la pasarela. */
     public function registradoPorTexto(): string
     {
         if ($this->usuario) {
@@ -137,18 +124,17 @@ class MovimientoStock extends Model
         return $this->cantidad > 0;
     }
 
-    /**
-     * El stock que había antes del movimiento.
-     */
+    /** El stock que había antes del movimiento. */
     public function getStockAnteriorAttribute(): int
     {
         return $this->stock_resultante - $this->cantidad;
     }
 
-        // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
     // Filtros
     // ------------------------------------------------------------------
 
+    /** Filtra por producto. */
     public function scopeDeProducto(Builder $query, int|string|null $id): Builder
     {
         return $query->when(
@@ -157,9 +143,7 @@ class MovimientoStock extends Model
         );
     }
 
-    /**
-     * Filtro por tipo.
-     */
+    /** Filtra por tipo de movimiento; uno fuera de la lista no filtra. */
     public function scopeDeTipo(Builder $query, ?string $tipo): Builder
     {
         return $query->when(
@@ -179,7 +163,7 @@ class MovimientoStock extends Model
         );
     }
 
-    /** Quién registró el movimiento. Es la pregunta literal de A-13. */
+    /** Filtra por quién registró el movimiento. */
     public function scopeDeUsuario(Builder $query, int|string|null $id): Builder
     {
         return $query->when(
@@ -188,9 +172,7 @@ class MovimientoStock extends Model
         );
     }
 
-    /**
-     * Desde la fecha, inclusive.
-     */
+    /** Desde la fecha, inclusive. */
     public function scopeDesde(Builder $query, ?string $fecha): Builder
     {
         return $query->when(
@@ -199,7 +181,7 @@ class MovimientoStock extends Model
         );
     }
 
-    /** Hasta la fecha, inclusive. Ver el comentario de scopeDesde(). */
+    /** Hasta la fecha, inclusive. */
     public function scopeHasta(Builder $query, ?string $fecha): Builder
     {
         return $query->when(

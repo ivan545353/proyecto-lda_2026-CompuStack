@@ -5,11 +5,7 @@ namespace App\Http\Resources\Api;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * El stock de un producto (tramo F): el panel del kardex y la referencia del ajuste por conteo. La ruta
- * pide `stock.ver`, así que el stock viaja siempre. `reservas` dice quién retiene lo reservado (D-25):
- * un pedido sin cobrar todavía no tiene asiento (regla 5), y así se ve por qué.
- */
+/** El stock de un producto, con quién retiene lo reservado (pedidos y carritos). */
 class StockProductoResource extends JsonResource
 {
     public function toArray(Request $request): array

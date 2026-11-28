@@ -159,7 +159,7 @@ describe('edición', function () {
         ($this->tiendaEditar)(['apellido' => 'Paz', 'tipo_doc' => 'cuit', 'nro_doc' => '20123456786'])->assertOk();
         $cliente = $this->tiendaUsuario->cliente->fresh();
 
-        // Tramo E: la ficha de la administración es un shell; el dato vive en el endpoint (regla 39).
+        // La ficha de la administración trae el dato por la API.
         app('auth')->forgetGuards();
         $this->getJson("/api/v1/clientes/{$cliente->id}", bearer(admin()))
             ->assertOk()

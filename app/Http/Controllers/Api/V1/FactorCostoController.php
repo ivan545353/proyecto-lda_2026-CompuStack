@@ -13,22 +13,14 @@ use App\Services\PrecioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Los factores de costo (tramo F): traduce entre el contrato y PrecioService. El permiso lo pide la ruta.
- *
- * Métodos:
- *   index()    listado en el orden en que se aplican
- *   show()     un factor
- *   store()    alta (201)
- *   update()   edición
- *   destroy()  baja física: ninguna fila lo referencia
- */
+/** Endpoints de los factores de costo. */
 class FactorCostoController extends Controller
 {
     public function __construct(private PrecioService $service)
     {
     }
 
+    /** El listado, en el orden en que se aplican. */
     public function index(PaginadoRequest $request): JsonResponse
     {
         $pagina = FactorCosto::query()->ordenados()
@@ -37,11 +29,13 @@ class FactorCostoController extends Controller
         return Paginado::respuesta($pagina, FactorCostoResource::class, []);
     }
 
+    /** Un factor. */
     public function show(FactorCosto $factor): JsonResponse
     {
         return Recurso::respuesta(new FactorCostoResource($factor));
     }
 
+    /** Crea un factor (201). */
     public function store(FactorCostoRequest $request): JsonResponse
     {
         $factor = $this->service->guardarFactor($request->validated());
@@ -53,6 +47,7 @@ class FactorCostoController extends Controller
         );
     }
 
+    /** Actualiza un factor. */
     public function update(FactorCostoRequest $request, FactorCosto $factor): JsonResponse
     {
         $factor = $this->service->guardarFactor($request->validated(), $factor);
@@ -64,6 +59,7 @@ class FactorCostoController extends Controller
         );
     }
 
+    /** Borra el factor. */
     public function destroy(FactorCosto $factor): JsonResponse
     {
         $id     = $factor->id;

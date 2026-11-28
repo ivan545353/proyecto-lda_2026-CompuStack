@@ -5,28 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\Proveedor;
 use Illuminate\View\View;
 
-/**
- * Las pantallas de proveedores (tramo E de la Etapa 3): sólo shells. Las operaciones, los datos y la
- * impresión están en la API (Api\V1\ProveedorController); la pantalla los pide con pantallas/proveedores.js.
- *
- * Métodos:
- *   index()   el listado, vacío: las filas las trae la API
- *   create()  el formulario de alta
- *   edit()    el formulario de edición, con el id y nada más (regla 37)
- */
+/** Pantallas de proveedores, sin datos: los pide `pantallas/proveedores.js` a la API. */
 class ProveedorController extends Controller
 {
+    /** El listado. */
     public function index(): View
     {
         return view('proveedores.index');
     }
 
+    /** El formulario de alta. */
     public function create(): View
     {
         return view('proveedores.form');
     }
 
-    // El binding da el 404 de un proveedor que no existe; el proveedor mismo no viaja en la página.
+    /** El formulario de edición, con el id del proveedor. */
     public function edit(Proveedor $proveedor): View
     {
         return view('proveedores.form', ['proveedorId' => $proveedor->id]);

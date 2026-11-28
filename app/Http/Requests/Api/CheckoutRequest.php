@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Iniciar el checkout (`POST /carrito/checkout`). No lleva datos: el carrito es el del usuario.
- * Sólo rechaza un importe enviado, como el resto del carrito (M-31).
+ * Sólo rechaza un importe enviado, como el resto del carrito.
  */
 class CheckoutRequest extends FormRequest
 {

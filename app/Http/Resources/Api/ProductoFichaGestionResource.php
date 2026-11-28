@@ -10,12 +10,8 @@ use App\Support\Importe;
 use Illuminate\Http\Request;
 
 /**
- * La ficha de un producto para la administración (tramo D), `GET /productos/{p}?forma=gestion`:
- * lo del listado y además lo que el formulario edita. Por permiso, con la clave ausente si no lo hay:
- *   ganancia, ganancia_aplicada, historial   producto.editar (lo que ve hoy quien abre la edición)
- *   calculo                                  precio.ver_costo (el desglose parte del costo)
- *
- * `imagenes` lleva la ruta guardada: es la referencia que el orden devuelve (`actual:<ruta>`).
+ * La ficha de un producto para su formulario. `ganancia` e `historial` viajan con producto.editar;
+ * `calculo`, con precio.ver_costo. `imagenes` lleva la ruta guardada, la que usa el orden.
  */
 class ProductoFichaGestionResource extends ProductoGestionResource
 {

@@ -1,7 +1,5 @@
-{{-- Un medio de pago del cobro (tramo H): nace vacío y con la ayuda de un medio adicional. Si es el
-     principal, el JS lo mueve arriba, le cambia la ayuda y le propone el saldo de la ficha. El `name` es
-     el de la clave de error de la API (`pagos.{i}.monto`), así un 422 cae en su campo.
-     Recibe: $indice, $clave. --}}
+{{-- Un medio de pago del cobro. Si es el principal, el JS lo mueve arriba y le propone el saldo. El `name`
+     sigue la clave de error de la API (`pagos.{i}.monto`). Recibe: $indice, $clave. --}}
 @use('App\Models\Pago')
 
 <div class="col-12 col-sm-6" data-medio="{{ $clave }}">

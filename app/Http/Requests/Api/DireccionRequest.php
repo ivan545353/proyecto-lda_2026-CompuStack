@@ -8,15 +8,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * El alta y la edición de una dirección de un cliente (tramo E). Rechaza, no corrige (M-31):
- * `es_predeterminada` viaja siempre, porque la API no adivina una casilla ausente. `cliente_id` está
- * PROHIBIDO: el cliente lo determina la ruta, no el cuerpo (C-3), y declararlo prohibido hace que
- * el intento de mudar una dirección se vea en lugar de ignorarse.
- *
- * Métodos:
- *   prepareForValidation()  pone en mayúsculas el código postal (formato, no contenido)
- *   rules()                 las reglas
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
+ * Valida el alta y la edición de una dirección. `es_predeterminada` viaja siempre; `cliente_id` está
+ * prohibido: el cliente lo da la ruta.
  */
 class DireccionRequest extends FormRequest
 {

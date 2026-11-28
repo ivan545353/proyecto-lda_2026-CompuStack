@@ -2,7 +2,7 @@
 
 @section('title', 'Configurar mi contraseña')
 
-{{-- Lo envía pantallas/sesion.js a POST /api/v1/contrasena/restablecer (tramo I): no tiene action ni CSRF.
+{{-- Lo envía pantallas/sesion.js a POST /api/v1/contrasena/restablecer: no tiene action ni CSRF.
      El token y el correo vienen del enlace, no de la base: no hay dato de negocio en esta página. --}}
 @section('content')
     <form novalidate class="form-authentication" data-formulario-restablecer data-ingreso="{{ route('login') }}">
@@ -56,7 +56,7 @@
         </div>
     </form>
 
-    {{-- La cuenta es de la tienda: el ingreso de la gestión la rechazaría, así que se le dice dónde sí (D-26).
+    {{-- La cuenta es de la tienda: el ingreso de la gestión la rechazaría, así que se le dice dónde sí.
          Lo muestra el JS cuando la API contesta `ambito: tienda`. --}}
     <div class="form-authentication text-center" data-cuenta-tienda-lista hidden>
         <div class="card card-body m-3 shadow-sm border-0">

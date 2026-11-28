@@ -7,15 +7,7 @@ use App\Support\Importe;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * Los cuatro valores de la política del comercio (tramo F). Sólo edición: la fila existe desde la
- * migración. Los cuatro viajan siempre: es la política entera, no un parche campo por campo.
- *
- * Métodos:
- *   prepareForValidation()  los números en formato argentino
- *   rules()                 reglas
- *   messages() / attributes()  en español y acá (la API no depende de APP_LOCALE)
- */
+/** Valida la edición de la política de precios: los cuatro valores viajan siempre. */
 class PoliticaPreciosRequest extends FormRequest
 {
     public function authorize(): bool

@@ -4,9 +4,8 @@
 
 @section('title', 'Registrar una devolución')
 
-{{-- Shell (tramo H, regla 37): los renglones, lo cobrado y el medio sugerido llegan en la ficha
-     (`GET /api/v1/ventas/{venta}`, bloque `devolucion`); devolver es `POST /api/v1/ventas/{venta}/devoluciones`.
-     Los medios son constantes, no datos de negocio. --}}
+{{-- Los renglones, lo cobrado y el medio sugerido llegan en la ficha, por la API; devolver es
+     `POST /api/v1/ventas/{venta}/devoluciones`. --}}
 @section('content')
     <a href="{{ route('ventas.show', $venta) }}" class="btn btn-link link-dark px-0 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la venta

@@ -9,18 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/**
- * Validación del armador de pedido: una pantalla, varias órdenes. La de la web, pasada a la API (tramo G)
- * sin cambiar ninguna regla.
- *
- * Métodos:
- *   authorize()             true; la ruta exige compra.crear
- *   prepareForValidation()  descarta filas vacías y normaliza el costo
- *   rules()                 las reglas
- *   withValidator()         el par repetido, señalando la línea
- *   provistoPorEseProveedor()  la barrera del par contra la pivote
- *   messages() / attributes()
- */
+/** Valida el armador de pedido: varias líneas, cada una con un proveedor que provea ese producto. */
 class PedidoCompraRequest extends FormRequest
 {
     public const MAXIMO_LINEAS = 50;
@@ -33,6 +22,7 @@ class PedidoCompraRequest extends FormRequest
         return true;   // la ruta exige compra.crear
     }
 
+    /** Descarta las filas vacías y normaliza el costo. */
     protected function prepareForValidation(): void
     {
         $lineas = $this->input('lineas');
@@ -77,6 +67,7 @@ class PedidoCompraRequest extends FormRequest
         ];
     }
 
+    /** Señala la línea de un par producto-proveedor repetido. */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
@@ -104,9 +95,7 @@ class PedidoCompraRequest extends FormRequest
         });
     }
 
-    /**
-     * El proveedor de la línea provee ese producto.
-     */
+    /** Rechaza una línea cuyo proveedor no provee ese producto. */
     protected function provistoPorEseProveedor(string $atributo, mixed $valor, Closure $fallar): void
     {
         $indice   = explode('.', $atributo)[1] ?? null;
@@ -122,11 +111,7 @@ class PedidoCompraRequest extends FormRequest
     }
 
     /**
-     * Los pares (producto, proveedor) que existen, para los productos de esta
-     * petición.
-     *
-     * Una consulta por petición y no una por línea: un pedido de cincuenta líneas
-     * haría cincuenta consultas de validación.
+     * Los pares (producto, proveedor) que existen para los productos de esta petición, en una sola consulta.
      *
      * @return array<int, array<int, bool>>  producto_id => [proveedor_id => true]
      */

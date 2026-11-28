@@ -11,9 +11,8 @@ return new class extends Migration
         Schema::create('permisos', function (Blueprint $table) {
             $table->id();
 
-            // Acción nombrada: 'venta.anular', 'compra.aprobar'. Reemplaza a las
-            // cuatro banderas CRUD por (perfil, modulo) del sistema original,
-            // que no podían expresar acciones fuera del CRUD (hallazgos C-2, M-20).
+            // Acción nombrada: 'venta.anular', 'compra.aprobar'. Un permiso por acción, no
+            // cuatro banderas CRUD por módulo, que no pueden expresar lo que no es CRUD.
             $table->string('clave', 60)->unique();
 
             $table->string('modulo', 40);   // agrupador para la pantalla de asignación

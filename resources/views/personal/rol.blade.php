@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-{{-- Shell (regla 37): sólo llega el id. La persona, su rol actual con lo que hoy puede y los roles que se le
+{{-- Sólo llega el id. La persona, su rol actual con lo que hoy puede y los roles que se le
      pueden asignar vienen en su ficha, que pide pantallas/personal.js a la API. --}}
 @section('title', 'Cambiar rol')
 

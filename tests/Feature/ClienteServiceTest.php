@@ -31,9 +31,7 @@ test('el alta crea un cliente de mostrador', function () {
 });
 
 test('el servicio nunca escribe la cuenta de acceso', function () {
-    // La invariante rol↔satélite sólo la sabe mantener el módulo de personal.
-    // El Form Request ya lo rechaza; esto prueba la segunda barrera, que es la
-    // que va a proteger a la API de la Etapa 3.
+    // La cuenta la maneja el módulo de usuarios. El Form Request ya lo rechaza; esto prueba la segunda barrera.
     $usuario = User::factory()->create();
 
     $cliente = $this->service->crear(datosDeCliente(['user_id' => $usuario->id]));
@@ -108,7 +106,6 @@ test('un cliente sin ventas ni cuenta se elimina, con sus direcciones', function
 test('un cliente con ventas no se elimina', function () {
     $cliente = Cliente::factory()->create();
 
-    // La tabla existe desde la Fase 1; el modelo Venta llega en la Fase 6.
     DB::table('ventas')->insert([
         'cliente_id' => $cliente->id,
         'created_at' => now(),
@@ -136,8 +133,7 @@ test('un cliente con cuenta de acceso no se elimina desde este modulo', function
 });
 
 test('el mensaje de la baja rechazada explica el motivo', function () {
-    // M-30: el ExceptionHandler original mapeaba toda excepción a un 400 con un
-    // mensaje genérico. Acá el usuario lee qué pasó y qué hacer.
+    // El mensaje dice qué pasó y qué hacer.
     $cliente = Cliente::factory()->create();
 
     DB::table('ventas')->insert([

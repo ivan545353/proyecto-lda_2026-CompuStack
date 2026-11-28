@@ -11,13 +11,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\URL;
 
 /**
- * El pedido formal de una orden de compra, en PDF (tramo G, HL-126). Se baja por enlace firmado (D-22),
- * como un listado: la firma cubre quién lo pidió, y al abrirlo se vuelve a exigir cuenta activa y
- * `compra.ver`, porque el papel lleva costos. Descargarlo no cambia el estado ni marca nada como enviado.
- *
- * Métodos:
- *   enlace()    la URL firmada y temporal; una orden sin aprobar no tiene pedido (409)
- *   descarga()  el PDF, después de volver a mirar la cuenta y la orden
+ * El pedido formal de una orden de compra, en PDF, por enlace firmado. Al abrirlo se vuelve a exigir cuenta
+ * activa y `compra.ver`, porque lleva costos; descargarlo no marca la orden como enviada.
  */
 final class PedidoCompra
 {
@@ -28,6 +23,8 @@ final class PedidoCompra
     private const QUIEN = 'pedido_por';
 
     /**
+     * La URL firmada y temporal del pedido; una orden sin aprobar no tiene pedido.
+     *
      * @return array{url: string, vence: string}
      *
      * @throws ReglaDeNegocioException
@@ -44,7 +41,11 @@ final class PedidoCompra
         ];
     }
 
-    /** @throws AuthorizationException  la cuenta ya no está activa o perdió el permiso */
+    /**
+     * El PDF, después de volver a mirar la cuenta y la orden.
+     *
+     * @throws AuthorizationException  la cuenta ya no está activa o perdió el permiso
+     */
     public function descarga(OrdenCompra $orden, int|string|null $pedidoPor): Response
     {
         $usuario = User::find($pedidoPor);
