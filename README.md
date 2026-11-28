@@ -9,69 +9,6 @@ Universidad Nacional de la Patagonia Austral — Unidad Académica Caleta Olivia
 
 ---
 
-## Estado
-
-| Fase | Contenido                                    | Estado     |
-| ---- | -------------------------------------------- | ---------- |
-| 0    | Repositorio y línea base                     | Completada |
-| 1    | Proyecto Laravel, esquema de datos y seeders | Completada |
-| 2    | Autenticación, roles y permisos              | Completada |
-| 3    | Catálogo: categorías, marcas, productos      | Completada |
-| 4    | Usuarios, clientes y personal                | Completada |
-| 5    | Proveedores, compras y stock                 | Completada |
-| 6    | Ventas y pagos                               | Completada |
-| 7    | Panel de métricas y exportación a PDF        | Completada |
-| 8    | Cierre: pruebas, seguridad, documentación    | Pendiente  |
-
-**Etapa 2 — la tienda móvil.** Este repositorio suma la API `/api/v1` que consume la app:
-catálogo público sin precios, registro e inicio de sesión con credencial, carrito con reserva
-de stock, confirmación del pedido como venta online, pagos con **Mercado Pago de prueba**
-(Checkout Pro, verificado por consulta al proveedor) y consulta de los pedidos. Se hizo por
-tramos (A a I, con el K entre el F y el G); el estado de cada uno está en
-`docs/plan-etapa-2.md` §14.4. La Fase 8 de la Etapa 1 no se hizo: sus tareas quedaron
-como dice la §8 de `docs/plan-fase-7-5.md`.
-
-El sistema administra el catálogo y las personas, y compra: proveedores con los
-productos que provee cada uno y a qué precio, órdenes de compra con máquina de estados
-y aprobación, recepción total o parcial de mercadería con kardex, ajustes de inventario,
-PDF del pedido al proveedor y reposición automática de lo que cae por debajo del mínimo.
-
-La Fase 6 —ventas y pagos— está completa. El mostrador emite un **presupuesto** con los
-precios leídos del catálogo y congelados en la línea junto a la alícuota y el costo, lo
-edita conservando esos precios, lo **recotiza** como acción explícita que informa qué
-cambió, aplica un descuento con tope por rol, o lo **cancela** sin borrar nada. Cuando
-se **cobra**, el saldo se valida después de bloquear la venta, se registran los medios
-de pago —uno o varios, por el total exacto— y se descuenta el stock de cada producto
-exactamente una vez, dejando su asiento en el kardex. Después se puede **entregar**, y
-después **devolver**, total o parcialmente: la devolución repone el stock, le pone al
-cobro un pago en contra por la parte que corresponde, y deja la venta en
-`devuelta_parcial` o `devuelta` según cuánto quedó sin devolver — el estado se deriva de
-las líneas, no lo elige el operador.
-
-Toda transición pasa por una **máquina de estados explícita** que rechaza lo que no está
-declarado, y el estado destino nunca viaja en una petición: cada transición es un método
-con su nombre, su ruta y su permiso. **Nada se borra**: una venta, una línea y un pago no
-tienen forma de borrarse, y lo que reemplaza al borrado es el estado para el presupuesto
-y la devolución para la venta cobrada.
-
-La Fase 7 cierra el **panel** y la **exportación a PDF**. El panel está diferenciado por
-rol en dos rutas con un permiso cada una: el vendedor y el cajero ven lo suyo —lo que
-vendí y lo que cobré, que son dos preguntas distintas en dos columnas de dos tablas— y
-el administrativo ve el conjunto, con los rankings, el margen, el stock crítico y las
-órdenes de compra abiertas. **Cada número es una consulta de agregación** y ninguna trae
-filas al servidor de aplicación: hay un test que lo afirma sobre el log de consultas, y
-es el cierre de A-26. Los gráficos son Chart.js y reciben los números ya agregados; sin
-JavaScript las tablas muestran lo mismo.
-
-El panel nombra con precisión lo que muestra: **«cobrado»** descuenta las devoluciones
-porque el contra-asiento entra en la misma suma, **«facturado»** no, y **el margen es
-bruto** —no resta el descuento de la cabecera— con los descuentos otorgados al lado. Y
-hay dos PDF nuevos con comportamientos opuestos a propósito: el **comprobante de venta o
-presupuesto** imprime la fecha del hecho y sólo datos congelados, así que regenerarlo
-dentro de un año da el mismo papel; el **listado exportado** imprime la fecha de
-generación y declara los filtros aplicados, porque es un informe de un momento. Los dos
-dicen con palabras que no son comprobantes fiscales.
-
 ## Propósito
 
 Gestión interna de una tienda de informática: catálogo de productos con control
@@ -94,16 +31,13 @@ servicios de la Etapa 1: catálogo, cuenta, carrito con reserva, pedido, pago po
 Mercado Pago de prueba y consulta de compras. Los módulos de gestión conservan su
 interfaz Blade.
 
-**Fuera de alcance (Etapa 4 del plan, §5).** Facturación con ARCA, módulo de envíos,
+**Fuera de alcance** Facturación con ARCA, módulo de envíos,
 vales y banners: la consigna no los pide.
 
 **App móvil de la tienda.** Vive en otro repositorio:
 [`ivan545353/compustack-app`](https://github.com/ivan545353/compustack-app) (Flutter, Android,
 `ar.compustack.tienda`). Consume la API de este backend; el contrato compartido es `docs/api.md`.
 
-El esquema de la Etapa 1 ya declara las columnas y los valores de `ENUM` que las
-etapas siguientes necesitan, aunque queden sin usar: agregar una columna nullable
-es barato, modificar un `ENUM` reescribe la tabla entera.
 
 ## Arquitectura
 
@@ -361,110 +295,6 @@ valores de `ENUM` consultando `information_schema`, y sqlite no tiene `ENUM` ni
 distingue `decimal` de `float`. La base de pruebas tiene que ser el mismo motor
 que la de producción. Se configura en `phpunit.xml` (`DB_DATABASE=lda_2026_testing`).
 
-Cubierto hasta ahora:
-
-- Existencia de las dieciocho tablas, y que productos.proveedor_id ya no existe.
-- Ninguna columna de la base en punto flotante.
-- `ventas.estado` declara sus once valores, y la constante del modelo dice lo mismo
-  que la base. `movimientos_stock.tipo` declara los cinco.
-- `pagos.mp_payment_id` tiene índice único (idempotencia de webhooks).
-- Toda tabla del dominio lleva marcas de tiempo.
-- Asignación de permisos por rol, incluida la regresión del hallazgo C-2.
-- Login con credenciales válidas, inválidas, cuenta inactiva y rol de ámbito tienda.
-- Desconexión automática al deshabilitar un usuario en curso.
-- Límite de intentos y regeneración del identificador de sesión.
-- Denegación por defecto: una acción sin permiso definido no se concede a nadie.
-- Módulo de roles: permiso implícito de ver, rol de gestión sin permisos,
-  protección de los roles de sistema y del rol propio.
-- Catálogo: filtros de cada listado, jerarquía de categorías, precios en formato
-  argentino, gestión de imágenes y bajas lógicas.
-- Personal: las nueve rutas con su permiso, probadas en las dos direcciones; el
-  hash de contraseña ausente de la respuesta **y** de la consulta; el rol
-  imposible de enviar en la edición y de autoasignarse; la independencia entre
-  la baja laboral y el acceso al sistema.
-- Cuenta propia: cambio de contraseña sin permiso alguno, y enlace de
-  restablecimiento de un solo uso, con vencimiento y sin que el administrador
-  conozca la contraseña.
-- Clientes: las once rutas con su permiso, la dirección de otro cliente
-  respondiendo 404, las reglas fiscales por condición frente al IVA y por tipo
-  de documento, y la invariante de la dirección predeterminada.
-- Stock: el kardex con sus cinco filtros y el ajuste de inventario; el bloqueo de
-  fila verificado en los cuatro métodos del servicio leyendo el `query log`; el
-  descuento validado contra el stock disponible y no contra el de depósito; el
-  costo promedio ponderado; el motivo obligatorio del ajuste; el conflicto de
-  concurrencia cuando el stock cambió mientras se contaba; y el kardex que no se
-  puede editar ni borrar.
-- La reposición automática: a quién se le pide cada producto, qué productos no
-  entran, que no vuelve a pedir lo que ya está en una orden abierta y que dos
-  corridas seguidas no duplican nada.
-- La tabla de transiciones de la venta: cada transición declarada se permite, cada una
-  que no está declarada se rechaza —incluidos los cuatro agujeros que la auditoría
-  encontró en el original—, los estados finales no tienen salida, y `entregada_parcial`
-  está declarado en la base pero ninguna transición lo alcanza.
-- Que el estado destino no sea una puerta pública del servicio, verificado por
-  reflexión: `cambiarEstado()` es privado.
-- Que una venta no se pueda borrar, ni con `delete()` ni con un `update()` masivo sobre
-  el estado o los importes.
-- Que el precio se lea del catálogo y no del formulario, en tres niveles: el servicio
-  lo ignora, el modelo no lo puede escribir, y el Form Request lo rechaza con un
-  mensaje.
-- Que el neto y el IVA de cada línea sumen exactamente el total, con las tres alícuotas.
-- Que editar un presupuesto conserve el precio congelado de las líneas que ya estaban
-  —afirmado sobre el **id** de la fila, no sobre el precio— y que recotizar lo releve e
-  informe qué cambió conservando el porcentaje de descuento.
-- El tope de descuento por rol, en el Form Request y en el servicio.
-- Los filtros del listado de ventas en dos niveles: que el scope filtre y que el
-  parámetro de la URL llegue al scope.
-- Los permisos de las trece rutas de ventas y pagos en los dos sentidos; que un vendedor
-  pueda cancelar el presupuesto que él mismo cargó; y que quien cobra sin poder editar
-  **sí** vea el botón de cobrar —la dirección que faltaba, y cuya ausencia dejó pasar un
-  bug real en la ficha—.
-- El cobro: que el saldo se lea **después** del lock, verificado comparando la posición
-  de las dos consultas en el `query log`; que salga de los pagos registrados y no del
-  total; y que un pago que entra en el instante en que se toma el lock entre en la cuenta
-  y haga rechazar el cobro.
-- La idempotencia en sus dos niveles: que cobrar dos veces se rechace por el estado, y
-  que el mismo `mp_payment_id` dos veces no acredite ni descuente dos veces.
-- Que el pase a `pagada` descuente el stock exactamente una vez, rechace un producto dado
-  de baja, valide contra el **disponible** y revierta entero si una línea no alcanza
-  —incluido el pago que ya se había escrito—.
-- Que los productos se bloqueen en orden de `id` al descontar y al reponer, para que dos
-  operaciones que comparten productos no se bloqueen en cruz.
-- La devolución: que reponga stock, revierta el pago con un contra-asiento, derive el
-  estado de las líneas, cierre en cero cuando se completa, devuelva la parte proporcional
-  del descuento cuando es parcial, y no permita devolver más de lo vendido ni de una vez
-  ni en dos tandas.
-- Que una línea de otra venta no se pueda devolver, y que ni el monto ni el estado de una
-  devolución se puedan enviar desde el formulario.
-- Que un pago no se pueda borrar, y que las columnas que acredita el webhook de Mercado
-  Pago se rechacen en el formulario del mostrador — también cuando vienen en un medio sin
-  monto.
-- Que el formulario de cobro acepte el cuerpo real de la pantalla, con los medios sin usar
-  llegando vacíos. Es la regresión del único bug de esta fase: los treinta casos del
-  servicio pasaban y el formulario estaba roto, porque el Form Request descartaba «filas
-  vacías» y ninguna fila del cobro es nunca vacía. A-24 otra vez — la pieza funcionaba y
-  el cableado no.
-- Panel: los dos juegos de estados parten `Venta::ESTADOS` sin superponerse, el panel
-  propio separa lo vendido de lo cobrado, el facturado no descuenta devoluciones y lo
-  cobrado sí, el margen es bruto y los descuentos van aparte, y **ninguna consulta del
-  panel trae filas completas** —se verifica sobre el log de consultas—.
-- Panel: un permiso por ruta en las dos direcciones, y el inicio manda a cada rol a la
-  pantalla que puede ver en lugar de a un 403 sin salida.
-- Los gráficos reciben los números ya agregados: dos ventas del mismo día llegan como
-  un solo punto.
-- El comprobante de venta imprime lo congelado y no el estado, los pagos ni lo
-  devuelto, así que regenerarlo da el mismo documento. Descargarlo no cambia nada.
-- El listado exportado declara los filtros aplicados y avisa cuando recortó, diciendo
-  que el total es de todas las coincidencias y no de las filas impresas.
-
-El rollback se verifica a mano, porque `RefreshDatabase` envuelve cada prueba en
-una transacción y el DDL de MySQL provoca commits implícitos:
-
-```bash
-php artisan migrate:rollback --step=100
-php artisan migrate
-```
-
 ## Seguridad
 
 Prácticas aplicadas:
@@ -488,22 +318,6 @@ Prácticas aplicadas:
   inexistente y contraseña incorrecta, con límite de cinco intentos por minuto.
   aparece una columna en punto flotante.
 
-Hallazgos de la auditoría cerrados hasta esta fase:
-
-| Hallazgo                                        | Cómo se cierra                                                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Secretos versionados                            | `.env` ignorado; credenciales del legacy reemplazadas por marcadores                                          |
-| Dinero en `float`                               | Todas las columnas monetarias en `decimal(12,2)`, con test                                                    |
-| Numeración de ventas frágil                     | `venta_numeracion` descartada; la numeración fiscal la gobierna AFIP                                          |
-| Sin trazabilidad temporal                       | `created_at` / `updated_at` en toda tabla del dominio                                                         |
-| Permisos CRUD insuficientes                     | Permisos como claves nombradas con pivote a roles                                                             |
-| Hashes de contraseña expuestos                  | `$hidden` en `User`, entrada por Form Request y salida por el modelo, y el listado no selecciona la columna   |
-| Fallback permisivo en la autorización           | `Gate::before` concede sólo lo asignado; sin regla definida, deniega. Con test de regresión                   |
-| El token no se podía revocar                    | Sesión en servidor y revalidación de `activo` en cada request                                                 |
-| Sin límite de intentos en el login              | `throttle:5,1`                                                                                                |
-| Control de acceso por nombre de rol en el front | Las vistas usan `@can` sobre permisos; el ámbito sale de `roles.ambito`                                       |
-| Escalada de privilegios                         | El rol no es campo del formulario de edición; cambiarlo es una acción con permiso propio y sin autoasignación |
-| Contraseña bloqueada sin salida                 | Cambio propio sin permiso, más enlace de un solo uso generado por un administrador                            |
 
 ## Estructura del proyecto
 
@@ -555,30 +369,6 @@ tests/
 ├── Feature/                rutas, permisos, filtros y flujos completos
 └── Unit/                   máquinas de estado, formato de importes, reglas fiscales
 ```
-
-## Migración desde el sistema original
-
-El sistema previo a la migración está conservado sin modificaciones en
-`legacy/`, junto con el detalle de qué se le cambió al importarlo y desde qué
-commit sale cada carpeta. Ver `legacy/README.md`.
-
-Decisiones de esta fase que conviene tener presentes al leer el código:
-
-- **La migración de usuarios que trae Laravel fue reemplazada.** `users.rol_id`
-  es clave foránea a `roles`, y la original tiene fecha `0001_01_01`: siempre
-  correría antes de que exista la tabla destino.
-- **Las tablas `modulos`, `perfiles` y `venta_numeracion` del esquema original no
-  se migran.** Las dos primeras se rediseñaron como `roles` y `permisos`
-  nombrados; la tercera desaparece porque la numeración fiscal la gobierna AFIP.
-- **Los datos ficticios reproducen el catálogo del sistema original**, descartando
-  las filas de prueba que el original no validaba.
-  - **El identificador de acceso pasó de `cuenta` a `email`.** La tabla original
-  tenía las dos columnas y el login usaba la primera. El modelo nuevo unifica en
-  `email`, que ya era único y sirve además para recuperar la contraseña.
-- **La autorización dejó de deducirse del nombre del controlador.** El middleware
-  original resolvía el módulo con `ucfirst($controller)` contra la tabla
-  `modulos`: renombrar un controlador rompía los permisos en silencio. Ahora cada
-  ruta declara el permiso que exige.
 
 ## Trabajo pendiente
 
