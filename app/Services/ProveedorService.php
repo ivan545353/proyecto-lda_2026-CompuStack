@@ -8,37 +8,21 @@ use Illuminate\Support\Facades\DB;
 class ProveedorService
 {
     /**
-     * Tablas que referencian a un proveedor, con la columna que lo apunta.
-     *
-     * El chequeo es sobre la TABLA, no sobre el modelo —igual que
-     * UsuarioService::HISTORIAL—, así la baja respeta las referencias desde el
-     * primer día en que exista una fila, sin depender de que el modelo tenga
-     * declarada la relación.
-     *
-     * Las dos se comportan distinto en la base, y por eso el chequeo no se le
-     * puede dejar a la foreign key:
-     *   producto_proveedor.proveedor_id   cascadeOnDelete  (se iría en silencio)
-     *   ordenes_compra.proveedor_id       RESTRICT         (estallaría con un
-     *       error de integridad que el usuario no puede interpretar)
-     *
-     * Desactivar es la respuesta correcta en los dos casos (M-16).
-     *
-     * **`productos` ya no está en la lista.** Dejaba de ser una referencia real al
-     * pasar la relación a la pivote: `productos.proveedor_id` es una columna que
-     * nadie va a volver a escribir, y honrarla haría que un proveedor al que ya no
-     * se le compra nada no se pueda borrar por un dato vestigial. La referencia de
-     * verdad vive en `producto_proveedor`, que sí está.
+     * Tablas que referencian a un proveedor, con la columna que lo apunta. Se chequean acá y no en la
+     * foreign key: una borraría en cascada en silencio y la otra fallaría con un error de integridad.
      */
     private const REFERENCIAS = [
         'producto_proveedor' => 'proveedor_id',
         'ordenes_compra'     => 'proveedor_id',
     ];
 
+    /** Da de alta un proveedor. */
     public function crear(array $datos): Proveedor
     {
         return DB::transaction(fn () => Proveedor::create($this->camposDe($datos)));
     }
 
+    /** Actualiza el proveedor y, si se desactiva y se pide, desactiva también sus productos. */
     public function actualizar(
         Proveedor $proveedor,
         array $datos,
@@ -47,8 +31,7 @@ class ProveedorService
         return DB::transaction(function () use ($proveedor, $datos, $desactivarProductos) {
             $proveedor->update($this->camposDe($datos));
 
-            // Misma regla que en marcas y categorías. Por omisión los productos
-            // siguen activos y a la venta, y el mensaje del controlador lo dice.
+            // Por omisión los productos siguen activos y a la venta.
             if ($desactivarProductos && ! $proveedor->activo) {
                 $proveedor->productos()->update(['productos.activo' => false]);
 
@@ -59,13 +42,13 @@ class ProveedorService
     }
 
     /**
+     * Borra el proveedor, o lo desactiva si está referenciado.
+     *
      * @return bool  true si se borró la fila, false si sólo se desactivó
      */
     public function eliminar(Proveedor $proveedor): bool
     {
         if ($this->estaReferenciado($proveedor)) {
-            // Un solo UPDATE es atómico por sí mismo: la transacción envuelve la
-            // baja física, que es la que toca más de una cosa.
             $proveedor->update(['activo' => false]);
 
             return false;
@@ -77,7 +60,7 @@ class ProveedorService
     }
 
     /**
-     * Los campos se enumeran uno por uno: nunca create($validated).
+     * Los campos a escribir, enumerados uno por uno.
      *
      * @return array<string, mixed>
      */
@@ -91,10 +74,7 @@ class ProveedorService
             'contacto'     => $datos['contacto'] ?? null,
             'canal_pedido' => $datos['canal_pedido'],
 
-            // Invariante del servicio: una URL sin su canal es un enlace que la
-            // pantalla no debe ofrecer. El proveedor que deja de operar por
-            // portal se queda sin dirección, y no queda una colgada apuntando a
-            // un portal que ya no se usa.
+            // La dirección del portal sólo se guarda con ese canal.
             'portal_url' => $datos['canal_pedido'] === 'portal_externo'
                 ? ($datos['portal_url'] ?? null)
                 : null,

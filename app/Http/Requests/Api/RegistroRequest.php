@@ -9,13 +9,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Validator;
 
 /**
- * El alta de una cuenta de la tienda (docs/api.md, `POST /registro`).
- *
- * La contraseña lleva la misma regla que `CambiarPasswordRequest`: una cuenta de la tienda no
- * es más débil que una de gestión. Los mensajes van acá y no en lang/ (ver `PaginadoRequest`).
- *
- * Métodos:
- *   razonSocial()  «nombre apellido», que es la razón social del cliente que se crea
+ * El alta de una cuenta de la tienda (`POST /registro`). La contraseña lleva la misma regla que
+ * `CambiarPasswordRequest`: una cuenta de la tienda no es más débil que una de gestión.
  */
 class RegistroRequest extends FormRequest
 {
@@ -47,8 +42,8 @@ class RegistroRequest extends FormRequest
     }
 
     /**
-     * Juntos tienen que entrar en la razón social: se rechaza, no se recorta (M-31, HL-53).
-     * El correo de un cliente del mostrador tampoco: la cuenta se la da el local, sobre su ficha (D-26).
+     * Juntos tienen que entrar en la razón social: se rechaza, no se recorta. El correo de un
+     * cliente del mostrador tampoco: la cuenta se la da el local, sobre su ficha.
      */
     public function after(): array
     {
@@ -100,6 +95,7 @@ class RegistroRequest extends FormRequest
         ];
     }
 
+    /** «nombre apellido», la razón social del cliente que se crea. */
     public function razonSocial(): string
     {
         return trim($this->input('nombre').' '.$this->input('apellido'));

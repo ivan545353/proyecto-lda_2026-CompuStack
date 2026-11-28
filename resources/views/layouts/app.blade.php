@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 {{--
-    Layout del sistema de gestión: navbar, contenido y pie.
-
-    Reemplaza al LayoutComponent de Angular. Todas las vistas autenticadas lo
-    extienden. El login usa layouts/auth.blade.php, que ocupa la pantalla
+    Layout del sistema de gestión: navbar, contenido y pie. Todas las vistas
+    autenticadas lo extienden. El login usa layouts/auth.blade.php, que ocupa la pantalla
     completa y no tiene navbar.
 
     Incluye:

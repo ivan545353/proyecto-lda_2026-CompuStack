@@ -10,10 +10,8 @@ uses(RefreshDatabase::class);
 | Filtros del listado de clientes
 |--------------------------------------------------------------------------
 |
-| Módulo nuevo, así que no hay un bug heredado que cerrar. El test existe por
-| la lección de A-24: tres módulos del sistema original tenían filtros que no
-| filtraban, y el bug sobrevivió a la versión final porque no existía este
-| archivo.
+| Que los scopes filtran. Que el parámetro de la URL llegue al scope se prueba
+| en ClienteModuloTest.
 |
 */
 
@@ -124,8 +122,6 @@ test('los filtros se combinan entre si', function () {
 */
 
 test('solo el responsable inscripto lleva factura A', function () {
-    // Es la regla que va a gobernar la emisión en la Etapa 2, y es lo único que
-    // condicion_iva decide hoy.
     expect(Cliente::factory()->responsableInscripto()->create()->tipoComprobante())->toBe('factura_a');
 
     foreach (['consumidor_final', 'monotributo', 'exento'] as $condicion) {

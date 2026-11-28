@@ -11,8 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * El carrito: recibe `CarritoService::resumen()`. Un documento con sus renglones, como una
  * venta, y no un listado: paginarlo partiría los totales.
  *
- * Precios, totales y avisos de precio, sólo con `tienda.ver_precios` (regla 21): sin el
- * permiso, las claves no están.
+ * Precios, totales y avisos de precio, sólo con `tienda.ver_precios`: sin el permiso, las
+ * claves no están.
  */
 class CarritoResource extends JsonResource
 {
@@ -22,7 +22,7 @@ class CarritoResource extends JsonResource
         $conPrecios = $request->user()?->can('tienda.ver_precios') === true;
 
         return [
-            // Lo nombra la confirmación (D-8, HL-64). Null si el carrito todavía no se guardó.
+            // Lo nombra la confirmación. Null si el carrito todavía no se guardó.
             'id'              => $carrito->exists ? $carrito->id : null,
             'estado'          => $carrito->estado,
             'estado_texto'    => TextosTienda::carrito($carrito->estado),

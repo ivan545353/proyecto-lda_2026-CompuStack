@@ -16,9 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  * Una ruta inexistente de `api/*` no corre middlewares de grupo, así que esto no la
  * alcanza: ésa la cubre el renderer de errores, que decide por la URL y no por este
  * encabezado.
- *
- * Métodos:
- *   handle()  fija `Accept: application/json`
  */
 class ForzarJson
 {

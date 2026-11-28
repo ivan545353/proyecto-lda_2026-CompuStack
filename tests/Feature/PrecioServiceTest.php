@@ -59,7 +59,6 @@ test('el criterio del tramo, de punta a punta', function () {
 });
 
 test('un producto con precio manual no cambia al recalcular', function () {
-    // El tercer criterio de terminado del tramo.
     $producto = productoConCosto(20000, ['precio_manual' => true, 'precio_contado' => '999.00']);
 
     expect(servicioConPolitica()->recalcular($producto))->toBe(PrecioService::MANUAL)
@@ -117,7 +116,6 @@ test('el precio de lista sale del recargo de la politica', function () {
 // --- La parametrización ---------------------------------------------------
 
 test('un impuesto general nuevo aparece en el precio sin tocar codigo', function () {
-    // El segundo criterio de terminado del tramo.
     Impuesto::create([
         'nombre'      => 'Impuestos internos',
         'alicuota'    => '10.00',
@@ -145,8 +143,7 @@ test('el desglose nombra el IVA con el nombre del catalogo', function () {
 });
 
 test('la parametrizacion se lee una sola vez aunque se recalculen muchos productos', function () {
-    // Sin memorizar, el ajuste masivo del tramo D leería estas tablas una vez
-    // por producto. Es el mismo defecto que el tramo A encontró en los @can.
+    // Sin memorizar, el ajuste masivo leería estas tablas una vez por producto.
     $servicio  = servicioConPolitica();
     $productos = Producto::factory()->count(5)->conStockYCosto(10, 1000)->create();
 
@@ -173,10 +170,8 @@ test('el simulador no guarda nada', function () {
 | El asiento de un ajuste masivo
 |--------------------------------------------------------------------------
 |
-| `fijarPrecios()` es el único escritor de `historial_precios`, y el tramo D le
-| agrega dos cosas opcionales: el lote al que pertenece el cambio y el valor
-| anterior del costo y de la ganancia, que son las dos columnas que un ajuste puede
-| mover y un cambio de precio no.
+| `fijarPrecios()` es el único escritor de `historial_precios`; un ajuste suma el
+| lote y el costo y la ganancia anteriores.
 |
 */
 

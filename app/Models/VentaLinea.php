@@ -7,19 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Línea de venta: un producto, una cantidad, y el precio del momento.
- *
- * Relaciones:
- *   venta()     BelongsTo
- *   producto()  BelongsTo
- *
- * Métodos:
- *   cantidadPendienteDeDevolver()  lo que todavía no volvió
- *   estaDevueltaPorCompleto()      si ya volvió todo
- *   superanElDisponible()          scope: los que piden más de lo que hay
-
- */
+/** Línea de venta: un producto, una cantidad y el precio del momento, con lo entregado y lo devuelto. */
 class VentaLinea extends Model
 {
     protected $table = 'venta_lineas';
@@ -27,7 +15,7 @@ class VentaLinea extends Model
     /** Lo único que manda el formulario. Todo lo demás lo escribe el servidor. */
     protected $fillable = ['producto_id', 'cantidad'];
 
-    protected $attributes = ['cantidad_devuelta' => 0, 'cantidad_entregada' => 0];
+    protected $attributes = ['cantidad_devuelta' => 0, 'cantidad_entregada' => 0, 'cantidad_devuelta_sin_entregar' => 0];
 
     protected function casts(): array
     {
@@ -35,6 +23,7 @@ class VentaLinea extends Model
             'cantidad'          => 'integer',
             'cantidad_devuelta' => 'integer',
             'cantidad_entregada' => 'integer',
+            'cantidad_devuelta_sin_entregar' => 'integer',
             'precio_unitario'   => 'decimal:2',
             'alicuota_iva'      => 'decimal:2',
             'costo_unitario'    => 'decimal:2',
@@ -54,9 +43,7 @@ class VentaLinea extends Model
         return $this->belongsTo(Producto::class, 'producto_id');
     }
 
-    /**
-     * Los renglones que piden más unidades de las que hay disponibles hoy.
-     */
+    /** Los renglones que piden más unidades de las que hay disponibles hoy. */
     public function scopeSuperanElDisponible(Builder $query): Builder
     {
         return $query->whereHas(
@@ -73,20 +60,22 @@ class VentaLinea extends Model
             ->orderBy('id');
     }
 
-    /**
-     * Lo que todavía no se devolvió de esta línea.
-     */
+    /** Lo que todavía no se devolvió de esta línea. */
     public function cantidadPendienteDeDevolver(): int
     {
         return max(0, $this->cantidad - $this->cantidad_devuelta);
     }
 
-    /** Lo que falta entregar; el null de una línea anterior a las entregas cuenta como nada entregado. */
+    /**
+     * Lo que falta entregar: lo vendido, menos lo entregado y lo devuelto sin haber salido del local. El null
+     * de una línea anterior a las entregas cuenta como nada entregado.
+     */
     public function cantidadPendienteDeEntregar(): int
     {
-        return max(0, $this->cantidad - ($this->cantidad_entregada ?? 0));
+        return max(0, $this->cantidad - ($this->cantidad_entregada ?? 0) - $this->cantidad_devuelta_sin_entregar);
     }
 
+    /** ¿Ya volvió todo? */
     public function estaDevueltaPorCompleto(): bool
     {
         return $this->cantidad_devuelta >= $this->cantidad;

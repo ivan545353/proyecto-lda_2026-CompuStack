@@ -7,6 +7,7 @@ use App\Exceptions\CheckoutVencidoException;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TransicionInvalidaException;
+use App\Services\CredencialService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -21,14 +22,12 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Throwable;
 
 /**
- * Traduce cualquier excepción de `api/*` a la respuesta de error del contrato
- * (docs/api.md §6.3): `{ mensaje, codigo, errores }`.
- *
- * Métodos:
- *   desde()  excepción + pedido → JsonResponse con la forma de error
+ * Traduce cualquier excepción de `api/*` a la respuesta de error del contrato:
+ * `{ mensaje, codigo, errores }`.
  */
 final class RespuestaDeError
 {
+    /** La respuesta de error de la excepción, con su estado y su código. */
     public static function desde(Throwable $e, Request $request): JsonResponse
     {
         return match (true) {
@@ -59,7 +58,7 @@ final class RespuestaDeError
 
             $e instanceof TooManyRequestsHttpException => self::demasiadosIntentos($e),
 
-            // Las hijas antes que la madre (HL-17).
+            // Las hijas antes que la madre: si no, la madre las taparía.
             $e instanceof StockInsuficienteException => self::armar(409, 'stock_insuficiente', $e->getMessage()),
             $e instanceof CarritoCambioException => self::armar(
                 409, 'carrito_cambio', $e->getMessage(), extra: ['cambios' => $e->cambios],
@@ -76,17 +75,28 @@ final class RespuestaDeError
         };
     }
 
+    /** El estado HTTP de las excepciones del framework, o null si no es una de ellas. */
     private static function estadoHttp(Throwable $e): ?int
     {
         return $e instanceof HttpExceptionInterface ? $e->getStatusCode() : null;
     }
 
     /**
-     * Falta la credencial, o hay una que no sirve. 
+     * Falta la credencial, o hay una que no sirve. La vencida tiene su código: el cliente la
+     * explica distinto de una revocada.
      */
     private static function sesion(Request $request): JsonResponse
     {
         $conCredencial = filled($request->header('Authorization'));
+
+        if ($conCredencial && app(CredencialService::class)->vencio($request->bearerToken())) {
+            return self::armar(
+                401,
+                'sesion_expirada',
+                'Tu sesión venció. Iniciá sesión de nuevo.',
+                cabeceras: ['WWW-Authenticate' => 'Bearer'],
+            );
+        }
 
         return self::armar(
             401,
@@ -96,6 +106,7 @@ final class RespuestaDeError
         );
     }
 
+    /** 429, con los segundos que faltan para volver a intentar. */
     private static function demasiadosIntentos(HttpExceptionInterface $e): JsonResponse
     {
         $cabeceras = $e->getHeaders();

@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\PanelFiltroRequest;
-use App\Services\PanelService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-// Dos pantallas y dos permisos, uno por acción (C-2): entrar al panel propio es una
+// Dos pantallas y dos permisos, uno por acción: entrar al panel propio es una
 // cosa y ver el conjunto es otra. El Administrativo tiene sólo `panel.ver_global` y no
 // vende, así que una sola ruta con `can:panel.ver_propio` lo dejaría afuera.
 class PanelController extends Controller
@@ -21,13 +19,8 @@ class PanelController extends Controller
         'producto.ver'     => 'productos.index',
     ];
 
-    public function __construct(private PanelService $service)
-    {
-    }
-
-    // La raíz y el login no pueden apuntar derecho al panel ahora que exige permiso: un
-    // rol creado sin ningún permiso de panel recibiría un 403 sin navbar del que salir.
-    // Es la forma de M-21 —un permiso que si no se asigna deja sin salida— atajada acá.
+    // Lleva a quien entra a la primera pantalla que su rol puede ver. Apuntar derecho al
+    // panel dejaría a un rol sin permiso de panel frente a un 403 sin navbar del que salir.
     public function inicio(Request $request): RedirectResponse
     {
         foreach (self::DESTINOS as $permiso => $ruta) {
@@ -39,21 +32,14 @@ class PanelController extends Controller
         abort(403, 'Tu rol todavía no tiene ninguna pantalla asignada. Pedile a un administrador que revise sus permisos.');
     }
 
-    public function propio(PanelFiltroRequest $request): View
+    // Las dos páginas: los números llegan por `GET /api/v1/panel` y `GET /api/v1/panel/general`.
+    public function propio(): View
     {
-        return view('panel.propio', [
-            'metricas' => $this->service->paraVendedor($request->user(), $request->desde(), $request->hasta()),
-            'desde'    => $request->desde(),
-            'hasta'    => $request->hasta(),
-        ]);
+        return view('panel.propio');
     }
 
-    public function general(PanelFiltroRequest $request): View
+    public function general(): View
     {
-        return view('panel.general', [
-            'metricas' => $this->service->paraAdministrativo($request->desde(), $request->hasta()),
-            'desde'    => $request->desde(),
-            'hasta'    => $request->hasta(),
-        ]);
+        return view('panel.general');
     }
 }

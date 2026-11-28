@@ -6,11 +6,10 @@ use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\Proveedor;
+use Illuminate\Database\Eloquent\Builder;
 
-/**
- * El catálogo: qué columnas imprime, cuáles piden permiso y cómo nombra sus filtros.
- */
-final class ListadoProductos extends Listado
+/** El listado imprimible de productos: sus columnas, las que piden permiso y sus filtros. */
+final class ListadoProductos extends Listado implements ImprimiblePorEnlace
 {
     private const ESTADOS = ['activos' => 'Activos', 'inactivos' => 'Inactivos'];
 
@@ -20,6 +19,29 @@ final class ListadoProductos extends Listado
         'critico'       => 'Stock bajo o agotado',
         'sin_proveedor' => 'Para reponer y sin proveedor',
     ];
+
+    public function permiso(): string
+    {
+        return 'producto.ver';
+    }
+
+    /** La consulta del listado, la misma para la pantalla y para imprimir. */
+    public function consulta(array $filtros): Builder
+    {
+        return Producto::query()
+            ->buscar($filtros['q'] ?? null)
+            ->deCategoria($filtros['categoria_id'] ?? null)
+            ->deMarca($filtros['marca_id'] ?? null)
+            ->deProveedor($filtros['proveedor_id'] ?? null)
+            ->conEstado($filtros['estado'] ?? null)
+            ->conStock($filtros['stock'] ?? null)
+            ->sinIds($filtros['excluir'] ?? null)
+            ->when($filtros['con_proveedor'] ?? false, fn (Builder $query) => $query->whereHas(
+                'proveedores',
+                fn (Builder $proveedor) => $proveedor->where('proveedores.activo', true),
+            ))
+            ->orderBy('nombre');
+    }
 
     public function titulo(): string
     {
@@ -41,13 +63,13 @@ final class ListadoProductos extends Listado
         return ['categoria.padre.padre', 'marca'];
     }
 
-    /** El código es único y es por donde se busca en una lista impresa. */
+    /** La columna que identifica cada fila en la impresión por tandas: el código. */
     public function columnaDeTanda(): string
     {
         return 'codigo';
     }
 
-    /** Por proveedor no: un producto que se le compra a dos aparecería en los dos grupos (§5, punto 3). */
+    /** Las agrupaciones posibles; por proveedor no, porque un producto puede tener varios. */
     public function agrupaciones(): array
     {
         return [
@@ -81,7 +103,7 @@ final class ListadoProductos extends Listado
                 Columna::ENTERO, porOmision: false),
             new Columna('estado', 'Estado', fn (Producto $producto) => $producto->activo ? 'Activo' : 'Inactivo',
                 porOmision: false),
-            // Cero es «todavía no se recibió»: no es un costo y no se imprime como uno.
+            // Cero es «todavía no se recibió»: no se imprime como costo.
             new Columna('costo', 'Costo (sin IVA)',
                 fn (Producto $producto) => (float) $producto->costo_promedio > 0 ? $producto->costo_promedio : null,
                 Columna::IMPORTE, porOmision: false, permiso: 'precio.ver_costo'),
@@ -105,7 +127,7 @@ final class ListadoProductos extends Listado
         ]);
     }
 
-    /** Un id que no existe filtra y no devuelve nada: el papel lo dice en lugar de omitirlo. */
+    /** El nombre del filtro elegido, o el texto de inexistente si el id no existe. */
     private static function nombreDe(mixed $id, \Closure $buscar, string $inexistente): ?string
     {
         if (! ctype_digit((string) $id)) {

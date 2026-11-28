@@ -74,7 +74,7 @@ test('un pago no se puede borrar', function () {
     $venta = Venta::factory()->conLinea(productoConPrecios(), 2)->create();
     $pago  = pagoCrudoDeVenta($venta, 1000);
 
-    // M-16 sobre un documento financiero: un pago registra que entró plata, y si se
+    // Un pago registra que entró plata, y si se
     // devolvió eso son dos hechos. Borrar el primero afirmaría que nunca pasó.
     expect(fn () => $pago->delete())->toThrow(LogicException::class);
 
@@ -95,10 +95,8 @@ test('las columnas que escribe el servidor no entran por asignacion masiva', fun
     ]);
 
     // Se descartan en silencio, que es lo que queremos de esta capa: el cajero sale
-    // de la sesión y las columnas de Mercado Pago las escribe el webhook de la
-    // Etapa 2. Acreditar un neto que nadie acreditó rompería la métrica del panel.
-    // El `prohibited` que además lo informa va en el Form Request del paso 2: el
-    // modelo impide, el Request explica.
+    // de la sesión y las columnas de Mercado Pago las escribe la acreditación. El
+    // modelo impide; el `prohibited` del Form Request explica.
     expect($pago->fresh())
         ->usuario_id->toBeNull()
         ->mp_payment_id->toBeNull()
@@ -121,9 +119,8 @@ test('lo pagado lo suma la base y el saldo baja con cada pago', function () {
     pagoCrudoDeVenta($venta, 1200, 'efectivo');
     pagoCrudoDeVenta($venta, 800, 'transferencia');
 
-    // Dos filas para una venta, que es por qué `pagos` es una tabla y no dos
-    // columnas: un cobro se reparte entre métodos. Y la suma la hace la base
-    // (A-26), no una colección recorrida en PHP.
+    // Dos filas para una venta: un cobro se reparte entre métodos. Y la suma la hace
+    // la base, no una colección recorrida en PHP.
     expect($venta->pagado())->toBe(2000.0)
         ->and($venta->saldo())->toBe(1000.0);
 });
@@ -134,9 +131,8 @@ test('un pago negativo revierte lo pagado y devuelve el saldo entero', function 
     pagoCrudoDeVenta($venta, 2000, 'efectivo');
     expect($venta->saldo())->toBe(0.0);
 
-    // El contra-asiento de la devolución (A-11), probado como aritmética antes de que
-    // exista quien lo escriba. No se edita ni se borra el pago original: se le pone
-    // uno en contra, igual que el kardex guarda la cantidad con signo. `SUM(monto)`
+    // El contra-asiento de la devolución, como aritmética. No se edita ni se borra el
+    // pago original: se le pone uno en contra, igual que el kardex guarda la cantidad con signo. `SUM(monto)`
     // sigue respondiendo cuánta plata quedó, sin filtrar nada y sin una columna de
     // reversión que habría que mirar en cada consulta.
     pagoCrudoDeVenta($venta, -2000, 'efectivo');
@@ -156,11 +152,8 @@ test('el pago nombra su metodo en palabras', function () {
 });
 
 test('mercadopago esta declarado en la base y no se ofrece en la etapa 1', function () {
-    // La base declara los cuatro para no reescribir la tabla cuando llegue la
-    // integración; la pantalla ofrece los tres que el sistema puede honrar. Un cobro
-    // registrado como Mercado Pago tendría comision y neto_acreditado en null, y el
-    // sistema estaría afirmando una acreditación que no conoce. Mismo criterio que
-    // `canal_pedido` y el correo al proveedor en la Fase 5.
+    // La pantalla ofrece los tres que el cajero puede afirmar. Un cobro registrado a
+    // mano como Mercado Pago afirmaría una acreditación que el sistema no conoce.
     expect(Pago::METODOS_EN_USO)->toBe(['efectivo', 'transferencia', 'qr'])
         ->and(array_keys(Pago::METODOS))->toContain('mercadopago')
         ->and(Pago::METODOS_EN_USO)->not->toContain('mercadopago');
@@ -196,9 +189,7 @@ test('los cobros de una persona se llegan desde su usuario', function () {
     $pago->save();
 
     // Quién vendió y quién cobró son dos preguntas distintas, y por eso son dos
-    // relaciones. Es lo que le faltaba al withCount del listado de personal
-    // (pendiente #2) y lo que el panel de la Fase 7 necesita para no confundir los
-    // dos rankings.
+    // relaciones: el panel no confunde los dos rankings.
     expect($cajero->pagos()->count())->toBe(1)
         ->and($vendedor->pagos()->count())->toBe(0)
         ->and($vendedor->ventas()->count())->toBe(1)
@@ -211,18 +202,14 @@ test('los cobros de una persona se llegan desde su usuario', function () {
 |--------------------------------------------------------------------------
 |
 | El cobro es por el total exacto: los pagos parciales están fuera del alcance.
-| Lo que sí existe es el cobro repartido entre medios de pago, que es lo que la
-| auditoría pedía conservar —la venta 25 del dump original tenía transferencia más
-| Mercado Pago— y que no es lo mismo: tres filas que suman el total son un pago con
-| tres medios, no tres pagos parciales.
+| Lo que sí existe es el cobro repartido entre medios de pago, que no es lo mismo:
+| tres filas que suman el total son un pago con tres medios, no tres pagos parciales.
 |
 */
 
 test('el cobro por el total exacto pasa la venta a pagada y descuenta el stock', function () {
     // Un precio que no da un total redondo, a propósito: la comparación del monto
-    // contra el saldo se hace en centavos enteros, y preguntar una igualdad de
-    // dinero con `===` sobre flotantes es cómo se llega a una tolerancia de 0,001
-    // como la que tenía el plan original.
+    // contra el saldo se hace en centavos enteros, no con `===` sobre flotantes.
     $producto = productoConPrecios(contado: 333.33);
     $venta    = $this->ventas->crear(datosDeVenta([lineaDeVenta($producto, 3)]), admin());
 
@@ -322,8 +309,7 @@ test('cobrar dos veces se rechaza y no descuenta stock dos veces', function () {
 
     // Doble clic, dos pestañas, o el botón «atrás» y volver a enviar. Lo ataja el
     // estado: `pagada → pagada` no está declarado, y el servicio le pregunta a la
-    // tabla de transiciones antes de leer el saldo. Es el cuarto agujero de C-9
-    // haciendo el trabajo de C-10.
+    // tabla de transiciones antes de leer el saldo.
     expect(fn () => $this->pagos->cobrar($venta->fresh(), ['pagos' => [
         ['metodo' => 'efectivo', 'monto' => $venta->total],
     ]], admin()))->toThrow(ReglaDeNegocioException::class);
@@ -338,8 +324,7 @@ test('cobrar una venta que no admite el pase se rechaza', function (string $esta
     $venta    = Venta::factory()->{$estado}()->conLinea($producto, 2)->create();
 
     // La pregunta no se compara contra `'presupuesto'` escrito a mano: se le hace a
-    // `MaquinaEstadosVenta`. Así la respuesta sale de la única fuente que la tiene, y
-    // cuando la Etapa 2 opere `pendiente_pago` el servicio no se toca.
+    // `MaquinaEstadosVenta`, la única fuente que la tiene.
     expect(fn () => $this->pagos->cobrar($venta, ['pagos' => [
         ['metodo' => 'efectivo', 'monto' => $venta->total],
     ]], admin()))->toThrow(ReglaDeNegocioException::class);
@@ -386,7 +371,7 @@ test('un cobro sin medios de pago se rechaza', function () {
     expect(fn () => $this->pagos->cobrar($venta, ['pagos' => []], admin()))
         ->toThrow(ReglaDeNegocioException::class)
         // Y sin la clave tampoco: el servicio no puede depender de que el Form
-        // Request la haya puesto, porque la API de la Etapa 3 lo va a llamar directo.
+        // Request la haya puesto.
         ->and(fn () => $this->pagos->cobrar($venta, [], admin()))
         ->toThrow(ReglaDeNegocioException::class);
 
@@ -452,7 +437,7 @@ test('el pago guarda al cajero y la fecha, y nada que venga de afuera', function
     $pago = $venta->fresh()->pagos()->firstOrFail();
 
     expect($pago->usuario_id)->toBe($cajero->id)
-        // Quién cobró y quién vendió, en dos columnas de dos tablas (M-19). No hay
+        // Quién cobró y quién vendió, en dos columnas de dos tablas. No hay
         // un `created_by` genérico: la autoría se guarda donde la pregunta aparece.
         ->and($venta->fresh()->usuario_id)->toBe($vendedor->id)
         ->and($cajero->id)->not->toBe($vendedor->id)
@@ -469,15 +454,11 @@ test('el pago guarda al cajero y la fecha, y nada que venga de afuera', function
 
 /*
 |--------------------------------------------------------------------------
-| El saldo se lee después del lock — el núcleo de C-10
+| El saldo se lee después del lock
 |--------------------------------------------------------------------------
 |
-| El original hacía esto:
-|
-|     if ($monto > (float) $venta["saldo"] + 0.001) throw ...
-|     $dao->registrarPago(...);   // recién acá abre transacción y hace FOR UPDATE
-|
-| Los tres tests de esta sección atacan ese defecto desde tres lados, y cada uno
+| Validar el saldo antes de bloquear deja que dos cobros concurrentes pasen los dos.
+| Los tres tests de esta sección lo atacan desde tres lados, y cada uno
 | se pone en rojo con un cambio distinto: saquemos el lock y falla el primero,
 | comparemos contra `total` en lugar de contra el saldo y falla el segundo, leamos
 | el saldo antes del lock y fallan el primero y el tercero.
@@ -502,7 +483,7 @@ test('la venta se bloquea antes de leer el saldo', function () {
 
     expect($lock)->not->toBeFalse()
         ->and($saldo)->not->toBeFalse()
-        // El orden es el hallazgo. La fila de `ventas` es el candado de todo lo que
+        // El orden importa. La fila de `ventas` es el candado de todo lo que
         // es plata de esa venta: mientras una petición lo tiene, ninguna otra puede
         // leer el saldo ni escribir un pago, porque las dos empiezan por el mismo
         // lock. Que el candado sea `ventas` y no `pagos` es a propósito: un pago que
@@ -542,8 +523,7 @@ test('dos cobros concurrentes no exceden el saldo', function () {
     $producto = productoConPrecios(contado: 1000);
     $venta    = $this->ventas->crear(datosDeVenta([lineaDeVenta($producto, 2)]), admin());
 
-    // Es el criterio de terminado de la fase, con lo que un test de una sola
-    // conexión puede afirmar. `RefreshDatabase` envuelve cada test en su propia
+    // Lo que un test de una sola conexión puede afirmar. `RefreshDatabase` envuelve cada test en su propia
     // transacción, así que una segunda conexión no vería los datos de este test y
     // dos conexiones reales no se pueden montar acá.
     //
@@ -551,8 +531,7 @@ test('dos cobros concurrentes no exceden el saldo', function () {
     // escucha el log de consultas y, en el instante en que el cobro termina de tomar
     // el lock de la venta, se inserta «el pago de la otra petición». Si el saldo se
     // leyera antes del lock, ese pago no entraría en la cuenta y este cobro por el
-    // total se aceptaría, dejando 4000 cobrados sobre una venta de 2000 — que es,
-    // línea por línea, el hallazgo C-10.
+    // total se aceptaría, dejando 4000 cobrados sobre una venta de 2000.
     //
     // Que lance es la afirmación del test. El pago inyectado vive en la misma
     // transacción que el cobro, así que el rollback se lo lleva también y después no
@@ -584,18 +563,11 @@ test('dos cobros concurrentes no exceden el saldo', function () {
 
 /*
 |--------------------------------------------------------------------------
-| La idempotencia por clave externa — la otra mitad de C-10
+| La idempotencia por clave externa
 |--------------------------------------------------------------------------
 |
-| «Falta además clave de idempotencia en `pagos`: no hay forma de distinguir un
-| reintento de un pago nuevo», dice el hallazgo. El índice único de
-| `mp_payment_id` está en el esquema desde la Fase 1 y hasta ahora no había
-| ningún código que lo leyera, así que el mecanismo existía y no intervenía.
-|
-| En la Etapa 1 el único que manda la clave es este test, y es la razón por la que
-| el parámetro existe: cambia el comportamiento del método y cierra una mitad de un
-| hallazgo nombrado. `PagoRequest` la declara `prohibited`, porque la pantalla del
-| mostrador no es el webhook.
+| Con la clave `mp_payment_id`, un reintento del mismo pago externo no escribe nada.
+| El formulario del mostrador la declara `prohibited`: la pantalla no es la pasarela.
 |
 */
 
@@ -662,7 +634,7 @@ test('un reintento que mezcla pagos acreditados y nuevos se rechaza sin escribir
 | Las filas de pago se escriben ANTES del pase a `pagada`, que es el que descuenta
 | stock. Así que cuando el pase falla, el pago ya está escrito y la transacción
 | tiene que llevárselo. Si no, quedaría plata registrada sobre una venta que nunca
-| se cobró — que es A-11 por la puerta de atrás.
+| se cobró.
 |
 */
 

@@ -8,8 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Confirmar el pedido (`POST /pedidos`). Nombra el carrito, que es la clave de la idempotencia
- * (D-8). Los importes no se mandan: los calcula la tienda con la lista del medio (M-31).
+ * Confirmar el pedido (`POST /pedidos`). Nombra el carrito, que es la clave de la idempotencia.
+ * Los importes no se mandan: los calcula la tienda con la lista del medio.
  */
 class ConfirmarPedidoRequest extends FormRequest
 {
@@ -25,7 +25,7 @@ class ConfirmarPedidoRequest extends FormRequest
 
     public function rules(): array
     {
-        // Sin envío habilitado, pedirlo se rechaza: no se corrige a retiro (M-31).
+        // Sin envío habilitado, pedirlo se rechaza: no se corrige a retiro.
         $modos = TextosTienda::modosEntrega();
 
         $direccion = [];
@@ -34,7 +34,7 @@ class ConfirmarPedidoRequest extends FormRequest
                 ? ['nullable', 'string', "max:{$largo}"]
                 : ['required_if:modo_entrega,envio', 'string', "max:{$largo}"];
         }
-        $direccion['direccion.provincia'][] = Rule::in(Direccion::PROVINCIAS);   // la lista de la web (HL-69)
+        $direccion['direccion.provincia'][] = Rule::in(Direccion::PROVINCIAS);   // la lista de la web
 
         return [
             'carrito_id'   => ['required', 'integer'],
@@ -60,7 +60,7 @@ class ConfirmarPedidoRequest extends FormRequest
         ];
     }
 
-    /** El medio tiene que valer con la entrega elegida (D-28); una entrega que no se ofrece la rechaza su campo. */
+    /** El medio tiene que valer con la entrega elegida; una entrega que no se ofrece la rechaza su campo. */
     private function medioConEsaEntrega(string $atributo, mixed $medio, \Closure $falla): void
     {
         $modo = $this->input('modo_entrega');

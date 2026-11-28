@@ -16,15 +16,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * Mide las pantallas que crecen con los datos.
  *
- * Es el instrumento del tramo A: convierte las opiniones sobre escala en números
- * anotables. Sin él, un listado «anda bien» o «anda lento» según quién lo mire, y
+ * Convierte las opiniones sobre escala en números anotables. Sin él, un listado «anda bien» o «anda lento» según quién lo mire, y
  * los índices se agregan por intuición.
  *
  * Mide pegándole a la aplicación de verdad, por el kernel HTTP, con un usuario
  * autenticado: lo que informa incluye el middleware, los Form Request de filtro, el
  * controlador, los scopes y el render de Blade. Medir sólo la consulta diría que
  * todo está bien incluso cuando el problema es que el catálogo entero viaja en el
- * HTML, que es justamente lo que los pendientes #32 y #39 describen.
+ * HTML.
  *
  * De cada pantalla informa seis cosas, y las seis hacen falta:
  *   HTTP        el código de respuesta. Una redirección a login mediría la pantalla
@@ -32,22 +31,18 @@ use Illuminate\Support\Facades\DB;
  *   Consultas   cuántas van a la base. Un N+1 se ve acá y no en el reloj
  *   SQL         cuánto tardó la base, separado del total
  *   Total       el tiempo de la petición completa
- *   HTML        el peso de la respuesta. Es la medida de #32 y #39, y el criterio
- *               de terminado del tramo E
- *   Memoria     el pico de la petición. Es lo que decide si el segundo motor de
- *               impresión del tramo K hace falta
+ *   HTML        el peso de la respuesta: si crece con el catálogo, algo lo está rindiendo entero
+ *   Memoria     el pico de la petición
  *
- * No agrega ninguna librería: no hay debugbar ni Telescope en el proyecto, y una
- * dependencia nueva para contar consultas sería una decisión más grande que el
- * problema. `DB::listen()` ya lo hace, y es el mismo mecanismo que usan los tests
- * de escala.
+ * Sin librerías: `DB::listen()` cuenta las consultas, el mismo mecanismo que usan los
+ * tests de escala.
  */
 class MedirEscala extends Command
 {
     protected $signature = 'escala:medir
         {--repeticiones=3 : Cuántas veces se mide cada pantalla; se informa la mediana}
         {--usuario=       : Correo del usuario con el que se mide; por omisión, el administrador}
-        {--markdown       : Imprime la tabla en Markdown, lista para pegar en docs/escala.md}';
+        {--markdown       : Imprime la tabla en Markdown, lista para pegar en un documento}';
 
     protected $description = 'Mide tiempo, consultas y peso del HTML de los listados y el panel';
 
@@ -62,9 +57,7 @@ class MedirEscala extends Command
      * administradas a mano— se miden igual, para poder afirmar con un número que no
      * tienen problema de escala en lugar de suponerlo.
      *
-     * Las cuatro últimas son las del módulo Precios, y entran acá por el pendiente
-     * #54: el tramo D las entregó sin medir porque el instrumento es de otro tramo,
-     * y medirlas sale gratis cada vez que se corre el comando. `/precios/ajuste` se
+     * Las cuatro últimas son las del módulo Precios. `/precios/ajuste` se
      * mide **tal como abre**, sin previsualizar: sin el campo oculto el controlador
      * dibuja el formulario vacío, que es la pantalla que el usuario ve primero.
      *

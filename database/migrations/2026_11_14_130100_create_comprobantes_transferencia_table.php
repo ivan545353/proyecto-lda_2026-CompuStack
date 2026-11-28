@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Los comprobantes de transferencia que carga el comprador (D-27). Sólo suma filas: cargar otro no
- * pisa el anterior (regla 1), así que no hay `updated_at`. El archivo vive en el disco privado.
+ * Los comprobantes de transferencia que carga el comprador. Sólo suma filas: cargar otro no
+ * pisa el anterior, así que no hay `updated_at`. El archivo vive en el disco privado.
  */
 return new class extends Migration
 {
@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('nombre_original', 255);
             $table->string('tipo', 100);
             $table->unsignedInteger('tamano');
-            // Con DEFAULT explícito: sin él, MariaDB le agrega ON UPDATE CURRENT_TIMESTAMP (HL-73).
+            // Con DEFAULT explícito: sin él, MariaDB le agrega ON UPDATE CURRENT_TIMESTAMP.
             $table->timestamp('created_at')->useCurrent();
         });
     }

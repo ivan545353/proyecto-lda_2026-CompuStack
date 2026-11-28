@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Un pedido de la tienda: la venta online vista por su cliente. Sin vendedor, costos ni stock.
  *
  * Los importes van juntos en `importes` y en cada renglón, y sin `tienda.ver_precios` no viajan
- * (regla 21), como el total por medio del checkout.
+ * como el total por medio del checkout.
  *
  * @property Venta $resource
  */

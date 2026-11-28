@@ -7,35 +7,12 @@ use App\Models\Direccion;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reglas de negocio de las direcciones de un cliente.
- *
- * Servicio propio y no parte de ClienteService porque la invariante es sobre el
- * CONJUNTO de direcciones de un cliente, y mezclarla con el alta del cliente
- * dejaría un servicio que hace dos cosas distintas.
- *
- * La invariante, en una frase: si el cliente tiene al menos una dirección,
- * exactamente una es la predeterminada. El esquema no puede expresarla —un
- * boolean con default false acepta tres marcadas o ninguna— y los dos estados
- * inválidos hacen daño: con tres marcadas el envío de la Etapa 2 no sabe cuál
- * usar, y con ninguna no tiene nada que ofrecer.
- *
- * Toda operación bloquea la fila del CLIENTE, no las de las direcciones. Dos
- * pestañas marcando direcciones distintas del mismo cliente al mismo tiempo
- * dejarían las dos marcadas: cada una desmarca lo que ve y después se marca a
- * sí misma. Bloquear el cliente serializa también el alta de la primera, cuando
- * todavía no hay ninguna fila de dirección que bloquear.
- *
- * Es el mismo patrón que la Fase 6 necesita para el descuento de stock y para
- * el saldo de los pagos (C-10, donde el monto se validaba fuera de la
- * transacción y dos pagos concurrentes podían exceder el total).
- *
- * Métodos:
- *   crear()       alta; la primera dirección queda predeterminada
- *   actualizar()  edición; desmarcarla no la desmarca
- *   eliminar()    baja; si era la predeterminada, asciende la más antigua
+ * Reglas de negocio de las direcciones de un cliente. Garantiza que, si tiene alguna, exactamente una sea la
+ * predeterminada; cada operación bloquea la fila del cliente para que dos pestañas no dejen dos marcadas.
  */
 class DireccionService
 {
+    /** Da de alta una dirección; la primera queda predeterminada. */
     public function crear(Cliente $cliente, array $datos): Direccion
     {
         return DB::transaction(function () use ($cliente, $datos) {
@@ -44,10 +21,7 @@ class DireccionService
             $esLaPrimera = ! $cliente->direcciones()->exists();
 
             $direccion = $cliente->direcciones()->create($this->camposDe($datos, [
-                // La primera es predeterminada aunque nadie lo pida: un cliente
-                // con una sola dirección y ninguna elegida es un estado sin
-                // sentido, y obligar a marcar el checkbox en el primer alta es
-                // pedirle al usuario que resuelva un detalle del modelo.
+                // La primera es predeterminada aunque no se marque.
                 'es_predeterminada' => $esLaPrimera || $datos['es_predeterminada'],
             ]));
 
@@ -59,16 +33,13 @@ class DireccionService
         });
     }
 
+    /** Actualiza la dirección; desmarcar la predeterminada no la desmarca. */
     public function actualizar(Direccion $direccion, array $datos): Direccion
     {
         return DB::transaction(function () use ($direccion, $datos) {
             $this->bloquear($direccion->cliente_id);
 
-            // Desmarcar la predeterminada dejaría al cliente con direcciones y
-            // ninguna elegida, y el sistema no tiene con qué decidir cuál pasa
-            // a serlo. Así que se conserva: para cambiarla hay que marcar otra,
-            // y el controlador se lo dice al usuario en lugar de guardar algo
-            // distinto de lo que pidió sin avisar.
+            // Se conserva: para cambiar la predeterminada hay que marcar otra, y el controlador lo avisa.
             $queda = $direccion->es_predeterminada || $datos['es_predeterminada'];
 
             $direccion->update($this->camposDe($datos, ['es_predeterminada' => $queda]));
@@ -81,6 +52,7 @@ class DireccionService
         });
     }
 
+    /** Borra la dirección; si era la predeterminada, la reemplaza la más antigua. */
     public function eliminar(Direccion $direccion): void
     {
         DB::transaction(function () use ($direccion) {
@@ -91,9 +63,7 @@ class DireccionService
 
             $direccion->delete();
 
-            // Quedarse con direcciones y ninguna predeterminada es el mismo
-            // estado sin sentido. Asciende la más antigua, que es la que más
-            // tiempo viene usándose y la que menos sorprende.
+            // Asciende la más antigua, la que menos sorprende.
             if ($eraPredeterminada) {
                 Direccion::where('cliente_id', $clienteId)
                     ->orderBy('id')
@@ -103,12 +73,7 @@ class DireccionService
         });
     }
 
-    /**
-     * Bloquea la fila del cliente hasta el fin de la transacción.
-     *
-     * Sobre el cliente y no sobre sus direcciones: así el alta de la primera
-     * también se serializa, y no hace falta un bloqueo de rango.
-     */
+    /** Bloquea la fila del cliente hasta el fin de la transacción; así también se serializa el alta de la primera. */
     private function bloquear(int $clienteId): void
     {
         Cliente::whereKey($clienteId)->lockForUpdate()->first();
@@ -123,9 +88,7 @@ class DireccionService
     }
 
     /**
-     * Los campos se enumeran uno por uno: nunca `create($validated)`. `cliente_id`
-     * no está, y por eso una dirección no se puede mudar a otro cliente por más
-     * que el id venga en la petición.
+     * Los campos a escribir, enumerados uno por uno; `cliente_id` no está, para que no se mude de cliente.
      *
      * @return array<string, mixed>
      */

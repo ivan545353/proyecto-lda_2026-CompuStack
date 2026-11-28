@@ -43,7 +43,7 @@ test('un rol de tienda crea la fila de cliente y ninguna de empleado', function 
 });
 
 test('el satelite lo decide el ambito del rol, no el nombre', function () {
-    // M-33: renombrar un rol no puede cambiar qué datos se le piden a su gente.
+    // Renombrar un rol no puede cambiar qué datos se le piden a su gente.
     Rol::where('nombre', 'Vendedor')->update(['nombre' => 'Asesor comercial']);
 
     $usuario = $this->service->crear(datosDeEmpleado([
@@ -67,7 +67,7 @@ test('si falla el satelite no queda el usuario', function () {
 
 /*
 |--------------------------------------------------------------------------
-| C-1: la contraseña
+| La contraseña
 |--------------------------------------------------------------------------
 */
 
@@ -76,15 +76,14 @@ test('la contrasena se guarda hasheada y no aparece al serializar', function () 
 
     expect($usuario->password)->not->toBe('Secreta123')
         ->and(Hash::check('Secreta123', $usuario->password))->toBeTrue()
-        // $hidden: el UserDto original devolvía la clave en toArray() y
-        // /user/list exponía el hash de todos los personal.
+        // $hidden: el hash no sale al serializar.
         ->and($usuario->toArray())->not->toHaveKey('password')
         ->and($usuario->fresh()->toArray())->not->toHaveKey('password');
 });
 
 /*
 |--------------------------------------------------------------------------
-| C-3: la edición no toca el rol ni la contraseña
+| La edición no toca el rol ni la contraseña
 |--------------------------------------------------------------------------
 */
 
@@ -101,9 +100,8 @@ test('actualizar no cambia el rol aunque venga en los datos', function () {
         'empleado' => $usuario->empleado->only(['legajo', 'dni', 'telefono', 'fecha_ingreso']),
     ]);
 
-    // El Form Request ya lo rechaza; esto prueba la segunda barrera. La API de
-    // la Etapa 3 va a llamar a este mismo método, y no puede depender de que
-    // del otro lado alguien se haya acordado de filtrar el arreglo.
+    // El Form Request ya lo rechaza; esto prueba la segunda barrera: el servicio no
+    // puede depender de que alguien se haya acordado de filtrar el arreglo.
     expect($usuario->fresh()->rol_id)->toBe($rolOriginal);
 });
 
@@ -152,7 +150,7 @@ test('cargar la fecha de baja no desactiva la cuenta', function () {
 
 /*
 |--------------------------------------------------------------------------
-| M-16: lo que está referenciado no se borra
+| Lo que está referenciado no se borra
 |--------------------------------------------------------------------------
 */
 
@@ -169,7 +167,7 @@ test('un usuario sin historial se borra, y su legajo se va con el', function () 
 test('un usuario con ventas no se borra: se desactiva', function () {
     $usuario = $this->service->crear(datosDeEmpleado());
 
-    // La tabla existe desde la Fase 1; el modelo Venta llega en la Fase 6.
+    // Una venta mínima, directo en la tabla: alcanza con que el usuario figure como autor.
     DB::table('ventas')->insert([
         'usuario_id' => $usuario->id,
         'created_at' => now(),

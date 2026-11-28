@@ -11,14 +11,9 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * El comprobante de una transferencia de la tienda (tramo L, D-27).
- *
- * Cargarlo no cobra nada: deja el pedido «en revisión» (regla 9) y estira la reserva a los días
- * hábiles que la tienda se toma para confirmar. El cobro es el de siempre, en la web, por
- * `PagoService::cobrar()` con método `transferencia`: ahí sale el stock (regla 5).
- *
- * Métodos:
- *   cargarComprobante()  guarda el archivo y su fila; rechaza lo que no espera una transferencia
+ * El comprobante de una transferencia de la tienda. Cargarlo no cobra nada: deja el pedido «en
+ * revisión» y estira la reserva a los días hábiles que la tienda se toma para confirmar. El cobro
+ * es el de siempre, en la web, por `PagoService::cobrar()`: ahí sale el stock.
  */
 class TransferenciaService
 {
@@ -31,7 +26,7 @@ class TransferenciaService
 
         try {
             return DB::transaction(function () use ($venta, $archivo, &$ruta) {
-                // Bloqueo antes de leer el estado (regla 7): un cobro en la web no se cruza con la carga.
+                // Bloqueo antes de leer el estado: un cobro en la web no se cruza con la carga.
                 $v = Venta::lockForUpdate()->findOrFail($venta->id);
 
                 $this->exigirQueEspereComprobante($v);
@@ -71,7 +66,7 @@ class TransferenciaService
         $motivo = match (true) {
             $v->medio_pago !== 'transferencia' => 'no se paga por transferencia',
             $v->estado !== 'pendiente_pago'    => "está «{$v->estadoTexto()}» y ya no espera un pago",
-            // Con la hora pasada vale mientras nadie la haya liberado (HL-10).
+            // Con la hora pasada vale mientras nadie la haya liberado.
             $v->reserva_vence === null         => 'ya no tiene la mercadería reservada',
             default                            => null,
         };

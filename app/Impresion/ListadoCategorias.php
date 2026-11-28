@@ -3,13 +3,31 @@
 namespace App\Impresion;
 
 use App\Models\Categoria;
+use Illuminate\Database\Eloquent\Builder;
 
-/**
- * El árbol de categorías en una lista, con cuántas subcategorías y productos cuelgan de cada una.
- */
-final class ListadoCategorias extends Listado
+/** El listado imprimible de categorías, con sus subcategorías y productos. */
+final class ListadoCategorias extends Listado implements ImprimiblePorEnlace
 {
     private const ESTADOS = ['activas' => 'Activas', 'inactivas' => 'Inactivas'];
+
+    public function permiso(): string
+    {
+        return 'categoria.ver';
+    }
+
+    /** La consulta del listado, la misma para la pantalla y para imprimir. */
+    public function consulta(array $filtros): Builder
+    {
+        $padre = $filtros['parent_id'] ?? null;
+
+        return Categoria::query()
+            ->buscar($filtros['q'] ?? null)
+            ->dePadre($padre)
+            ->conEstado($filtros['estado'] ?? null)
+            // `orden` sólo ordena entre hermanas.
+            ->when(filled($padre), fn ($consulta) => $consulta->orderBy('orden'))
+            ->orderBy('nombre');
+    }
 
     public function titulo(): string
     {
@@ -26,7 +44,6 @@ final class ListadoCategorias extends Listado
         return ['categoría', 'categorías'];
     }
 
-    /** Tres niveles: la ruta del padre de una nieta llega hasta la raíz sin una consulta por fila. */
     public function relaciones(): array
     {
         return ['padre.padre.padre'];

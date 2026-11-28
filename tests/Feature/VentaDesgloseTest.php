@@ -73,8 +73,7 @@ test('el iva de la linea sigue siendo solo el iva', function () {
 });
 
 test('el desglose congelado no cambia si despues se borra el impuesto', function () {
-    // El corazón del tramo: el comprobante reimpreso dentro de un año dice lo
-    // que se cobró entonces.
+    // Lo central: el comprobante reimpreso dentro de un año dice lo que se cobró entonces.
     $impuesto = impuestoGeneral();
     $producto = productoConPrecios(contado: 1331, lista: 1331, costo: 500);
 

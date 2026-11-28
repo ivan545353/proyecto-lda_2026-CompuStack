@@ -3,27 +3,9 @@
 namespace App\Support\Api;
 
 /**
- * Los textos que la API le muestra al cliente: un solo diccionario.
- *
- * La app no traduce ENUM (docs/api.md §6.1): cada estado viaja con su texto, y el
- * texto sale de acá. Si el negocio cambia cómo se llama «pendiente_pago», cambia en
- * un lugar y la app no se entera.
- *
- * No reusa `Venta::ESTADOS`: ése es el vocabulario del mostrador («Pendiente de
- * pago») y éste habla con el cliente («Esperando el pago»). Mismas claves, otra voz.
- *
- * Métodos:
- *   pedido()          texto del estado de un pedido
- *   pago()            texto del estado del pago
- *   disponibilidad()  texto del nivel de disponibilidad
- *   pasarela()        texto de una pasarela
- *   situacionDelPago() texto del pago de un pedido, según `Venta::situacionDelPago()`
- *   intento()         texto del estado de un intento de pago
- *   precio()          con qué se paga cada uno de los dos precios
- *   carrito()         texto del estado del carrito
- *   entrega()         texto de un modo de entrega
- *   modosEntrega()    los modos que la tienda ofrece hoy (checkout, confirmación y /tienda)
- *   modosEntregaDelMedio() los modos con que vale un medio de pago (D-28)
+ * Los textos que la API le muestra al cliente: un solo diccionario. La app no traduce ENUM: cada
+ * estado viaja con su texto, y el texto sale de acá. No reusa `Venta::ESTADOS`, que es la voz del
+ * mostrador. Cada método devuelve el texto de su clave, o la clave tal cual si no la conoce.
  */
 final class TextosTienda
 {
@@ -43,9 +25,8 @@ final class TextosTienda
     ];
 
     /**
-     * Estado del pago: es derivado, no una columna (regla 9). El tramo G lo calcula;
-     * acá vive lo que dice cada uno. `pendiente` tiene tres lecturas según el medio
-     * y el último intento, y las dos que no son la general van aparte.
+     * Estado del pago: es derivado, no una columna. `pendiente` tiene tres lecturas según el
+     * medio y el último intento, y las dos que no son la general van aparte.
      */
     public const PAGO = [
         'aprobado'    => 'Pagado',
@@ -72,7 +53,7 @@ final class TextosTienda
 
     /**
      * Las claves son `intentos_pago.estado`. `vencido` y `error` no afirman un rechazo que no
-     * ocurrió (regla 16): dicen lo que pasó.
+     * ocurrió: dicen lo que pasó.
      */
     public const INTENTO = [
         'pendiente' => 'Esperando la confirmación',
@@ -91,14 +72,14 @@ final class TextosTienda
 
     /**
      * El simulador se dice como lo que es, en todas partes: afirmar un cobro real
-     * que no existe sería lo mismo que registrarlo como `mercadopago` (D-13).
+     * que no existe sería lo mismo que registrarlo como `mercadopago`.
      */
     public const PASARELA = [
         'mercadopago' => 'Mercado Pago',
         'simulador'   => 'Simulador de pagos — no es un cobro real',
     ];
 
-    /** Las claves son las de `precios` (docs/api.md §5): `contado` y `lista`. */
+    /** Las claves son las de `precios`: `contado` y `lista`. */
     public const PRECIO = [
         'contado' => 'Efectivo o transferencia',
         'lista'   => 'Mercado Pago',
@@ -106,7 +87,7 @@ final class TextosTienda
 
     /**
      * Las claves son `ventas.medio_pago`: cómo paga el pedido. No es el texto del precio: efectivo y
-     * transferencia pagan los dos el de contado, pero son dos maneras distintas de pagar (D-27).
+     * transferencia pagan los dos el de contado, pero son dos maneras distintas de pagar.
      */
     public const MEDIO = [
         'contado'       => 'Efectivo en el local',
@@ -114,7 +95,7 @@ final class TextosTienda
         'pasarela'      => 'Mercado Pago',
     ];
 
-    /** Por qué un medio no vale con la entrega elegida (D-28). Las claves son `ventas.medio_pago`. */
+    /** Por qué un medio no vale con la entrega elegida. Las claves son `ventas.medio_pago`. */
     public const MEDIO_SIN_ESA_ENTREGA = [
         'contado' => 'El pago en efectivo es sólo para retirar en el local.',
     ];
@@ -166,7 +147,7 @@ final class TextosTienda
         return self::PRECIO[$tipo] ?? $tipo;
     }
 
-    /** Lo que se le dice al comprador al cargar el comprobante: el plazo sale de config (D-27). */
+    /** Lo que se le dice al comprador al cargar el comprobante: el plazo sale de config. */
     public static function avisoTransferencia(): string
     {
         $horas = 24 * (int) config('tienda.transferencia.dias_habiles_confirmacion');
@@ -195,7 +176,7 @@ final class TextosTienda
         return config('tienda.envio.habilitado') ? ['retiro', 'envio'] : ['retiro'];
     }
 
-    /** Las entregas con que vale un medio de pago (D-28): las de config que la tienda ofrece hoy. */
+    /** Las entregas con que vale un medio de pago: las de config que la tienda ofrece hoy. */
     public static function modosEntregaDelMedio(string $medio): array
     {
         return array_values(array_intersect(self::modosEntrega(), config("tienda.entregas_por_medio.{$medio}", [])));

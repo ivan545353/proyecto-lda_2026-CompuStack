@@ -10,22 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Pagination\LengthAwarePaginator;
 use App\Support\Like;
 
-/**
- * Categoría del catálogo, con jerarquía por autorreferencia
- * (Componentes › Almacenamiento › SSD).
- *
- * Scopes (uno por filtro del listado; la correspondencia con el parámetro de
- * la URL está declarada acá y en CategoriaFiltroRequest):
- *   ?q=          → buscar($texto)      nombre contiene
- *   ?parent_id=  → dePadre($padre)     'raiz' = primer nivel; id = hijas directas
- *   ?estado=     → conEstado($estado)  activas | inactivas | sin filtrar
- *
- * Jerarquía:
- *   idsDescendientes()  hijas, nietas… (para impedir ciclos al elegir padre)
- *   nivel()             1 = raíz
- *   alturaSubarbol()    1 = hoja
- *   ruta                "Componentes › Placas de video"
- */
+/** Categoría del catálogo, con jerarquía de hasta tres niveles (Componentes › Almacenamiento › SSD). */
 class Categoria extends Model
 {
     use HasFactory;
@@ -39,8 +24,7 @@ class Categoria extends Model
     protected function casts(): array
     {
         return [
-            // Entero y no string: las comparaciones de la jerarquía son
-            // estrictas, y '3' !== 3 haría fallar la detección de ciclos.
+            // Entero: la detección de ciclos compara con ===.
             'parent_id'           => 'integer',
             'orden'               => 'integer',
             'peso_default_gramos' => 'integer',
@@ -68,13 +52,14 @@ class Categoria extends Model
     // Filtros
     // ------------------------------------------------------------------
 
-    // Los comodines de LIKE son texto literal (ver App\Support\Like).
+    /** Filtra por nombre que contiene el texto; sin texto, no filtra. */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
         return $query->when(filled($texto), fn (Builder $query) => $query
             ->where('nombre', 'like', Like::contiene($texto)));
     }
 
+    /** Filtra por estado (activas o inactivas); cualquier otro valor no filtra. */
     public function scopeConEstado(Builder $query, ?string $estado): Builder
     {
         return match ($estado) {
@@ -84,14 +69,7 @@ class Categoria extends Model
         };
     }
 
-    /**
-     * Filtro por padre. Devuelve las hijas DIRECTAS, no la rama completa: es la
-     * decisión del contrato de filtros (categoría exacta, sin recursión).
-     *
-     * 'raiz' es un valor explícito y no un parent_id vacío, porque vacío ya
-     * significa "sin filtrar". Si las dos cosas se escribieran igual, el
-     * usuario no tendría forma de pedir sólo las de primer nivel.
-     */
+    /** Filtra por las hijas directas de un padre; 'raiz' da las de primer nivel y vacío no filtra. */
     public function scopeDePadre(Builder $query, int|string|null $padre): Builder
     {
         return match (true) {
@@ -106,11 +84,7 @@ class Categoria extends Model
     // ------------------------------------------------------------------
 
     /**
-     * Las categorías que la tienda muestra: activas y con todos sus ancestros activos.
-     *
-     * `CategoriaService` puede desactivar un padre sin tocar a sus hijas, y una hija
-     * activa bajo un padre inactivo no se ve. Una sola consulta, sobre una tabla
-     * chica; quien lo necesita lo llama una vez por pedido.
+     * Ids de las categorías que muestra la tienda: activas y con todos sus ancestros activos.
      *
      * @return array<int, int>
      */
@@ -139,12 +113,7 @@ class Categoria extends Model
         return $visibles;
     }
 
-    /**
-     * Una página de raíces visibles, cada una con sus hijas y nietas visibles.
-     *
-     * Se pagina por raíz y el árbol viaja anidado: no hay más de PROFUNDIDAD_MAXIMA
-     * niveles, así que las consultas son siempre las mismas aunque crezca el árbol.
-     */
+    /** Una página de raíces visibles en la tienda, con sus hijas y nietas visibles cargadas. */
     public static function arbolEnTienda(int $pagina, int $porPagina): LengthAwarePaginator
     {
         $visibles  = static::idsVisiblesEnTienda();
@@ -162,9 +131,6 @@ class Categoria extends Model
     /**
      * Ids de todas las descendientes: hijas, nietas, etcétera.
      *
-     * Es lo que impide elegir como padre a una descendiente, que convertiría
-     * el árbol en un ciclo.
-     *
      * @return array<int, int>
      */
     public function idsDescendientes(): array
@@ -178,12 +144,8 @@ class Categoria extends Model
         return 1 + count($this->nivelesInferiores());
     }
 
-        /**
-     * Qué queda activo dentro de esta categoría: subcategorías y productos de
-     * toda la rama.
-     *
-     * Se usa para avisarle al usuario qué pasa al desactivarla, y para armar
-     * el mensaje del resultado.
+    /**
+     * Cuántas subcategorías y productos activos hay en toda la rama.
      *
      * @return array{subcategorias: int, productos: int}
      */
@@ -206,9 +168,7 @@ class Categoria extends Model
         $padreId = $this->parent_id;
         $vistos  = [$this->id];
 
-        // $vistos es defensivo: si un ciclo llegara a existir en la base (por
-        // una carga a mano, por ejemplo), el recorrido termina igual en vez de
-        // colgar la petición.
+        // $vistos corta el recorrido si la base llegara a tener un ciclo.
         while ($padreId !== null && ! in_array($padreId, $vistos, true)) {
             $vistos[] = $padreId;
             $padreId  = static::whereKey($padreId)->value('parent_id');
@@ -218,14 +178,7 @@ class Categoria extends Model
         return $nivel;
     }
 
-        /**
-     * Nivel calculado sobre las relaciones ya cargadas, sin consultar la base.
-     *
-     * Para listas: con with('padre.padre') alcanza para conocer el nivel de
-     * cualquier categoría del árbol, porque no hay más de tres. nivel() hace
-     * una consulta por llamada y en un selector de cincuenta opciones serían
-     * cincuenta consultas.
-     */
+    /** Nivel calculado sobre `padre.padre` ya cargados, sin consultar la base. */
     public function nivelCargado(): int
     {
         $nivel  = 1;
@@ -239,12 +192,7 @@ class Categoria extends Model
         return $nivel;
     }
 
-    /**
-     * "Componentes › Placas de video".
-     *
-     * Recorre las relaciones ya cargadas: el listado debe pedir
-     * with('padre.padre') para que esto no haga una consulta por fila.
-     */
+    /** La ruta desde la raíz («Componentes › Placas de video»), sobre `padre.padre` ya cargados. */
     public function getRutaAttribute(): string
     {
         $partes = [$this->nombre];
@@ -259,8 +207,7 @@ class Categoria extends Model
     }
 
     /**
-     * Ids de los niveles inferiores, agrupados por nivel. Una consulta por
-     * nivel, así que con PROFUNDIDAD_MAXIMA = 3 son como mucho tres.
+     * Ids de los niveles inferiores, agrupados por nivel (una consulta por nivel).
      *
      * @return array<int, array<int, int>>
      */
@@ -271,7 +218,7 @@ class Categoria extends Model
         $actual  = [$this->id];
 
         while (true) {
-            // whereKeyNot($vistos): la misma defensa contra ciclos que en nivel().
+            // Excluir los ya vistos corta un posible ciclo.
             $actual = static::whereIn('parent_id', $actual)
                 ->whereKeyNot($vistos)
                 ->pluck('id')

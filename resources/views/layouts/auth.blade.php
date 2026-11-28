@@ -18,8 +18,7 @@
 
 <body class="pantalla-auth d-flex flex-column justify-content-center align-items-center">
 
-    {{-- El layout de autenticación no mostraba mensajes de sesión: el aviso de
-         "contraseña configurada" del restablecimiento no tenía dónde aparecer. --}}
+    {{-- Los avisos de la sesión, como el de «contraseña configurada» del restablecimiento. --}}
     <div class="w-100 px-3" style="max-width: 32rem;">
         @include('partials.alertas')
     </div>

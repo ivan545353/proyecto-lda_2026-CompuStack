@@ -8,9 +8,9 @@ use App\Services\VentaService;
 use Illuminate\Console\Command;
 
 /**
- * Suelta las reservas de la tienda que pasaron su plazo: los checkouts (E) y los pedidos sin
- * cobrar, que se cancelan (F, D-1). Antes resuelve lo que está en el aire (G): los intentos
- * pendientes vencidos se consultan una última vez y los aprobados sin acreditar se reintentan.
+ * Suelta las reservas de la tienda que pasaron su plazo: los checkouts y los pedidos sin cobrar,
+ * que se cancelan. Antes resuelve lo que está en el aire: los intentos pendientes vencidos se
+ * consultan una última vez y los aprobados sin acreditar se reintentan.
  */
 class VencerReservasTienda extends Command
 {

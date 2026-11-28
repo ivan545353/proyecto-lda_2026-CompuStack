@@ -130,8 +130,7 @@ test('un proveedor con ordenes de compra se desactiva en lugar de borrarse', fun
     $proveedor = Proveedor::factory()->create();
     OrdenCompra::factory()->create(['proveedor_id' => $proveedor->id]);
 
-    // ordenes_compra.proveedor_id RESTRINGE: sin el chequeo, el usuario recibiría
-    // un error de integridad de MariaDB en vez de un mensaje (M-30).
+    // ordenes_compra.proveedor_id restringe: sin el chequeo, la baja fallaría con un error de integridad.
     expect($this->service->eliminar($proveedor))->toBeFalse();
 
     $this->assertModelExists($proveedor);

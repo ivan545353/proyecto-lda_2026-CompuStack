@@ -8,8 +8,8 @@ use App\Support\MaquinaEstadosCompra;
 | Transiciones de una orden de compra
 |--------------------------------------------------------------------------
 |
-| Va en tests/Unit porque no toca la base: es una tabla y dos funciones. La forma
-| de C-9 aplicada a compras — lo que no está declarado, no se puede.
+| Va en tests/Unit porque no toca la base: es una tabla y dos funciones. Lo que
+| no está declarado, no se puede.
 |
 */
 
@@ -57,8 +57,7 @@ test('validar lanza una excepcion que nombra los dos estados en palabras', funct
 });
 
 test('un estado desconocido no habilita nada', function () {
-    // El `?? []` del lookup: un estado que no está en la tabla no concede por
-    // descarte. Es la forma de C-2 en otro lugar del sistema.
+    // El `?? []` del lookup: un estado que no está en la tabla no concede por descarte.
     expect(MaquinaEstadosCompra::puede('inventado', 'recibida'))->toBeFalse()
         ->and(MaquinaEstadosCompra::puedeRecibir('inventado'))->toBeFalse();
 });

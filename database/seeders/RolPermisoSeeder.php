@@ -16,11 +16,8 @@ use RuntimeException;
  * El resolver aborta con excepción si una clave no existe, en vez de ignorarla.
  * Un permiso mal escrito no se concede ni pasa desapercibido: rompe el seeder.
  *
- * El rol Cliente no tiene permisos de gestión: su ámbito es la tienda, y desde
- * el tramo D de la Etapa 2 tiene los del módulo `tienda`.
- *
- * Métodos:
- *   run()  crea permisos, roles y la asignación entre ambos
+ * El rol Cliente no tiene permisos de gestión: su ámbito es la tienda, y tiene los
+ * del módulo `tienda`.
  */
 class RolPermisoSeeder extends Seeder
 {
@@ -70,7 +67,7 @@ class RolPermisoSeeder extends Seeder
             'ambito'      => 'gestion',
             'permisos'    => [
                 'producto.ver', 'venta.ver', 'venta.cobrar', 'venta.entregar',
-                'venta.ver_comprobante_transferencia',   // revisa lo que cobra (tramo L)
+                'venta.ver_comprobante_transferencia',   // revisa lo que cobra
                 'panel.ver_propio',
             ],
         ],

@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
 /**
- * El inicio de sesión de la tienda (docs/api.md, `POST /sesion`). Sólo exige que vengan los
+ * El inicio de sesión (`POST /sesion`). Sólo exige que vengan los
  * dos datos: si son correctos lo decide `CredencialService::iniciar()`.
  */
 class SesionRequest extends FormRequest

@@ -18,8 +18,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Las alícuotas de IVA vigentes. Son las tres que el sistema ya admitía más
-     * 27 %, que pide el plan de la fase.
+     * Las alícuotas de IVA vigentes: 10,5 %, 21 % y 27 %, más la exenta.
      */
     private const ALICUOTAS = [
         ['nombre' => 'IVA 21 %',   'alicuota' => '21.00', 'orden' => 10],

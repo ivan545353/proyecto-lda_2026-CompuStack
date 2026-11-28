@@ -9,32 +9,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Models\Permiso;
 /**
- * Reglas de negocio de roles y permisos.
- *
- * Es el único módulo que puede dejar el sistema inutilizable, así que tiene
- * tres protecciones que los demás no necesitan:
- *
- *   1. Nadie modifica los permisos de su propio rol. Un administrador que se
- *      quita rol.editar deja el sistema sin nadie que pueda devolvérselo.
- *   2. Un rol de sistema no se elimina ni cambia de nombre ni de ámbito.
- *   3. Un rol con usuarios asignados no se elimina.
- *
- * Las tres viven acá y no en la vista: ocultar un botón es comodidad, la regla
- * que protege es esta. Una petición armada a mano llega igual al servicio.
- *
- * El servicio no conoce la petición HTTP ni la sesión: recibe datos y el
- * usuario que ejecuta la acción como parámetros explícitos.
- *
- * Métodos:
- *   crear()                   alta en transacción
- *   actualizar()              edición, con la protección del rol propio
- *   eliminar()                baja, con las dos validaciones previas
- *   conPermisosImplicitos()   agrega el permiso 'ver' de cada módulo tocado
- *   cambianLosPermisos()      compara el conjunto actual con el nuevo
- *   olvidarCache()            invalida la caché de permisos del rol
+ * Reglas de negocio de roles y permisos. Es el único módulo que puede dejar el sistema inutilizable,
+ * así que tiene tres protecciones: nadie modifica los permisos de su propio rol; un rol de sistema no
+ * se elimina ni cambia de nombre ni de ámbito; un rol con usuarios asignados no se elimina.
  */
 class RolService
 {
+    /** Da de alta el rol con sus permisos, en una transacción. */
     public function crear(array $datos): Rol
     {
         return DB::transaction(function () use ($datos) {
@@ -53,6 +34,7 @@ class RolService
         });
     }
 
+    /** Edita el rol, con la protección del rol propio y la de los de sistema. */
     public function actualizar(Rol $rol, array $datos, User $autor): Rol
     {
         $permisos = $this->conPermisosImplicitos(
@@ -64,7 +46,7 @@ class RolService
         // pueda volver a otorgarlo, y sólo se sale tocando la base a mano.
         if ($rol->id === $autor->rol_id && $this->cambianLosPermisos($rol, $permisos)) {
             throw new ReglaDeNegocioException(
-                'No puede modificar los permisos de su propio rol. Pídaselo a otro administrador.'
+                'No podés modificar los permisos de tu propio rol. Pedíselo a otro administrador.'
             );
         }
 
@@ -88,6 +70,7 @@ class RolService
         });
     }
 
+    /** Elimina el rol si no es de sistema y nadie lo tiene. */
     public function eliminar(Rol $rol): void
     {
         if ($rol->es_sistema) {

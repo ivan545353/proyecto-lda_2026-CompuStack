@@ -15,17 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Throwable;
 
-/**
- * Reglas de negocio de productos.
- *
- * Reemplaza a ItemService del original. Las validaciones de campo pasaron a
- * ProductoRequest; acá quedan las reglas que dependen del estado del sistema.
- *
- * Métodos:
- *   crear()        alta, con imágenes opcionales
- *   actualizar()   edición, agregando y quitando imágenes
- *   eliminar()     baja física o lógica; devuelve cuál fue
- */
+/** Alta, edición y baja de productos, con sus imágenes. */
 class ProductoService
 {
     private const CARPETA = 'productos';
@@ -36,10 +26,8 @@ class ProductoService
     }
 
     /**
-     * @param  array<int, UploadedFile>  $imagenes
-     * @param  array<int, array>|null    $orden  ver ProductoRequest::ordenDeImagenes()
-     */
-       /**
+     * Crea el producto con sus imágenes, en el orden pedido.
+     *
      * @param  array<int, UploadedFile>  $imagenes
      * @param  array<int, array>|null    $orden  ver ProductoRequest::ordenDeImagenes()
      */
@@ -49,8 +37,7 @@ class ProductoService
 
         try {
             return DB::transaction(function () use ($datos, $nuevas, $orden, $usuario) {
-                // En el alta el precio siempre viene tipeado: el producto todavía
-                // no tiene costo, así que el motor no tiene con qué calcularlo.
+                // En el alta el precio viene tipeado: sin costo, el motor no tiene con qué calcularlo.
                 $contado = $datos['precio_contado'];
 
                 $producto = Producto::create([
@@ -72,6 +59,8 @@ class ProductoService
     }
 
     /**
+     * Actualiza el producto, agregando, quitando y reordenando imágenes.
+     *
      * @param  array<int, UploadedFile>  $imagenes
      * @param  array<int, array>|null    $orden  ver ProductoRequest::ordenDeImagenes()
      */
@@ -88,9 +77,7 @@ class ProductoService
                     'imagenes' => $final ?: null,
                 ]);
 
-                // Un precio tipeado es un cambio de precio y deja su fila en el
-                // historial. Sin precio manual el número es del motor: no se toca
-                // acá, se recalcula desde la ficha o desde el ajuste masivo.
+                // Un precio tipeado deja su fila en el historial; sin precio manual, el del motor no se toca acá.
                 if ($producto->precio_manual && isset($datos['precio_contado'])) {
                     $this->precios->fijarPrecios(
                         $producto,
@@ -109,18 +96,16 @@ class ProductoService
             throw $e;
         }
 
-        // Se borran las que el producto TENÍA y no quedaron en la lista final.
-        // La lista de archivos a borrar se calcula acá, a partir de lo que el
-        // producto tiene: ningún dato enviado por el usuario llega nunca a
-        // Storage::delete(), así que un "../../.env" no tiene por dónde entrar.
-        // Y va después del commit, porque el disco no participa de la
-        // transacción.
+        // Las que tenía y no quedaron, calculadas desde el producto (nunca desde lo enviado),
+        // y después del commit, porque el disco no participa de la transacción.
         $this->borrarArchivos(array_values(array_diff($actuales, $final)));
 
         return $actualizado;
     }
 
     /**
+     * Borra el producto, o lo desactiva si tiene stock o está referenciado.
+     *
      * @return bool  true si se borró la fila, false si sólo se desactivó
      */
     public function eliminar(Producto $producto): bool
@@ -141,8 +126,7 @@ class ProductoService
     }
 
     /**
-     * Opciones de los selectores del formulario: las activas, más la que el
-     * producto ya tiene aunque se haya desactivado.
+     * Las opciones de los selectores del formulario: las activas, más la que el producto ya tiene.
      *
      * @return array{categorias: Collection, marcas: Collection, alicuotas: array<string, string>}
      */
@@ -171,9 +155,7 @@ class ProductoService
     }
 
     /**
-     * Guarda en disco sólo los archivos nuevos que el orden usa: un archivo
-     * subido que no figura en la lista final no se guarda, así no queda
-     * huérfano.
+     * Guarda en disco sólo los archivos nuevos que usa el orden final.
      *
      * @param  array<int, UploadedFile>  $archivos
      * @return array<int, string>  ruta guardada, por índice del archivo en la petición
@@ -196,10 +178,7 @@ class ProductoService
     }
 
     /**
-     * La lista final de rutas.
-     *
-     * Sin orden: las actuales como estaban y las nuevas al final.
-     * Con orden: exactamente lo que dice. La primera es la principal.
+     * La lista final de rutas: sin orden, las actuales y las nuevas al final; con orden, la que dice.
      *
      * @param  array<int, string>  $actuales
      * @param  array<int, string>  $nuevas  ruta por índice
@@ -215,10 +194,7 @@ class ProductoService
 
         foreach ($orden as $elemento) {
             $ruta = match ($elemento['tipo']) {
-                // Sólo rutas que el producto ya tiene. El Request lo valida;
-                // esta es la segunda defensa, para que un orden armado a mano
-                // no pueda hacer pasar un archivo ajeno por imagen del
-                // producto.
+                // Sólo rutas que el producto ya tiene: un orden armado a mano no cuela un archivo ajeno.
                 'actual' => in_array($elemento['ruta'], $actuales, true) ? $elemento['ruta'] : null,
                 'nueva'  => $nuevas[$elemento['indice']] ?? null,
                 default  => null,
@@ -241,11 +217,9 @@ class ProductoService
             ->get();
     }
 
+    /** Si tiene stock o alguna referencia: entonces se desactiva en lugar de borrarse. */
     private function debeConservarse(Producto $producto): bool
     {
-        // Con stock distinto de cero hay mercadería en el depósito (o un
-        // faltante que explicar). Borrar el producto haría desaparecer del
-        // sistema algo que sigue existiendo en el mundo.
         if ($producto->stock !== 0 || $producto->stock_reservado !== 0) {
             return true;
         }
@@ -259,9 +233,7 @@ class ProductoService
         return false;
     }
 
-    /**
-     * Las columnas que el formulario puede escribir, una por una.
-     */
+    /** Las columnas que el formulario puede escribir, una por una. */
     private function atributos(array $datos): array
     {
         return [

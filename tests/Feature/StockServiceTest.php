@@ -19,14 +19,13 @@ beforeEach(function () {
 
 /*
 |--------------------------------------------------------------------------
-| El kardex: A-13 y M-15
+| El kardex
 |--------------------------------------------------------------------------
 |
-| El `origen` de un movimiento es polimórfico: en la Fase 6 va a ser la venta y
-| en la recepción la orden de compra, pero el servicio no sabe ni le importa de
-| qué modelo se trata. Los tests usan una marca como documento justamente para
-| demostrar eso: lo que se verifica es que el par origen_type / origen_id quede
-| escrito, cualquiera sea el modelo.
+| El `origen` de un movimiento es polimórfico (una venta, una orden de compra) y
+| el servicio no sabe de qué modelo se trata. Los tests usan una marca como
+| documento para demostrarlo: el par origen_type / origen_id queda escrito,
+| cualquiera sea el modelo.
 |
 */
 
@@ -158,7 +157,7 @@ test('un ajuste no tiene documento de origen y el motivo ocupa su lugar', functi
 
     $movimiento = $this->service->ajustar($producto, 7, 'Dos unidades recibidas sin remito', admin());
 
-    // Es la respuesta al «por qué» de A-13 cuando no hay documento que lo explique.
+    // Sin documento de origen, el motivo es lo que explica el ajuste.
     expect($movimiento->origen_type)->toBeNull()
         ->and($movimiento->origen_id)->toBeNull()
         ->and($movimiento->motivo)->toBe('Dos unidades recibidas sin remito');
@@ -241,7 +240,7 @@ test('el movimiento registra quien, cuando y el documento de origen', function (
 
     $movimiento = $this->service->descontar($producto, 2, $documento, $usuario);
 
-    // Las cuatro preguntas que el UPDATE del sistema original no podía responder.
+    // Quién, cuándo y por qué documento.
     expect($movimiento->usuario_id)->toBe($usuario->id)
         ->and($movimiento->created_at)->not->toBeNull()
         ->and($movimiento->origen_type)->toBe($documento->getMorphClass())
@@ -275,12 +274,8 @@ test('un movimiento del kardex no se puede modificar ni borrar', function () {
 });
 
 test('los cuatro metodos bloquean la fila del producto', function () {
-    // M-15 en su forma exacta: el moverStock original hacía SELECT ... FOR UPDATE
-    // para descontar e iba directo al UPDATE para reponer.
-    //
-    // Un test de una sola conexión no reproduce una carrera —para eso harían
-    // falta dos conexiones compitiendo—, pero sí puede afirmar que la consulta
-    // PIDE el bloqueo, que es la mitad verificable del hallazgo.
+    // Un test de una sola conexión no reproduce una carrera, pero sí puede afirmar
+    // que la consulta pide el bloqueo.
     $producto  = Producto::factory()->conStockYCosto(10, 100)->create();
     $documento = documentoDeOrigen();
     $usuario   = admin();
@@ -342,15 +337,8 @@ test('el stock anterior de cada asiento es el resultante del asiento previo', fu
 | La puerta al costo, sin movimiento de stock
 |--------------------------------------------------------------------------
 |
-| El ajuste masivo del tramo D sube el costo de un conjunto de productos para que
-| el motor recalcule el precio solo. `costo_promedio` está fuera de `$fillable` y
-| esta clase es la única que lo escribe, así que la operación entra acá como un
-| método más y no como una excepción al invariante.
-|
-| Lo que estos tests fijan es justamente lo que lo distingue de los otros cuatro:
-| cambia el costo, no toca el stock y NO escribe en el kardex. Un asiento con
-| cantidad cero en un libro de movimientos físicos sería una fila que no registra
-| ningún movimiento.
+| `fijarCosto()` cambia el costo, no toca el stock y no escribe en el kardex: un
+| asiento con cantidad cero no registraría ningún movimiento.
 |
 */
 
@@ -391,8 +379,7 @@ test('fijar el costo en cero se permite, porque es un costo que el sistema ya co
 });
 
 test('fijar el costo bloquea la fila del producto', function () {
-    // La quinta hoja de la puerta pide el bloqueo como las otras cuatro (M-15): una
-    // recepción simultánea calcula el promedio ponderado sobre este mismo número.
+    // Una recepción simultánea calcula el promedio ponderado sobre este mismo número.
     $producto = Producto::factory()->conStockYCosto(10, 1000)->create();
 
     DB::flushQueryLog();

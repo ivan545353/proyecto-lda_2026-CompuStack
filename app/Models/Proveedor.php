@@ -9,33 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Proveedor de mercadería. Módulo nuevo: el sistema original no tenía
- * proveedores, ni productos.proveedorId, ni compras.
- *
- * Relaciones:
- *   productos()     BelongsToMany  los que provee, con el costo de cada vínculo
- *   ordenesCompra() HasMany        el historial de pedidos que se le hicieron
- *
- * Scopes (uno por filtro del listado; el contrato está declarado acá y en
- * ProveedorFiltroRequest):
- *   ?q=       → buscar($texto)      razón social, CUIT, contacto o correo
- *   ?estado=  → conEstado($estado)  activos | inactivos
- *   ?canal=   → conCanal($canal)    lista cerrada de CANALES
-
- */
+/** Proveedor de mercadería: los productos que provee, sus órdenes de compra y por dónde se le pide. */
 class Proveedor extends Model
 {
     use HasFactory;
 
-    /**
-     * Canales de pedido, con su texto para la pantalla.
-     *
-     * La clave es exactamente el valor del ENUM de la base. La usan el Form
-     * Request para validar, el scope para filtrar y la vista para armar el
-     * selector, así que los tres comparan la misma lista. Es el mismo criterio
-     * que Cliente::CONDICIONES_IVA.
-     */
+    /** Canales de pedido, con su texto para la pantalla; la clave es el valor del ENUM de la base. */
     public const CANALES = [
         'email'          => 'Correo electrónico',
         'portal_externo' => 'Portal del proveedor',
@@ -55,31 +34,13 @@ class Proveedor extends Model
     protected function casts(): array
     {
         return [
-            // Los enteros se declaran igual que los importes (A-17): sin el
-            // cast, MariaDB devuelve el SMALLINT como string y una comparación
-            // estricta en la vista o en el servicio falla sin decir por qué.
+            // Sin el cast, MariaDB devuelve el SMALLINT como string y una comparación estricta falla.
             'plazo_entrega_dias' => 'integer',
             'activo'             => 'boolean',
         ];
     }
 
-    /**
-     * Los productos que este proveedor provee.
-     *
-     * Pasó de `HasMany` sobre `productos.proveedor_id` a `BelongsToMany` sobre la
-     * pivote: un producto se le puede comprar a varios proveedores, así que la
-     * relación es de muchos a muchos y la columna vieja dejó de ser la fuente de
-     * verdad. La columna se elimina en el paso 4 del plan.
-     *
-     * **El nombre de la relación no cambia, y es a propósito.** El
-     * `withCount('productos')` de ProveedorController y el `productos_count` de la
-     * vista siguen funcionando sin tocarse, y a partir de ahora cuentan lo
-     * correcto: los productos que se le compran, no los que tienen su id escrito
-     * en una columna que nadie actualiza.
-     *
-     * `withPivot` trae el costo y el código del vínculo, para que recorrer los
-     * productos de un proveedor no exija una consulta más por fila.
-     */
+    /** Los productos que provee, con el costo y el código de cada vínculo. */
     public function productos(): BelongsToMany
     {
         return $this->belongsToMany(Producto::class, 'producto_proveedor', 'proveedor_id', 'producto_id')
@@ -93,16 +54,10 @@ class Proveedor extends Model
         return $this->hasMany(OrdenCompra::class, 'proveedor_id');
     }
 
-    /**
-     * Productos activos del proveedor. Es el número que el formulario muestra antes
-     * de ofrecer la cascada de desactivación, así que contar de más haría que el
-     * aviso prometa desactivar más productos de los que la cascada va a tocar.
-     */
+    /** Cuántos productos activos tiene: los que tocaría la cascada de desactivación. */
     public function productosActivos(): int
     {
-        // `productos.activo` calificado: la consulta ahora une dos tablas. Hoy la
-        // pivote no tiene ninguna columna `activo`, pero dejar el nombre sin tabla
-        // haría que agregarle una más adelante rompa esto en silencio.
+        // Calificado con la tabla: la consulta une el producto con la pivote.
         return $this->productos()->where('productos.activo', true)->count();
     }
 
@@ -112,15 +67,7 @@ class Proveedor extends Model
         return self::CANALES[$this->canal_pedido] ?? $this->canal_pedido;
     }
 
-    /**
-     * El CUIT como se lee en una factura: 30-71234567-8.
-     *
-     * Se guarda normalizado en once dígitos y se muestra formateado. Es la
-     * contracara de la normalización: una sola forma de guardar, una sola forma
-     * de leer. El `if` es defensa de presentación, no validación —de eso se
-     * ocupa el Form Request—: una fila vieja o importada a mano no rompe la
-     * pantalla.
-     */
+    /** El CUIT como se lee en una factura (30-71234567-8); si no tiene once dígitos, tal cual está. */
     public function cuitFormateado(): string
     {
         return preg_match('/^\d{11}$/', (string) $this->cuit) === 1
@@ -133,23 +80,8 @@ class Proveedor extends Model
     // ------------------------------------------------------------------
 
     /**
-     * Busca por razón social, CUIT, persona de contacto o correo.
-     *
-     * Un CUIT se lee de una factura escrito `30-71234567-8` y se guarda
-     * `30712345678`. Quien lo pega tal cual no puede recibir cero resultados,
-     * así que el texto se busca también sin separadores contra `cuit`. Es el
-     * mismo criterio que Cliente::scopeBuscar() usa con `nro_doc`.
-     *
-     * Sólo si quedan al menos 6 dígitos, que es el mínimo de un documento: sin
-     * ese piso, buscar "Austral 2" traería a todo proveedor que tenga un 2 en
-     * el CUIT.
-     *
-     * El OR va agrupado en un closure. Sin el grupo, encadenar ?estado=
-     * después produce `(razon_social LIKE … ) OR (email LIKE … AND activo = 1)`
-     * en lugar de `(… OR …) AND activo = 1`, y el listado devuelve
-     * proveedores inactivos a quien pidió ver sólo los activos.
-     *
-     * Sin texto no filtra: un buscador vacío muestra todo, no cero resultados.
+     * Busca por razón social, CUIT, contacto o correo. Con al menos 6 dígitos, también compara el CUIT sin
+     * separadores; sin texto no filtra.
      */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
@@ -173,15 +105,7 @@ class Proveedor extends Model
         });
     }
 
-    /**
-     * Filtro por estado.
-     *
-     * El valor vacío no filtra, y un valor desconocido tampoco: el listado
-     * muestra todo en lugar de inventar un criterio. Igual el
-     * ProveedorFiltroRequest lo valida contra la lista cerrada, así que el
-     * usuario recibe el aviso en vez de un resultado silenciosamente distinto
-     * al que pidió.
-     */
+    /** Filtra por estado (activos o inactivos); vacío o desconocido no filtra. */
     public function scopeConEstado(Builder $query, ?string $estado): Builder
     {
         return match ($estado) {
@@ -191,13 +115,7 @@ class Proveedor extends Model
         };
     }
 
-    /**
-     * Filtro por canal de pedido.
-     *
-     * Se compara contra las claves de CANALES y no con filled(): un canal
-     * inexistente no filtra nada en lugar de devolver un listado vacío que
-     * parecería decir "no tenés proveedores de ese tipo".
-     */
+    /** Filtra por canal de pedido; uno que no está en CANALES no filtra. */
     public function scopeConCanal(Builder $query, ?string $canal): Builder
     {
         return $query->when(

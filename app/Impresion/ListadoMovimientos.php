@@ -6,13 +6,31 @@ use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\User;
 use App\Models\Venta;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
-/**
- * El kardex: cada entrada y salida de stock, con lo que había antes y lo que quedó.
- */
-final class ListadoMovimientos extends Listado
+/** El kardex imprimible: cada entrada y salida de stock, con lo que había antes y lo que quedó. */
+final class ListadoMovimientos extends Listado implements ImprimiblePorEnlace
 {
+    public function permiso(): string
+    {
+        return 'stock.ver';
+    }
+
+    /** La consulta del kardex, la misma para la pantalla y para imprimir: del más nuevo al más viejo. */
+    public function consulta(array $filtros): Builder
+    {
+        return MovimientoStock::query()
+            ->deProducto($filtros['producto_id'] ?? null)
+            ->deTipo($filtros['tipo'] ?? null)
+            ->deUsuario($filtros['usuario_id'] ?? null)
+            ->deCanal($filtros['canal'] ?? null)
+            ->desde($filtros['desde'] ?? null)
+            ->hasta($filtros['hasta'] ?? null)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
     public function titulo(): string
     {
         return 'Movimientos de stock';
@@ -44,7 +62,7 @@ final class ListadoMovimientos extends Listado
         return true;
     }
 
-    /** Sin total de cantidades: sumar unidades de productos distintos no da un número que signifique algo. */
+    /** Las columnas, sin total: sumar unidades de productos distintos no significa nada. */
     public function columnas(): array
     {
         return [
@@ -54,7 +72,7 @@ final class ListadoMovimientos extends Listado
             new Columna('tipo', 'Tipo', fn (MovimientoStock $movimiento) => $movimiento->tipoTexto()),
             new Columna('cantidad', 'Cantidad', fn (MovimientoStock $movimiento) => $movimiento->cantidad,
                 Columna::ENTERO),
-            // «12 → 15», como en la pantalla: el stock que había y el que quedó (tramo B).
+            // «12 → 15»: el stock que había y el que quedó.
             new Columna('stock', 'Stock',
                 fn (MovimientoStock $movimiento) => "{$movimiento->stock_anterior} → {$movimiento->stock_resultante}"),
             new Columna('anterior', 'Stock anterior', fn (MovimientoStock $movimiento) => $movimiento->stock_anterior,

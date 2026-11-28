@@ -60,6 +60,24 @@ test('el vencimiento sale de SANCTUM_EXPIRATION', function () {
     expect($emitida['vence'])->toBe(now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z'));
 });
 
+test('la de una cuenta de gestión vence en un turno, ocho horas (D-31)', function () {
+    $this->freezeTime();
+
+    $emitida = $this->credenciales->emitir(admin());
+
+    expect($emitida['vence'])->toBe(now()->addHours(8)->utc()->format('Y-m-d\TH:i:s\Z'));
+});
+
+test('la de gestión sale de SANCTUM_EXPIRATION_GESTION, y no toca la de la tienda', function () {
+    $this->freezeTime();
+    config(['sanctum.expiration_gestion' => 60]);
+
+    expect($this->credenciales->emitir(admin())['vence'])
+        ->toBe(now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z'))
+        ->and($this->credenciales->emitir(($this->tiendaCuenta)())['vence'])
+        ->toBe(now()->addDays(7)->utc()->format('Y-m-d\TH:i:s\Z'));
+});
+
 test('cada emisión es una fila nueva, y la credencial en claro no se guarda', function () {
     $cuenta = ($this->tiendaCuenta)();
 
@@ -114,7 +132,7 @@ test('revocarActual sin credencial en el pedido no rompe ni borra nada', functio
 
 /*
 |--------------------------------------------------------------------------
-| Desactivar o dar de baja una cuenta corta su acceso por la API (A-5)
+| Desactivar o dar de baja una cuenta corta su acceso por la API
 |--------------------------------------------------------------------------
 */
 
@@ -129,18 +147,30 @@ test('desactivar una cuenta revoca sus credenciales', function () {
         ->and($cuenta->tokens()->count())->toBe(0);
 });
 
-test('cambiar la contraseña desde la cuenta revoca todas sus credenciales', function () {
-    $cuenta = ($this->tiendaCuenta)();
-    $this->credenciales->emitir($cuenta);
-    $this->credenciales->emitir($cuenta);
+// El servicio revoca todas, y el endpoint emite una nueva para quien hizo el cambio: ninguna de
+// las anteriores sobrevive.
+test('cambiar la contraseña desde la cuenta revoca todas sus credenciales; queda sólo la devuelta', function () {
+    $cuenta  = ($this->tiendaCuenta)();
+    $pedido  = bearer($cuenta);
+    $anterior = ['Authorization' => 'Bearer '.$this->credenciales->emitir($cuenta)['credencial']];
+    $viejas  = $cuenta->tokens()->pluck('id');
 
-    $this->actingAs($cuenta)->put(route('cuenta.password.update'), [
+    $nueva = $this->putJson('/api/v1/yo/contrasena', [
         'password_actual'       => 'Secreta123',
         'password'              => 'NuevaClave456',
         'password_confirmation' => 'NuevaClave456',
-    ])->assertSessionHasNoErrors();
+    ], $pedido)->assertOk()->json('datos.credencial');
 
-    expect($cuenta->tokens()->count())->toBe(0);
+    expect($cuenta->tokens()->whereIn('id', $viejas)->count())->toBe(0)
+        ->and($cuenta->tokens()->count())->toBe(1);
+
+    foreach ([$pedido, $anterior] as $vieja) {
+        app('auth')->forgetGuards();
+        $this->getJson('/api/v1/yo', $vieja)->assertUnauthorized();
+    }
+
+    app('auth')->forgetGuards();
+    $this->getJson('/api/v1/yo', ['Authorization' => "Bearer {$nueva}"])->assertOk();
 });
 
 test('restablecer la contraseña con el enlace revoca todas sus credenciales', function () {
@@ -148,12 +178,12 @@ test('restablecer la contraseña con el enlace revoca todas sus credenciales', f
     $this->credenciales->emitir($cuenta);
     $token = $this->usuarios->crearTokenDeRestablecimiento($cuenta);
 
-    $this->post(route('password.store'), [
+    $this->postJson('/api/v1/contrasena/restablecer', [
         'token'                 => $token,
         'email'                 => $cuenta->email,
         'password'              => 'NuevaClave456',
         'password_confirmation' => 'NuevaClave456',
-    ])->assertOk();   // una cuenta de la tienda no vuelve al login de la gestión (D-26, tramo L)
+    ])->assertOk();   // una cuenta de la tienda no vuelve al login de la gestión
 
     expect($cuenta->tokens()->count())->toBe(0);
 });
@@ -249,14 +279,37 @@ test('sesión opcional: con una credencial inválida es 401 sesion_invalida y no
     'no es Bearer'           => ['Basic dXN1YXJpbzpjbGF2ZQ=='],
 ]);
 
-test('sesión opcional: una credencial vencida es 401 sesion_invalida', function () {
+// La vencida tiene su código propio, distinto de `sesion_invalida`.
+test('sesión opcional: una credencial vencida es 401 sesion_expirada', function () {
     ($this->rutaDe)('tienda.sesion_opcional');
     $emitida = $this->credenciales->emitir(($this->tiendaCuenta)());
 
     $this->travel(8)->days();
 
     $this->get('/api/v1/_prueba/yo', ($this->encabezado)($emitida))
-        ->assertStatus(401)->assertJsonPath('codigo', 'sesion_invalida');
+        ->assertStatus(401)->assertJsonPath('codigo', 'sesion_expirada')
+        ->assertHeader('WWW-Authenticate', 'Bearer');
+});
+
+test('vencio distingue la vencida de la revocada, la inventada y la vigente', function () {
+    $cuenta  = ($this->tiendaCuenta)();
+    $vigente = $this->credenciales->emitir($cuenta)['credencial'];
+    $vieja   = $this->credenciales->emitir($cuenta)['credencial'];
+    $gestion = $this->credenciales->emitir(admin())['credencial'];
+    PersonalAccessToken::findToken($vieja)->delete();
+
+    expect($this->credenciales->vencio($vigente))->toBeFalse()
+        ->and($this->credenciales->vencio($vieja))->toBeFalse()
+        ->and($this->credenciales->vencio('1|inventada'))->toBeFalse()
+        ->and($this->credenciales->vencio(null))->toBeFalse();
+
+    // Gestión vence en un turno; la de tienda, a los siete días.
+    $this->travel(9)->hours();
+    expect($this->credenciales->vencio($gestion))->toBeTrue()
+        ->and($this->credenciales->vencio($vigente))->toBeFalse();
+
+    $this->travel(7)->days();
+    expect($this->credenciales->vencio($vigente))->toBeTrue();
 });
 
 test('sesión opcional: una credencial revocada es 401 sesion_invalida', function () {

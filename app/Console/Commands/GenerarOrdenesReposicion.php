@@ -67,6 +67,8 @@ class GenerarOrdenesReposicion extends Command implements Isolatable
     }
 
     /**
+     * Informa las órdenes generadas y los productos sin proveedor.
+     *
      * @param  Collection<int, OrdenCompra>  $ordenes
      * @param  Collection<int, Producto>  $huerfanos
      */

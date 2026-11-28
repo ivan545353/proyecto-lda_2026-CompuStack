@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
-// La frontera entre la tienda y la gestión (HL-15): una cuenta de la tienda no entra al panel,
+// La frontera entre la tienda y la gestión: una cuenta de la tienda no entra al panel,
 // ni con sesión web ni con su credencial. Las rutas se leen del router: una ruta nueva de
 // gestión queda cubierta sin tocar este archivo.
 

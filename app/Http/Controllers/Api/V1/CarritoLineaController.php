@@ -33,6 +33,7 @@ class CarritoLineaController extends Controller
         return $this->carrito($request, $linea->wasRecentlyCreated ? 201 : 200, 'Agregaste el producto al carrito.');
     }
 
+    /** Fija la cantidad de un renglón propio. */
     public function update(CarritoCantidadRequest $request, int $linea): JsonResponse
     {
         $this->carritos->cambiarCantidad($request->user(), $linea, (int) $request->validated('cantidad'));
@@ -40,6 +41,7 @@ class CarritoLineaController extends Controller
         return $this->carrito($request);
     }
 
+    /** Saca un renglón propio. */
     public function destroy(Request $request, int $linea): JsonResponse
     {
         $this->carritos->quitar($request->user(), $linea);
@@ -47,6 +49,7 @@ class CarritoLineaController extends Controller
         return $this->carrito($request, mensaje: 'Quitaste el producto del carrito.');
     }
 
+    /** El carrito del usuario, con el estado HTTP y el mensaje de la operación. */
     private function carrito(Request $request, int $estado = 200, ?string $mensaje = null): JsonResponse
     {
         $resumen = $this->carritos->resumen($this->carritos->paraLeer($request->user()));

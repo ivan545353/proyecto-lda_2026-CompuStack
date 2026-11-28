@@ -9,13 +9,8 @@ use App\Support\MaquinaEstadosVenta;
 | Transiciones de una venta
 |--------------------------------------------------------------------------
 |
-| Va en tests/Unit porque no toca la base: es una tabla y tres funciones. Referenciar
-| Venta::ESTADOS es leer una constante de clase, no instanciar el modelo, así que no
-| hace falta que la aplicación esté levantada — igual que MaquinaEstadosCompraTest.
-|
-| Es el test de C-9, y la mitad que importa es la segunda: que las transiciones que
-| NO están declaradas se rechacen. La primera lista verifica que el flujo funcione;
-| la segunda, que los cuatro agujeros que la auditoría encontró estén tapados.
+| No toca la base. La primera lista verifica que el flujo funcione; la segunda, que
+| las transiciones que no están declaradas se rechacen.
 |
 */
 
@@ -26,7 +21,7 @@ test('las transiciones declaradas se permiten', function (string $desde, string 
     ['presupuesto', 'pagada'],
     ['presupuesto', 'cancelada'],
 
-    // Online (Etapa 2): el webhook de Mercado Pago confirma el pago.
+    // Online: la pasarela confirma el pago.
     ['pendiente_pago', 'pagada'],
     ['pendiente_pago', 'cancelada'],
 
@@ -65,9 +60,7 @@ test('las transiciones declaradas se permiten', function (string $desde, string 
 test('las transiciones que no estan declaradas se rechazan', function (string $desde, string $hacia) {
     expect(MaquinaEstadosVenta::puede($desde, $hacia))->toBeFalse();
 })->with([
-    // El agujero más grave del original: `presupuesto → cobrada` marcaba la venta
-    // como cobrada SIN descontar stock y sin un solo pago registrado, porque la
-    // cadena de if no contemplaba el caso y caía en el UPDATE pelado.
+    // Saltar a cobrada dejaría la venta cobrada sin descontar stock ni registrar un pago.
     ['presupuesto', 'entregada'],
     ['presupuesto', 'en_preparacion'],
 
@@ -81,9 +74,8 @@ test('las transiciones que no estan declaradas se rechazan', function (string $d
     // Idempotencia. `confirmada → confirmada` descontaba stock de nuevo.
     ['pagada', 'pagada'],
 
-    // Después de cobrar el camino es la devolución, que revierte los pagos (A-11).
-    // El original permitía `cobrada → anulada`: reponía stock y dejaba la plata
-    // cobrada sobre una venta inexistente.
+    // Después de cobrar el camino es la devolución, que revierte los pagos: cancelar dejaría la
+    // plata cobrada sobre una venta inexistente.
     ['pagada', 'cancelada'],
     ['pagada', 'presupuesto'],
 
@@ -136,12 +128,22 @@ test('a entregada_parcial solo se llega entregando desde pagada o desde si misma
 });
 
 test('puedeEntregar le pregunta a la tabla por los dos destinos de la entrega', function () {
+    // Una venta devuelta en parte entrega lo que falta sin dejar de serlo: `devuelta_parcial → devuelta_parcial`.
     expect(MaquinaEstadosVenta::puedeEntregar('pagada'))->toBeTrue()
         ->and(MaquinaEstadosVenta::puedeEntregar('entregada_parcial'))->toBeTrue()
         ->and(MaquinaEstadosVenta::puedeEntregar('presupuesto'))->toBeFalse()
         ->and(MaquinaEstadosVenta::puedeEntregar('entregada'))->toBeFalse()
-        ->and(MaquinaEstadosVenta::puedeEntregar('devuelta_parcial'))->toBeFalse()
+        ->and(MaquinaEstadosVenta::puedeEntregar('devuelta_parcial'))->toBeTrue()
         ->and(MaquinaEstadosVenta::puedeEntregar('cancelada'))->toBeFalse();
+});
+
+test('entregar una parte se puede donde se puede quedar entregada en parte, y en la devuelta en parte', function () {
+    expect(MaquinaEstadosVenta::puedeEntregarEnParte('pagada'))->toBeTrue()
+        ->and(MaquinaEstadosVenta::puedeEntregarEnParte('entregada_parcial'))->toBeTrue()
+        ->and(MaquinaEstadosVenta::puedeEntregarEnParte('devuelta_parcial'))->toBeTrue()
+        ->and(MaquinaEstadosVenta::puedeEntregarEnParte('despachada'))->toBeFalse()
+        ->and(MaquinaEstadosVenta::puedeEntregarEnParte('entregada'))->toBeFalse()
+        ->and(MaquinaEstadosVenta::puedeEntregarEnParte('devuelta'))->toBeFalse();
 });
 
 test('la tabla no nombra ningun estado que el modelo no conozca', function () {
@@ -169,10 +171,7 @@ test('validar lanza una excepcion que nombra los dos estados en palabras', funct
 });
 
 test('un estado desconocido no habilita nada', function () {
-    // El `?? []` del lookup. Es la forma de C-2 en este rincón: lo que no está
-    // declarado no concede por descarte. El original hacía
-    // MAPA_PERMISOS[$action] ?? "can_update" y por eso un vendedor anulaba ventas
-    // cobradas.
+    // Lo que no está declarado no concede por descarte.
     expect(MaquinaEstadosVenta::puede('inventado', 'pagada'))->toBeFalse()
         ->and(MaquinaEstadosVenta::puede('inventado', 'cancelada'))->toBeFalse()
         ->and(MaquinaEstadosVenta::destinosDesde('inventado'))->toBe([]);

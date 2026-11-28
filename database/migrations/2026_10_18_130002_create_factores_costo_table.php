@@ -13,8 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * impuesto que se calcula sobre la venta: con 3 %, multiplicar por 1,03
  * recupera 2,91 %.
  *
- * Arranca vacía a propósito: el plan no precarga ninguno y el motor con la
- * tabla vacía da el mismo precio que hoy.
+ * Arranca vacía a propósito: el motor con la tabla vacía da el precio sin factores.
  */
 return new class extends Migration
 {

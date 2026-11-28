@@ -8,8 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Kardex. Cierra el hallazgo A-13: hoy el stock se pisa con un UPDATE y
-        // no queda rastro de quién movió qué ni por qué.
+        // Kardex: cada cambio de stock es un asiento, con quién lo movió y por qué.
         Schema::create('movimientos_stock', function (Blueprint $table) {
             $table->id();
             $table->foreignId('producto_id')->constrained('productos');

@@ -3,13 +3,26 @@
 namespace App\Impresion;
 
 use App\Models\Marca;
+use Illuminate\Database\Eloquent\Builder;
 
-/**
- * Las marcas, con cuántos productos tiene cada una.
- */
-final class ListadoMarcas extends Listado
+/** El listado imprimible de marcas, con la cantidad de productos. */
+final class ListadoMarcas extends Listado implements ImprimiblePorEnlace
 {
     private const ESTADOS = ['activas' => 'Activas', 'inactivas' => 'Inactivas'];
+
+    public function permiso(): string
+    {
+        return 'marca.ver';
+    }
+
+    /** La consulta del listado, la misma para la pantalla y para imprimir. */
+    public function consulta(array $filtros): Builder
+    {
+        return Marca::query()
+            ->buscar($filtros['q'] ?? null)
+            ->conEstado($filtros['estado'] ?? null)
+            ->orderBy('nombre');
+    }
 
     public function titulo(): string
     {
@@ -31,7 +44,6 @@ final class ListadoMarcas extends Listado
         return ['productos'];
     }
 
-    /** El logo no: es una imagen, y en un listado impreso no identifica nada que el nombre no diga. */
     public function columnas(): array
     {
         return [

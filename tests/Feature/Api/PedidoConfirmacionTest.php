@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 /**
- * `POST /pedidos` (tramo F): el checkout se convierte en una venta online, una sola vez.
+ * `POST /pedidos`: el checkout se convierte en una venta online, una sola vez.
  */
 
 beforeEach(function () {
@@ -101,7 +101,7 @@ test('confirmar de contado crea el pedido y responde 201 con el contrato', funct
         'estado'             => 'pendiente_pago',
         'estado_texto'       => 'Esperando el pago',
         'medio_pago'         => 'contado',
-        'medio_pago_texto'   => 'Efectivo en el local',   // tramo L (D-27): el medio, no el precio
+        'medio_pago_texto'   => 'Efectivo en el local',   // el medio, no el precio
         'modo_entrega'       => 'retiro',
         'modo_entrega_texto' => 'Retiro en el local',
         'direccion'          => null,
@@ -137,7 +137,7 @@ test('por pasarela, los renglones se congelan a precio de lista', function () {
         ->assertJsonPath('datos.importes.total', '60500.00');
 });
 
-// Desde D-28 el efectivo es sólo con retiro: los envíos de estos tests van por transferencia (mismo precio).
+// El efectivo es sólo con retiro: los envíos de estos tests van por transferencia (mismo precio).
 test('con envio, suma el costo de config y congela la direccion', function () {
     [$cuenta, $bearer] = ($this->tiendaCuentaCon)();
     $carritoId = ($this->tiendaEnCheckout)($cuenta, ($this->tiendaProducto)(), 1);
@@ -329,7 +329,7 @@ test('sin envio habilitado, pedir envio es 422', function () {
     ], $bearer)->assertStatus(422)->assertJsonValidationErrors('modo_entrega', 'errores');
 });
 
-// ---------- el medio y la entrega (D-28) ----------
+// ---------- el medio y la entrega ----------
 
 test('de contado con envio es 422 en medio_pago y no crea el pedido', function () {
     [$cuenta, $bearer] = ($this->tiendaCuentaCon)();

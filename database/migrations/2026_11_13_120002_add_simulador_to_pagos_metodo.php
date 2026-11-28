@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Agrega `simulador` a `pagos.metodo` (tramo G, D-13).
+ * Agrega `simulador` a `pagos.metodo`.
  *
  * Al final del ENUM y no en el medio: con la tabla cargada, agregar al final es lo único que
  * MariaDB hace sin reescribir cada fila. `MODIFY COLUMN` a mano, como la migración de

@@ -5,7 +5,7 @@ namespace App\Pagos;
 use App\Models\IntentoPago;
 
 /**
- * Lo que el sistema le pide a una pasarela de pago (tramo G). Ninguna de las dos operaciones
+ * Lo que el sistema le pide a una pasarela de pago. Ninguna de las dos operaciones
  * escribe en la base: el que guarda y acredita es `IntentoPagoService`.
  */
 interface Pasarela

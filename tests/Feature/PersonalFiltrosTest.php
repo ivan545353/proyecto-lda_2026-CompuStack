@@ -18,10 +18,7 @@ beforeEach(function () {
 | Filtros del listado de usuarios
 |--------------------------------------------------------------------------
 |
-| Cubre A-24 sobre el módulo donde el desajuste era peor: el UserController
-| original mandaba `nombres` y el UserDao esperaba `perfil_id` y `estado`, así
-| que el filtro por nombre nunca se aplicó. Convivió con la versión final del
-| sistema porque no existía este archivo.
+| Que cada scope filtre lo que dice; el cableado con la URL, en PersonalModuloTest.
 |
 */
 
@@ -100,8 +97,7 @@ test('deAmbito separa el personal de las cuentas de tienda', function () {
 });
 
 test('deAmbito no compara el nombre del rol', function () {
-    // Renombrar un rol no puede cambiar a qué aplicación entra su gente:
-    // ese acoplamiento es el hallazgo M-33.
+    // Renombrar un rol no puede cambiar a qué aplicación entra su gente.
     User::factory()->conRol('Cliente')->create();
     Rol::where('nombre', 'Cliente')->update(['nombre' => 'Comprador']);
 

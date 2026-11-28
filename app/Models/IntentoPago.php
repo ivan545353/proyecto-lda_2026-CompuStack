@@ -8,12 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 /**
- * Un intento de pagar un pedido por una pasarela (tramo G). No mueve plata: la mueve el pago
- * que lo acredita (`pagos.intento_pago_id`). Todo lo escribe `IntentoPagoService`, campo por campo.
- *
- * Relaciones:
- *   venta()  BelongsTo   el pedido que se intenta pagar
- *   pago()   HasOne      el pago que lo acreditó; uno como mucho (UNIQUE, HL-2)
+ * Un intento de pagar un pedido por una pasarela. No mueve plata: la mueve el pago que lo acredita
+ * (`pagos.intento_pago_id`). Todo lo escribe `IntentoPagoService`, campo por campo.
  */
 class IntentoPago extends Model
 {
@@ -35,7 +31,7 @@ class IntentoPago extends Model
         ];
     }
 
-    // Un intento es un hecho, como el pago: se resuelve, no se borra (M-16).
+    // Un intento es un hecho, como el pago: se resuelve, no se borra.
     protected static function booted(): void
     {
         static::deleting(function () {
@@ -43,23 +39,25 @@ class IntentoPago extends Model
         });
     }
 
+    /** El pedido que se intenta pagar. */
     public function venta(): BelongsTo
     {
         return $this->belongsTo(Venta::class, 'venta_id');
     }
 
+    /** El pago que lo acreditó; uno como mucho, por el UNIQUE. */
     public function pago(): HasOne
     {
         return $this->hasOne(Pago::class, 'intento_pago_id');
     }
 
     /**
-     * El proveedor aprobó un importe que no es el del intento (HL-72). Queda aprobado —la plata
+     * El proveedor aprobó un importe que no es el del intento. Queda aprobado —la plata
      * entró— pero no se acredita solo: lo revisa una persona con el `payment_id`.
      */
     public const IMPORTE_DISTINTO = 'importe_distinto';
 
-    /** Aprobado por el proveedor y todavía sin su fila en `pagos` (§1.3 E). */
+    /** Aprobado por el proveedor y todavía sin su fila en `pagos`. */
     public function aprobadoSinAcreditar(): bool
     {
         return $this->estado === 'aprobado' && $this->acreditado_at === null;

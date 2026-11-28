@@ -246,10 +246,8 @@ test('las operaciones bloquean la fila del producto', function () {
 | Vincular dos veces al mismo proveedor
 |--------------------------------------------------------------------------
 |
-| La PK compuesta ya lo impide, pero estallando: un 500 y una traza. M-30 pide
-| que una regla que el usuario violó y puede corregir tenga su excepción. La
-| pantalla además lo frena con una regla `unique`, pero el servicio es la barrera
-| que va a proteger a la API de la Etapa 3.
+| La PK compuesta ya lo impide, pero con un 500: el servicio lo rechaza con una
+| regla de negocio.
 |
 */
 

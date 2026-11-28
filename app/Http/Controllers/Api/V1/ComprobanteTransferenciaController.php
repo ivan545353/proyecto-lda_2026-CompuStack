@@ -11,7 +11,7 @@ use App\Services\TransferenciaService;
 use App\Support\Api\TextosTienda;
 use Illuminate\Http\JsonResponse;
 
-/** El comprobante de la transferencia de un pedido (tramo L, D-27). Pedido ajeno: 404. */
+/** El comprobante de la transferencia de un pedido. Pedido ajeno: 404. */
 class ComprobanteTransferenciaController extends Controller
 {
     /** 201 con el detalle del pedido, ya «en revisión», y el aviso del plazo. */

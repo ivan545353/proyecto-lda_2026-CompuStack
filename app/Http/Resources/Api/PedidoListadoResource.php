@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Un renglón de «Mis pedidos». Lee `unidades` y `ultimoIntentoPago` ya traídos por
  * `Venta::paginaDelCliente()`: el listado no consulta por pedido. Sin `tienda.ver_precios`,
- * `importes` no viaja (regla 21).
+ * `importes` no viaja.
  *
  * @property Venta $resource
  */

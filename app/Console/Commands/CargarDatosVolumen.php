@@ -71,9 +71,9 @@ class CargarDatosVolumen extends Command
     }
 
     /**
-     * Las cantidades, con las del plan como omisión.
+     * Las cantidades pedidas, con las de la carga de volumen como omisión.
      *
-     * **Rechaza, no corrige** (M-31): `--productos=0` o `--productos=muchos` no se
+     * **Rechaza, no corrige**: `--productos=0` o `--productos=muchos` no se
      * convierten en el valor por omisión en silencio, se informan. Es la misma regla
      * que siguen los Form Requests del sistema, y vale igual acá: un operador que
      * escribió mal una cantidad tiene que enterarse, no recibir otra cosa.

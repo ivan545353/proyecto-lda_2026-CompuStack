@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Un intento de pago, con el estado del pago de su pedido: la app lee el resultado de cualquier
- * respuesta sin un segundo pedido. Sin `tienda.ver_precios`, `importe` no viaja (regla 21). El
+ * respuesta sin un segundo pedido. Sin `tienda.ver_precios`, `importe` no viaja. El
  * `payment_id` y el detalle del proveedor no salen: son para quien revisa, no para el cliente.
  *
  * @property IntentoPago $resource

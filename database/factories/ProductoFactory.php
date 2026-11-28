@@ -54,11 +54,7 @@ class ProductoFactory extends Factory
         return $this->conStock(0);
     }
 
-    /**
-     * Stock y costo promedio juntos: las dos columnas que sólo mueve el
-     * StockService, puestas por asignación directa porque están fuera de
-     * $fillable.
-     */
+    /** Stock y costo promedio, por asignación directa: están fuera de $fillable. */
     public function conStockYCosto(int $cantidad, float $costo, int $reservado = 0): static
     {
         return $this->afterCreating(function ($producto) use ($cantidad, $costo, $reservado) {
@@ -69,14 +65,7 @@ class ProductoFactory extends Factory
         });
     }
 
-        /**
-     * Vincula el producto a un proveedor con su costo y su código.
-     *
-     * Se puede encadenar con proveedores distintos. El primero queda preferido, y
-     * pasar `preferido: true` en uno posterior desmarca a los demás: la factory no
-     * implementa la invariante —eso es del servicio— pero tampoco la rompe, porque
-     * datos de prueba inválidos hacen que los tests prueben otra cosa.
-     */
+    /** Vincula el producto a un proveedor; el primero queda preferido, y `preferido: true` desmarca a los demás. */
     public function conProveedor(
         Proveedor $proveedor,
         ?float $costo = null,

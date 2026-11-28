@@ -20,8 +20,7 @@ beforeEach(function () {
 |--------------------------------------------------------------------------
 |
 | El esquema no puede expresarla: es_predeterminada es un boolean con default
-| false, así que la base acepta tres marcadas o ninguna. Los dos estados dejan
-| al armado de envíos de la Etapa 2 sin saber qué usar.
+| false, así que la base acepta tres marcadas o ninguna.
 |
 */
 
@@ -155,9 +154,7 @@ test('la invariante se sostiene a lo largo de una secuencia de operaciones', fun
 */
 
 test('el servicio nunca escribe cliente_id', function () {
-    // El cliente lo determina la ruta. El Form Request ya rechaza el campo;
-    // esto prueba la segunda barrera, que es la que va a proteger a la API de
-    // la Etapa 3.
+    // El cliente lo determina la ruta. El Form Request ya rechaza el campo; esto prueba la segunda barrera.
     $ajeno     = Cliente::factory()->create();
     $direccion = $this->service->crear($this->cliente, datosDeDireccion());
 

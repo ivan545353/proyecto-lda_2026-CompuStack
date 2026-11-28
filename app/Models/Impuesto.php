@@ -6,17 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Un impuesto que se aplica SOBRE el neto y se itemiza en el comprobante.
- *
- * Los de alcance 'producto' son las alícuotas de IVA: cada producto elige una y
- * la guarda como número en `productos.alicuota_iva`. Los de alcance 'general'
- * alcanzan a todo el catálogo.
- *
- * El producto guarda el NÚMERO y no una clave foránea a propósito: la alícuota
- * la fija la ley, y con clave foránea editar esta fila le cambiaría el IVA en
- * silencio a cada producto que la apuntara. Acá el catálogo gobierna qué se
- * puede elegir; el valor elegido vive en el producto, igual que ya vive
- * congelado en `venta_lineas`.
+ * Un impuesto sobre el neto, itemizado en el comprobante. Los de alcance 'producto' son las
+ * alícuotas de IVA, que el producto guarda por valor; los de alcance 'general' alcanzan a todo el catálogo.
  */
 class Impuesto extends Model
 {
@@ -61,6 +52,15 @@ class Impuesto extends Model
         );
     }
 
+    /** Agrega cuántos productos usan la alícuota. */
+    public function scopeConUso(Builder $query): Builder
+    {
+        return $query->select('impuestos.*')->selectSub(
+            Producto::query()->selectRaw('COUNT(*)')->whereColumn('productos.alicuota_iva', 'impuestos.alicuota'),
+            'productos_con_la_alicuota',
+        );
+    }
+
     /** El orden del desglose, que es el de la pantalla de factores. */
     public function scopeOrdenados(Builder $query): Builder
     {
@@ -68,9 +68,7 @@ class Impuesto extends Model
     }
 
     /**
-     * Las alícuotas de IVA que un producto puede elegir, como las espera el
-     * selector: clave '21.00' y texto 'IVA 21 %'. Reemplaza a la constante
-     * Producto::ALICUOTAS_IVA, que era la misma lista fija en el código.
+     * Las alícuotas de IVA que un producto puede elegir: clave '21.00' y texto 'IVA 21 %'.
      *
      * @return array<string, string>
      */

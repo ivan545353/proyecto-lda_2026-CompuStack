@@ -85,7 +85,7 @@ test('deUsuario filtra por quien registro el movimiento', function () {
     $this->service->ajustar($producto->fresh(), 40, 'Inventario de la manana', $una);
     $this->service->ajustar($producto->fresh(), 30, 'Inventario de la tarde', $otra);
 
-    // Es la pregunta literal de A-13: ¿quién ajustó?
+    // ¿Quién ajustó?
     expect(MovimientoStock::deUsuario($una->id)->count())->toBe(1)
         ->and(MovimientoStock::deUsuario($otra->id)->pluck('motivo')->all())
         ->toBe(['Inventario de la tarde']);

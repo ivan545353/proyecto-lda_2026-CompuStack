@@ -275,10 +275,10 @@ class CatalogoVolumenSeeder extends Seeder
      * representado.
      *
      *   % 71 → crítico        282 productos por debajo del mínimo: es lo que mide el
-     *                         panel, lo que el tramo G va a sugerir reponer y lo que
+     *                         panel, lo que la reposición sugiere y lo que
      *                         el filtro ?stock=critico tiene que encontrar
      *   % 50 → inactivo       400 dados de baja, para el filtro ?estado=inactivos
-     *   % 20 → IVA 10,5 %     1.000 productos, para que el desglose del tramo C no
+     *   % 20 → IVA 10,5 %     1.000 productos, para que el desglose de precios no
      *   % 97 → exento            se pruebe sólo contra el 21 %
      *   % 5  → peso propio    el resto hereda el de la categoría
      *
@@ -391,7 +391,7 @@ class CatalogoVolumenSeeder extends Seeder
      *
      * `cantidad` va con signo y `stock_resultante` es el saldo después, igual que lo
      * escribe `StockService::registrar()`. Eso hace que el accesor de stock anterior
-     * del tramo B —`stock_resultante − cantidad`— dé cero para estos asientos, que
+     * —`stock_resultante − cantidad`— dé cero para estos asientos, que
      * es la verdad: antes de la carga no había nada.
      *
      * @param  array<int, array<string, mixed>>  $filas

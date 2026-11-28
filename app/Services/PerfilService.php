@@ -9,22 +9,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * La cuenta que edita el cliente desde la tienda (D-22). Es la misma ficha que el cajero ve y
- * corrige en la web: dos entradas, un dato. Un pedido ya hecho no cambia: su dirección está
- * copiada en `ventas.entrega_*`.
- *
- * Métodos:
- *   actualizar()  guarda lo que vino (`ActualizarPerfilRequest::datos()`) y devuelve la cuenta
+ * La cuenta que edita el cliente desde la tienda. Es la misma ficha que el cajero ve y corrige en
+ * la web. Un pedido ya hecho no cambia: su dirección está copiada en `ventas.entrega_*`.
  */
 class PerfilService
 {
     public function __construct(private readonly DireccionService $direcciones) {}
 
+    /** Guarda lo que vino (`ActualizarPerfilRequest::datos()`) y devuelve la cuenta. */
     public function actualizar(User $usuario, array $datos): User
     {
         try {
             DB::transaction(function () use ($usuario, $datos) {
-                // Bloqueo antes de leer (regla 7): el cajero puede estar guardando la misma ficha.
+                // Bloqueo antes de leer: el cajero puede estar guardando la misma ficha.
                 $cliente = Cliente::where('user_id', $usuario->id)->lockForUpdate()->firstOrFail();
 
                 $this->guardarNombre($usuario, $cliente, $datos);
@@ -44,7 +41,7 @@ class PerfilService
         return $usuario->fresh()->load('cliente.direccionPredeterminada');
     }
 
-    /** Nombre y apellido viven en `users`; la razón social los sigue, sólo si cambiaron (HL-53). */
+    /** Nombre y apellido viven en `users`; la razón social los sigue, sólo si cambiaron. */
     private function guardarNombre(User $usuario, Cliente $cliente, array $datos): void
     {
         if (! array_key_exists('nombre', $datos) && ! array_key_exists('apellido', $datos)) {
@@ -59,7 +56,7 @@ class PerfilService
         $cliente->razon_social = trim($usuario->nombre.' '.$usuario->apellido);
     }
 
-    /** Teléfono y documento, uno por uno. Sin documento queda el número en null: `tipo_doc` no admite vacío (HL-65). */
+    /** Teléfono y documento, uno por uno. Sin documento queda el número en null: `tipo_doc` no admite vacío. */
     private function guardarFicha(Cliente $cliente, array $datos): void
     {
         if (array_key_exists('telefono', $datos)) {
@@ -76,7 +73,7 @@ class PerfilService
         $cliente->save();
     }
 
-    /** La predeterminada: la crea, la cambia o la quita, con las reglas de `DireccionService` (HL-68). */
+    /** La predeterminada: la crea, la cambia o la quita, con las reglas de `DireccionService`. */
     private function guardarDireccion(Cliente $cliente, ?array $direccion): void
     {
         $actual = $cliente->direccionPredeterminada()->first();

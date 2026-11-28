@@ -26,9 +26,7 @@ beforeEach(function () {
 | El alta del presupuesto
 |--------------------------------------------------------------------------
 |
-| Se prueba el servicio directo, sin pasar por HTTP: es lo que M-28 hizo posible
-| —en el original cada método hacía `new SaleDao(Connection::get())` adentro y no
-| había forma de probar una regla de negocio sin levantar la aplicación entera—.
+| Se prueba el servicio directo, sin pasar por HTTP.
 |
 */
 
@@ -55,9 +53,7 @@ test('el presupuesto nace de mostrador, con retiro, y registra al vendedor', fun
 
     $venta = $this->service->crear(datosDeVenta([lineaDeVenta(productoConPrecios())]), $vendedor);
 
-    // Canal y modo de entrega no llegan del formulario: la tienda y la tabla de
-    // envíos son de la Etapa 2, y una venta con envío no tendría dónde guardar la
-    // dirección. Las columnas están declaradas; el campo aparece con su módulo.
+    // Canal y modo de entrega no llegan del formulario del mostrador.
     expect($venta->canal)->toBe('mostrador')
         ->and($venta->modo_entrega)->toBe('retiro')
         ->and($venta->costo_envio)->toBe('0.00')
@@ -88,10 +84,7 @@ test('un cambio de precio posterior no toca la venta ya emitida', function () {
 
     $producto->update(['precio_contado' => 1800, 'precio_lista' => 2000]);
 
-    // Es la mitad de M-14 que el original sí tenía resuelta en la línea y rompía en
-    // el update: `detalle_ventas.precio_unit` guardaba el precio congelado, pero
-    // `SaleDao::update()` borraba las líneas y las reinsertaba con el precio nuevo.
-    // Acá nadie relee nada sin que se lo pidan.
+    // El precio queda congelado en la línea: nadie lo relee sin que se lo pidan.
     expect($venta->fresh('lineas')->lineas->first()->precio_unitario)->toBe('1000.00')
         ->and($venta->fresh()->total)->toBe('2000.00');
 });
@@ -126,8 +119,7 @@ test('el precio que manda el cliente se ignora', function () {
     $venta = $this->service->crear(datosDeVenta([[
         'producto_id'     => $producto->id,
         'cantidad'        => 1,
-        // La manipulación de precios, que es contra lo que el original se defendía
-        // bien y hay que conservar. Dos barreras: el servicio no mira estas claves,
+        // La manipulación de precios. Dos barreras: el servicio no mira estas claves,
         // y el modelo no las podría escribir aunque las mirara.
         'precio_unitario' => 1,
         'total'           => 1,
@@ -222,12 +214,10 @@ test('cotiza con el precio de contado y nunca con el de lista', function () {
 
 /*
 |--------------------------------------------------------------------------
-| El descuento y su tope — hallazgo A-12
+| El descuento y su tope
 |--------------------------------------------------------------------------
 |
-| En el original `descuentoPorcentaje` lo fijaba el cliente y se validaba sólo que
-| estuviera entre 0 y 100: cualquier vendedor podía cargar el 100 %, y en el dump
-| hay una venta al 50 %.
+| El tope depende del permiso de quien carga: un vendedor no puede cargar el 100 %.
 |
 */
 
@@ -274,8 +264,7 @@ test('con el permiso de autorizar descuento el tope es el otro', function () {
     expect($venta->descuento)->toBe('250.00')
         ->and($venta->total)->toBe('750.00');
 
-    // Y el tope autorizado sigue siendo un techo: el 100 % no se alcanza por ningún
-    // camino, que es la diferencia con el original.
+    // Y el tope autorizado sigue siendo un techo: el 100 % no se alcanza por ningún camino.
     expect(fn () => $this->service->crear(
         datosDeVenta([lineaDeVenta($producto, 1)], ['descuento_porcentaje' => 100]),
         $encargado,
@@ -344,23 +333,18 @@ test('la venta puede no identificar a nadie, y si identifica lo guarda', functio
         admin(),
     );
 
-    // `cliente_id` nullable es la venta rápida de mostrador a consumidor final: AFIP
-    // la admite por debajo de cierto monto, y el umbral y la obligación de
-    // identificar son de la facturación, en la Etapa 2.
+    // `cliente_id` nullable es la venta rápida de mostrador a consumidor final.
     expect($anonima->cliente_id)->toBeNull()
         ->and($identificada->cliente_id)->toBe($cliente->id);
 });
 
 /*
 |--------------------------------------------------------------------------
-| La edición del presupuesto — hallazgo M-14
+| La edición del presupuesto
 |--------------------------------------------------------------------------
 |
-| `resolverPreciosYTotales()` releía el precio en cada `save` y en cada `update`, y
-| `SaleDao::update()` borraba las líneas y las reinsertaba con el precio nuevo: un
-| presupuesto emitido cambiaba de total si el producto subía antes de confirmarlo.
-|
-| El primer test de este bloque es el hallazgo. Si se pone en rojo, volvió.
+| Editar no relee los precios: un presupuesto emitido no cambia de total si el
+| producto sube antes de confirmarlo.
 |
 */
 
@@ -456,8 +440,7 @@ test('editar el cliente, las observaciones y el descuento no toca las lineas', f
         ->and($venta->observaciones)->toBe('Pasa a buscarlo el jueves.')
         ->and($venta->descuento)->toBe('300.00')
         ->and($venta->total)->toBe('2700.00')
-        // Es la MISMA fila: mismo id. Es la afirmación más directa de que no se
-        // borró y se reinsertó, que es lo que hacía `SaleDao::update()`.
+        // Es la MISMA fila: mismo id. No se borró y se reinsertó.
         ->and($venta->lineas->first()->id)->toBe($lineaOriginal)
         ->and($venta->lineas->first()->precio_unitario)->toBe('1000.00');
 });
@@ -566,7 +549,7 @@ test('no se puede editar una venta que no es un presupuesto', function (string $
 
 /*
 |--------------------------------------------------------------------------
-| La recotización — la otra mitad de M-14
+| La recotización
 |--------------------------------------------------------------------------
 |
 | Recotizar no está mal. Lo que estaba mal era recotizar sin que nadie lo pidiera ni
@@ -681,17 +664,11 @@ test('no se puede recotizar una venta que no es un presupuesto', function () {
 
 /*
 |--------------------------------------------------------------------------
-| El pase a `pagada` — el llamador que C-9 dejó anunciado
+| El pase a `pagada`
 |--------------------------------------------------------------------------
 |
-| El cierre de C-9 decía que la segunda mitad de la fase «no agrega reglas acá:
-| agrega el llamador de dos transiciones que ya están declaradas». Éste es el
-| primero, y es además el primer y único código del sistema que llama a
-| `StockService::descontar()`, que existía sin usar desde la Fase 5.
-|
-| Los tres primeros tests son el criterio de terminado de la fase, textual del
-| plan de migración: que `presupuesto → pagada` descuente stock, que hacerlo dos
-| veces no lo descuente dos veces, y que una transición no declarada se rechace.
+| Que `presupuesto → pagada` descuente stock, que hacerlo dos veces no lo descuente
+| dos veces, y que una transición no declarada se rechace.
 |
 | Se prueba el servicio directo y no a través de `cobrar()`: son dos reglas
 | distintas y mezclarlas haría que un test del stock falle por un problema del
@@ -719,9 +696,7 @@ test('el pase a pagada descuenta el stock y deja un movimiento por linea', funct
     expect($venta->estado)->toBe('pagada')
         ->and($uno->fresh()->stock)->toBe(47)
         ->and($otro->fresh()->stock)->toBe(48)
-        // Un asiento por línea, no uno por venta: el kardex es por producto, y
-        // «¿por qué este producto tiene 47?» es la pregunta que A-13 vino a poder
-        // responder.
+        // Un asiento por línea, no uno por venta: el kardex es por producto.
         ->and(MovimientoStock::count())->toBe(2);
 
     $movimientos = MovimientoStock::orderBy('producto_id')->get();
@@ -744,9 +719,7 @@ test('el pase descuenta exactamente una vez: el segundo intento se rechaza', fun
     expect($producto->fresh()->stock)->toBe(47);
 
     // La idempotencia no es una bandera ni un chequeo extra: es que `pagada → pagada`
-    // no esté declarado en la tabla de transiciones. En el original
-    // `confirmada → confirmada` volvía a descontar porque la cadena de `if` no
-    // comparaba el origen, y ése es el cuarto agujero de C-9.
+    // no esté declarado en la tabla de transiciones.
     expect(fn () => $this->service->marcarPagada($venta->fresh(), admin()))
         ->toThrow(TransicionInvalidaException::class);
 
@@ -769,9 +742,7 @@ test('el pase pasa por la maquina de estados', function (string $estado) {
         ->and($producto->fresh()->stock)->toBe($stockPrevio)
         ->and(MovimientoStock::count())->toBe(0);
 })->with([
-    // Los tres agujeros del original que apuntan a esta transición:
-    // `cobrada → confirmada` revivía la venta, `anulada → confirmada` también, y
-    // `confirmada → confirmada` descontaba de nuevo.
+    // Ni una venta cancelada ni una ya cobrada vuelven a pasar a pagada.
     'pagada',
     'entregada',
     'cancelada',
@@ -867,14 +838,10 @@ test('el movimiento nombra la venta y registra al cajero, no al vendedor', funct
     $movimiento = MovimientoStock::where('origen_id', $venta->id)->firstOrFail();
 
     expect($movimiento->origen_type)->toBe(Venta::class)
-        // El kardex nombra el documento sin cargarlo: `Venta::numeroDe()` es estático
-        // justamente para esto, y por eso la ficha y el kardex no se pueden
-        // desincronizar (A-18).
+        // El kardex nombra el documento sin cargarlo, con el mismo formato que la ficha.
         ->and($movimiento->origenTexto())->toBe('Venta '.$venta->numeroFormateado())
-        // Quién cobró y quién vendió son dos preguntas distintas en dos columnas de
-        // dos tablas. La mercadería salió por el cobro, así que el kardex lleva al
-        // cajero; el vendedor sigue intacto en la venta. Es lo que le permite al
-        // panel de la Fase 7 rankear las dos cosas sin confundirlas (M-19).
+        // La mercadería salió por el cobro, así que el kardex lleva al cajero; el
+        // vendedor sigue intacto en la venta.
         ->and($movimiento->usuario_id)->toBe($cajero->id)
         ->and($venta->fresh()->usuario_id)->toBe($vendedor->id)
         ->and($cajero->id)->not->toBe($vendedor->id);
@@ -956,9 +923,7 @@ test('editar y recotizar bloquean la fila de la venta', function () {
     $venta    = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 2)]), admin());
 
     // Sin el lock, dos pestañas sobre el mismo presupuesto pasan las dos la
-    // comprobación de «es un presupuesto» y escriben las dos. No es el escenario de
-    // C-10 —acá no hay saldo que exceder— pero es el mismo mecanismo, y leer el
-    // estado de una fila para decidir si se la modifica exige bloquearla.
+    // comprobación de «es un presupuesto» y escriben las dos.
     DB::enableQueryLog();
     $this->service->actualizar($venta, datosDeVenta([lineaDeVenta($producto, 3)]), admin());
 
@@ -997,7 +962,7 @@ test('descuentoPorcentaje recupera el porcentaje que se cargo', function () {
 | Lo que estos tests afirman tanto como lo que hace es lo que NO hace: no mueve
 | stock y no borra nada, porque `cancelada` sólo se alcanza antes de que exista
 | comprobante y antes de que haya entrado un peso. Una venta cobrada no se
-| cancela: se devuelve, y ése es el camino que revierte los pagos (A-11).
+| cancela: se devuelve, y ése es el camino que revierte los pagos.
 |
 | Es la razón por la que cancelar exige `venta.editar` y no `venta.anular`: no
 | mueve stock ni plata, así que es parte de operar un presupuesto y el vendedor
@@ -1017,8 +982,6 @@ test('cancelar un presupuesto lo deja cancelado y no toca nada mas', function ()
 
     expect($venta->estado)->toBe('cancelada')
         // La venta no se borra: sigue teniendo su número, su total y sus líneas.
-        // Es M-16 desde el otro lado — `SaleDao::delete()` era un DELETE plano
-        // sobre una tabla con ON DELETE CASCADE.
         ->and(Venta::count())->toBe(1)
         ->and($venta->total)->toBe('3000.00')
         ->and($venta->fresh('lineas')->lineas)->toHaveCount(1)
@@ -1034,8 +997,7 @@ test('cancelar pasa por la maquina de estados', function (string $estado) {
     $venta    = Venta::factory()->{$estado}()->conLinea($producto, 2)->create();
 
     // `cancelada` sólo se alcanza desde `presupuesto` y `pendiente_pago`: antes de
-    // que exista comprobante y antes de que haya entrado un peso. El original
-    // permitía `cobrada → anulada` y dejaba los pagos intactos (A-11).
+    // que exista comprobante y antes de que haya entrado un peso.
     expect(fn () => $this->service->cancelar($venta))
         ->toThrow(TransicionInvalidaException::class);
 
@@ -1063,10 +1025,8 @@ test('cancelar bloquea la fila de la venta', function () {
 });
 
 test('el estado destino no es una puerta publica del servicio', function () {
-    // La otra mitad de C-9. El original tenía `updateEstado($id, $nuevoEstado)` con
-    // el destino viniendo del body: con una tabla de transiciones delante seguiría
-    // siendo el controlador el que elige a dónde va la venta. Acá el destino lo
-    // escribe el método que lo decide, y `cambiarEstado()` es privado.
+    // El destino no lo elige quien llama: lo escribe el método que lo decide, y
+    // `cambiarEstado()` es privado.
     $metodo = new ReflectionMethod(App\Services\VentaService::class, 'cambiarEstado');
 
     expect($metodo->isPrivate())->toBeTrue();
@@ -1077,9 +1037,7 @@ test('el estado no se puede mover con un update masivo', function () {
     $venta    = $this->service->crear(datosDeVenta([lineaDeVenta($producto, 1)]), admin());
 
     // Tercera barrera, además de la tabla de transiciones y del método privado:
-    // `estado` está fuera de $fillable. Las tres apuntan al mismo hallazgo desde
-    // lugares distintos, y ninguna sobra: la primera dice qué transición vale, la
-    // segunda quién la pide, y esta que no se puede saltear a las dos.
+    // `estado` está fuera de $fillable.
     $venta->update(['estado' => 'pagada']);
 
     expect($venta->fresh()->estado)->toBe('presupuesto');
@@ -1090,9 +1048,7 @@ test('el estado no se puede mover con un update masivo', function () {
 | La entrega
 |--------------------------------------------------------------------------
 |
-| La transición más chica del sistema: sin efectos. Existe porque sin ella
-| `entregada` sería un estado declarado en el ENUM, ofrecido como filtro en el
-| listado y consultado por el panel de la Fase 7, que nada podría alcanzar.
+| La transición más chica del sistema: no mueve stock ni plata.
 |
 */
 
@@ -1123,8 +1079,7 @@ test('entregar pasa por la maquina de estados', function () {
     $entregada   = Venta::factory()->entregada()->conLinea($producto, 1)->create();
 
     // Para entregar algo hay que haberlo cobrado, y cobrar es lo que descuenta el
-    // stock: `presupuesto → entregada` es el agujero más grave de C-9 visto desde
-    // este lado. Y entregar dos veces tampoco, porque `entregada → entregada` no
+    // stock. Y entregar dos veces tampoco, porque `entregada → entregada` no
     // está declarado.
     foreach ([$presupuesto, $cancelada, $entregada] as $venta) {
         expect(fn () => $this->service->entregar($venta))
@@ -1138,13 +1093,12 @@ test('entregar pasa por la maquina de estados', function () {
 
 /*
 |--------------------------------------------------------------------------
-| La devolución — hallazgo A-11
+| La devolución
 |--------------------------------------------------------------------------
 |
-| El original permitía `confirmada/cobrada → anulada`: reponía el stock y dejaba
-| las filas de `pagos` intactas, así que quedaba plata cobrada sobre una venta
-| inexistente. Acá esa transición no existe, y el único camino que deshace una
-| venta cobrada pasa por donde se devuelve el dinero.
+| El único camino que deshace una venta cobrada pasa por donde se devuelve el
+| dinero: reponer el stock sin revertir el pago dejaría plata cobrada sobre una
+| venta inexistente.
 |
 | La reversión es un contra-asiento —una fila de pago con monto negativo— y no una
 | edición ni un borrado de la fila original. `SUM(monto)` sigue respondiendo cuánta
@@ -1171,7 +1125,7 @@ test('la devolucion total repone el stock, revierte los pagos y cierra en cero',
 
     expect($venta->estado)->toBe('devuelta')
         ->and($producto->fresh()->stock)->toBe(50)
-        // El libro cierra en cero: es la condición de que A-11 esté cerrado.
+        // El libro cierra en cero: lo cobrado y lo devuelto se compensan.
         ->and($venta->pagado())->toBe(0.0)
         ->and($venta->saldo())->toBe(4000.0)
         // Dos filas, no una editada: el cobro y su contra-asiento, los dos hechos a

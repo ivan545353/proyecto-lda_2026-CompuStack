@@ -12,38 +12,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reglas de negocio de los proveedores de un producto.
- *
- * Servicio propio y no parte de ProductoService, por el mismo motivo por el que
- * DireccionService existe aparte de ClienteService: la invariante es sobre el
- * CONJUNTO de proveedores de un producto, y mezclarla con el alta del producto
- * dejaría un servicio que hace dos cosas distintas.
- *
- * La invariante, en una frase: si el producto tiene al menos un proveedor,
- * exactamente uno es el preferido. El esquema no puede expresarla —un boolean con
- * default false acepta tres marcados o ninguno— y los dos estados inválidos hacen
- * daño: con tres marcados la reposición automática no sabe a quién pedirle, y con
- * ninguno tiene que caer en la regla del más barato cuando en realidad alguien ya
- * había decidido.
- *
- * Toda operación bloquea la fila del PRODUCTO, no las de la pivote. Dos pestañas
- * marcando proveedores distintos del mismo producto dejarían los dos marcados:
- * cada una desmarca lo que ve y después se marca a sí misma. Bloquear el producto
- * serializa también el alta del primer vínculo, cuando todavía no hay ninguna fila
- * de pivote que bloquear.
- *
- * Métodos:
- *   vincular()        agrega un proveedor; el primero queda preferido
- *   actualizar()      cambia costo, código y preferencia; desmarcarlo no lo desmarca
- *   marcarPreferido() elige a quién comprarle, sin tocar el resto del vínculo
- *   desvincular()     quita el proveedor; si era el preferido, asciende el más antiguo
- *   registrarCosto()  graba lo que se pagó en una recepción
- *   pedidoEnCurso()   la orden abierta de ese par, si hay; es lo que bloquea la baja
- *   pedidosEnCurso()  el mismo dato para toda la tabla, en una consulta
- *   codigosDe()       los códigos de un proveedor, para congelarlos en la orden
+ * Los proveedores de un producto. Si tiene alguno, exactamente uno es el preferido; cada operación
+ * bloquea la fila del producto, para que dos pestañas no dejen dos marcados.
  */
 class ProductoProveedorService
 {
+    /** Agrega un proveedor al producto; el primero queda preferido. */
     public function vincular(Producto $producto, array $datos): void
     {
         DB::transaction(function () use ($producto, $datos) {
@@ -75,6 +49,7 @@ class ProductoProveedorService
         });
     }
 
+    /** Cambia costo, código y preferencia del vínculo. */
     public function actualizar(Producto $producto, int $proveedorId, array $datos): void
     {
         DB::transaction(function () use ($producto, $proveedorId, $datos) {
@@ -82,11 +57,7 @@ class ProductoProveedorService
 
             $actual = $producto->proveedores()->findOrFail($proveedorId);
 
-            // Desmarcar al preferido dejaría al producto con proveedores y ninguno
-            // elegido, y el sistema no tiene con qué decidir cuál pasa a serlo. Así
-            // que se conserva: para cambiarlo hay que marcar otro, y el controlador
-            // se lo dice al usuario en lugar de guardar algo distinto de lo que
-            // pidió sin avisar.
+            // El preferido no se desmarca: para cambiarlo hay que marcar otro.
             $queda = (bool) $actual->pivot->es_preferido || (bool) ($datos['es_preferido'] ?? false);
 
             $producto->proveedores()->updateExistingPivot($proveedorId, [
@@ -101,17 +72,13 @@ class ProductoProveedorService
         });
     }
 
-    /**
-     * Marca a este proveedor como el preferido, y desmarca al que lo fuera.
-     */
+    /** Marca a este proveedor como el preferido y desmarca al que lo fuera. */
     public function marcarPreferido(Producto $producto, int $proveedorId): void
     {
         DB::transaction(function () use ($producto, $proveedorId) {
             $this->bloquear($producto->id);
 
-            // Dentro del bloqueo: si el vínculo se desvinculó en otra pestaña entre
-            // que se dibujó la tabla y se apretó el botón, esto da 404 en lugar de
-            // marcar preferido a un proveedor que ya no provee el producto.
+            // Dentro del bloqueo: un vínculo quitado en otra pestaña da 404.
             $producto->proveedores()->findOrFail($proveedorId);
 
             $producto->proveedores()->updateExistingPivot($proveedorId, ['es_preferido' => true]);
@@ -120,6 +87,7 @@ class ProductoProveedorService
         });
     }
 
+    /** Quita el proveedor del producto; con un pedido en curso, lo rechaza. */
     public function desvincular(Producto $producto, int $proveedorId): void
     {
         DB::transaction(function () use ($producto, $proveedorId) {
@@ -127,12 +95,6 @@ class ProductoProveedorService
 
             $vinculo = $producto->proveedores()->findOrFail($proveedorId);
 
-            // La baja se rechaza, no se convierte en otra cosa. No hay `activo` en
-            // la pivote y es una decisión: la baja lógica existe para lo que
-            // aparece en listas de las que uno elige, y un vínculo no se elige de
-            // una lista. Sumaría un estado a filtrar en todas las consultas de la
-            // pivote para resolver algo que el congelado del dato en la línea de la
-            // orden resuelve mejor.
             $enCurso = $this->pedidoEnCurso($producto, $proveedorId);
 
             if ($enCurso !== null) {
@@ -147,9 +109,7 @@ class ProductoProveedorService
 
             $producto->proveedores()->detach($proveedorId);
 
-            // Quedarse con proveedores y ninguno preferido es un estado sin
-            // sentido. Asciende el más antiguo, que es el que más tiempo viene
-            // usándose y el que menos sorprende.
+            // Si era el preferido, asciende el más antiguo.
             if ($era) {
                 $siguiente = DB::table('producto_proveedor')
                     ->where('producto_id', $producto->id)
@@ -167,18 +127,7 @@ class ProductoProveedorService
         });
     }
 
-    /**
-     * Graba lo que un proveedor cobró en una recepción.
-     *
-     * La llama CompraService al recibir mercadería, y no StockService: el kardex
-     * registra movimientos físicos y no sabe —ni tiene que saber— qué es un
-     * proveedor. Así la comparación de precios se mantiene al día sola, sin que
-     * nadie la cargue a mano.
-     *
-     * Si el vínculo no existe no se crea: que llegue mercadería de un proveedor que
-     * ya no figura como proveedor de ese producto es posible —se desvinculó después
-     * de hacer la orden— y no es razón para volver a vincularlo solo.
-     */
+    /** Graba lo que cobró un proveedor en una recepción; si el vínculo ya no existe, no lo crea. */
     public function registrarCosto(Producto $producto, int $proveedorId, float|string $costo): void
     {
         if (! $producto->proveedores()->whereKey($proveedorId)->exists()) {
@@ -190,26 +139,7 @@ class ProductoProveedorService
         ]);
     }
 
-    /**
-     * La orden ABIERTA más antigua que le pide este producto a este proveedor.
-     *
-     * **Las órdenes cerradas no impiden nada.** La orden guarda su propio
-     * historial: el proveedor en la cabecera, y el producto con su
-     * `costo_unitario` congelado en la línea. El par se reconstruye con un join
-     * sin pasar por la pivote, así que desvincular no borra ni un dato del
-     * historial. Lo único que vive sólo acá es `codigo_proveedor`, y por eso se
-     * congela en la línea de la orden al escribirla (paso 5 del plan).
-     *
-     * **Las abiertas sí.** Hay un pedido en curso que nombra a ese par, y el
-     * formulario de edición de la orden ofrece sólo los productos que el proveedor
-     * provee: con el vínculo borrado, la línea apuntaría a un producto que el
-     * selector no ofrece y volver a guardar la orden la perdería sin avisar. Es el
-     * mismo pozo que `CompraController::productosDisponibles()` ya tapa para los
-     * productos desactivados.
-     *
-     * La más antigua y no cualquiera: es la que viene esperando hace más tiempo, y
-     * la que conviene nombrar en el mensaje.
-     */
+    /** La orden abierta más antigua que le pide este producto a este proveedor, o null. */
     public function pedidoEnCurso(Producto $producto, int $proveedorId): ?OrdenCompra
     {
         return $this->ordenesEnCurso($producto)
@@ -219,22 +149,14 @@ class ProductoProveedorService
     }
 
     /**
-     * Lo mismo para toda la tabla del comparador, en una consulta y no una por fila.
-     *
-     * Comparte el constructor de consulta con `pedidoEnCurso()`, así «pedido en
-     * curso» tiene **una sola definición**: con dos, la pantalla ofrecería un botón
-     * que el servicio rechaza, o lo esconderia sin motivo. Es el desajuste de A-24
-     * en su forma de pantalla.
-     *
-     * `keyBy` conserva la ÚLTIMA aparición de cada clave, así que el orden
-     * descendente deja la de id más bajo: la misma orden que elige
-     * `pedidoEnCurso()`.
+     * La orden abierta más antigua de cada proveedor del producto, en una consulta.
      *
      * @return Collection<int, OrdenCompra>  proveedor_id => orden
      */
     public function pedidosEnCurso(Producto $producto): Collection
     {
         return $this->ordenesEnCurso($producto)
+            // keyBy se queda con la última de cada clave: en orden descendente, la más antigua.
             ->orderByDesc('id')
             ->get()
             ->keyBy('proveedor_id');
@@ -248,17 +170,13 @@ class ProductoProveedorService
             ->whereHas('lineas', fn (Builder $lineas) => $lineas->where('producto_id', $producto->id));
     }
 
-    /**
-     * Bloquea la fila del producto hasta el fin de la transacción.
-     *
-     * Sobre el producto y no sobre la pivote: así el alta del primer vínculo
-     * también se serializa, y no hace falta un bloqueo de rango.
-     */
+    /** Bloquea la fila del producto hasta el fin de la transacción. */
     private function bloquear(int $productoId): void
     {
         Producto::whereKey($productoId)->lockForUpdate()->first();
     }
 
+    /** Desmarca como preferido a todos menos al indicado. */
     private function desmarcarLosDemas(int $productoId, int $preferidoId): void
     {
         DB::table('producto_proveedor')
@@ -269,16 +187,7 @@ class ProductoProveedorService
     }
 
     /**
-     * El código con el que un proveedor identifica cada uno de estos productos.
-     *
-     * Lo usa `CompraService` para congelarlo en la línea de la orden. Vive acá y no
-     * allá porque la estructura de la pivote es de este servicio: `CompraService`
-     * pide «los códigos de este proveedor para estos productos» y no sabe en qué
-     * tabla están, igual que no sabe cómo se guarda `costo_ultimo`.
-     *
-     * Una consulta para todos los productos juntos, no una por línea. Los pares que
-     * no existen simplemente no aparecen en el resultado: un producto que este
-     * proveedor no provee no tiene código, y eso es null, no un error.
+     * El código con el que el proveedor identifica cada producto; los que no provee no aparecen.
      *
      * @param  array<int, int|string>  $productoIds
      * @return Collection<int, ?string>  producto_id => código

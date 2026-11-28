@@ -16,28 +16,10 @@ use App\Support\MaquinaEstadosVenta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Reglas de negocio de la venta.
- *
- * Métodos:
- *   crear()            alta de un presupuesto, con sus líneas cotizadas
- *   crearOnline()      el pedido de la tienda: nace en `pendiente_pago`, con la reserva del carrito
- *   actualizar()       edición del presupuesto, conservando los precios congelados
- *   recotizar()        relee los precios de todas las líneas e informa qué cambió
- *   marcarPagada()     el pase a `pagada`: descuenta el stock, exactamente una vez (y consume la reserva)
- *   entregar()         la mercadería sale, toda o en parte; no mueve stock ni plata
- *   devolver()         repone stock, revierte los pagos y deriva el estado 
- *   cancelar()         da de baja un presupuesto o un pedido; el pedido suelta su reserva
- *   cancelarVencidos() los pedidos online cuya reserva venció, uno por transacción (D-1)
- *   topeDeDescuento()  el tope que rige para un usuario; lo usan el Request y la vista
- */
+/** Reglas de negocio de la venta: el presupuesto, el pedido de la tienda, el cobro, la entrega y la devolución. */
 class VentaService
 {
-    /**
-     * `StockService` por el constructor, resuelto por el contenedor.
-     */
-    /** Con qué lista se cotiza cada medio de la tienda. */
-    // La transferencia paga el precio de contado, como en el mostrador (D-27).
+    /** Con qué lista se cotiza cada medio de la tienda; la transferencia paga el precio de contado. */
     private const LISTA_DEL_MEDIO = ['contado' => 'contado', 'transferencia' => 'contado', 'pasarela' => 'lista'];
 
     public function __construct(private StockService $stock, private PrecioService $precios)
@@ -45,8 +27,7 @@ class VentaService
     }
 
     /**
-     * Alta de un presupuesto.
-     *
+     * Da de alta un presupuesto, con sus líneas cotizadas.
      *
      * @param  array{cliente_id?: int|null, descuento_porcentaje?: float|string|null, observaciones?: string|null, lineas: array<int, array{producto_id: int, cantidad: int}>}  $datos
      *
@@ -81,9 +62,8 @@ class VentaService
     }
 
     /**
-     * El pedido de la tienda. `pendiente_pago` no es una transición: es el estado de nacimiento,
-     * como `presupuesto` en el mostrador. La reserva del carrito pasa a ser del pedido sin moverse
-     * (HL-4): acá no se reserva nada, sólo se anota hasta cuándo vale.
+     * Crea el pedido de la tienda en `pendiente_pago`. La reserva del carrito pasa a ser del pedido sin
+     * moverse: sólo se anota hasta cuándo vale.
      *
      * @param  array{calle: string, numero: string, piso_depto?: string|null, codigo_postal: string, localidad: string, provincia: string}|null  $direccion
      *
@@ -128,7 +108,7 @@ class VentaService
             $venta->costo_envio   = $modoEntrega === 'envio' ? (string) config('tienda.envio.costo') : '0.00';
             $venta->reserva_vence = match ($medio) {
                 'contado'       => now()->addHours((int) config('tienda.reservas.contado_horas')),
-                // Hasta que llega el comprobante; al cargarlo, se estira a los días hábiles (D-27).
+                // Hasta que llega el comprobante; al cargarlo, se estira a los días hábiles.
                 'transferencia' => now()->addHours((int) config('tienda.transferencia.horas_para_comprobante')),
                 default         => now()->addMinutes((int) config('tienda.reservas.pasarela_minutos')),
             };
@@ -152,7 +132,7 @@ class VentaService
     }
 
     /**
-     * Edición de un presupuesto.
+     * Edita un presupuesto, conservando los precios congelados de lo que sigue.
      *
      * @param  array{cliente_id?: int|null, descuento_porcentaje?: float|string|null, observaciones?: string|null, lineas: array<int, array{producto_id: int, cantidad: int}>}  $datos
      *
@@ -272,7 +252,7 @@ class VentaService
     }
 
     /**
-     * El pase a `pagada`: descuenta el stock, exactamente una vez.
+     * Pasa la venta a `pagada` y descuenta el stock, exactamente una vez (con reserva, la consume).
      *
      * @throws \App\Exceptions\TransicionInvalidaException   la venta no puede pasar a pagada
      * @throws ReglaDeNegocioException                       hay un producto dado de baja
@@ -303,7 +283,7 @@ class VentaService
                 }
             }
             // Con reserva, sus unidades ya eran de este pedido: valen aunque la hora haya pasado,
-            // mientras nadie la haya liberado (HL-10). `reserva_vence` en null es «ya no hay».
+            // mientras nadie la haya liberado. `reserva_vence` en null es «ya no hay».
             $conReserva = $v->reserva_vence !== null;
 
             foreach ($lineas as $linea) {
@@ -348,9 +328,16 @@ class VentaService
 
             $salen = $this->unidadesQueSalen($v, $pedidas);
 
-            // El null de un renglón anterior a las entregas se vuelve un número en la primera entrega.
+            // El null de un renglón anterior a las entregas se vuelve un número en la primera entrega, salvo
+            // que no conste qué salió: ese queda como está.
             foreach ($v->lineas as $linea) {
-                $linea->cantidad_entregada = ($linea->cantidad_entregada ?? 0) + ($salen[$linea->id] ?? 0);
+                $sale = $salen[$linea->id] ?? 0;
+
+                if ($sale === 0 && $v->noConstaLoEntregado($linea)) {
+                    continue;
+                }
+
+                $linea->cantidad_entregada = ($linea->cantidad_entregada ?? 0) + $sale;
                 $linea->save();
             }
 
@@ -378,8 +365,8 @@ class VentaService
     {
         if ($pedidas === null) {
             return $venta->lineas
-                ->filter(fn (VentaLinea $linea) => $linea->cantidadPendienteDeEntregar() > 0)
-                ->mapWithKeys(fn (VentaLinea $linea) => [$linea->id => $linea->cantidadPendienteDeEntregar()])
+                ->filter(fn (VentaLinea $linea) => $venta->pendienteDeEntregar($linea) > 0)
+                ->mapWithKeys(fn (VentaLinea $linea) => [$linea->id => $venta->pendienteDeEntregar($linea)])
                 ->all();
         }
 
@@ -395,7 +382,7 @@ class VentaService
                 );
             }
 
-            $pendiente = $linea->cantidadPendienteDeEntregar();
+            $pendiente = $venta->pendienteDeEntregar($linea);
 
             if ($cantidad > $pendiente) {
                 throw new ReglaDeNegocioException(
@@ -409,7 +396,7 @@ class VentaService
     }
 
     /**
-     * La devolución, total o parcial.
+     * Registra una devolución, total o parcial: repone el stock, revierte la parte del pago y deriva el estado.
      *
      * @param  array{cantidades: array<int|string, int|string>, metodo: string, motivo?: string|null}  $datos
      *
@@ -418,9 +405,8 @@ class VentaService
      */
     public function devolver(Venta $venta, array $datos, User $usuario): Venta
     {
-        // Las líneas donde no vuelve nada no son un error: el formulario las manda en
-        // cero porque muestra todas. Lo que no puede pasar es que no vuelva nada en
-        // ninguna. Mismo criterio que `CompraService::recibir()`.
+        // Las líneas en cero no son un error: el formulario muestra todas. Lo que no puede pasar es
+        // que no vuelva nada en ninguna.
         $cantidades = array_filter(
             array_map('intval', $datos['cantidades'] ?? []),
             fn (int $cantidad) => $cantidad > 0,
@@ -446,6 +432,15 @@ class VentaService
                     .'devuelve. Se devuelve lo que se cobró: un presupuesto se cancela, y una venta ya '
                     .'devuelta por completo no tiene nada más que volver.'
                 );
+            }
+
+            // Una venta pagada no entregó nada: sus renglones de antes de las entregas pasan a decirlo, para
+            // que lo devuelto se descuente de lo pendiente.
+            if ($v->estado === 'pagada') {
+                $v->lineas()->whereNull('cantidad_entregada')->get()->each(function (VentaLinea $linea) {
+                    $linea->cantidad_entregada = 0;
+                    $linea->save();
+                });
             }
 
             $lineas = $v->lineas()
@@ -476,6 +471,14 @@ class VentaService
                 }
 
                 $this->stock->reponer($linea->producto, $cantidad, $v, $usuario, $motivo);
+
+                // Lo devuelto sale primero de lo que el cliente se llevó; lo que sobra no había salido del local.
+                if ($linea->cantidad_entregada !== null) {
+                    $enManos = $linea->cantidad_entregada
+                        - ($linea->cantidad_devuelta - $linea->cantidad_devuelta_sin_entregar);
+
+                    $linea->cantidad_devuelta_sin_entregar += $cantidad - min($cantidad, max(0, $enManos));
+                }
 
                 // `cantidad_devuelta` está fuera de `$fillable`: asignación directa.
                 $linea->cantidad_devuelta = $linea->cantidad_devuelta + $cantidad;
@@ -513,7 +516,7 @@ class VentaService
     }
 
     /**
-     * Cancela un presupuesto.
+     * Cancela un presupuesto o un pedido; el pedido suelta su reserva.
      *
      * @throws \App\Exceptions\TransicionInvalidaException
      */
@@ -531,9 +534,8 @@ class VentaService
     }
 
     /**
-     * Cancela los pedidos online cuya reserva venció. Cada uno en su transacción: uno que falla
-     * no frena a los demás. No cancela lo que está en el aire (HL-63, §1.3 E): un intento de pago
-     * pendiente, o uno aprobado que todavía no se acreditó —esa plata ya entró—.
+     * Cancela los pedidos online cuya reserva venció, cada uno en su transacción, y devuelve cuántos. No
+     * cancela los que tienen un pago en el aire: un intento pendiente, o uno aprobado sin acreditar.
      */
     public function cancelarVencidos(): int
     {
@@ -589,9 +591,7 @@ class VentaService
         $venta->reserva_vence = null;
     }
 
-    /**
-     * El tope de descuento que rige para este usuario, en porcentaje.
-     */
+    /** El tope de descuento que rige para este usuario, en porcentaje. */
     public function topeDeDescuento(User $usuario): float
     {
         return (float) ($usuario->tienePermiso('venta.autorizar_descuento')
@@ -637,7 +637,7 @@ class VentaService
                     "La cantidad de «{$producto->nombre}» tiene que ser al menos 1."
                 );
             }
-            // El mostrador cotiza a contado; el pedido online, con la lista de su medio (HL-14).
+            // El mostrador cotiza a contado; el pedido online, con la lista de su medio.
             $precio   = $lista === 'lista' ? $producto->precio_lista : $producto->precio_contado;
             $importes = $this->importesDe($precio, $producto->alicuota_iva, $cantidad);
 
@@ -702,9 +702,7 @@ class VentaService
         }
     }
 
-    /**
-     * Recalcula los importes de una línea que ya existe, con el precio que ya tiene.
-     */
+    /** Recalcula los importes de una línea que ya existe, con el precio que ya tiene. */
     private function recalcularLinea(VentaLinea $linea, int $cantidad): void
     {
         $importes = $this->importesDe($linea->precio_unitario, $linea->alicuota_iva, $cantidad);
@@ -720,7 +718,6 @@ class VentaService
 
     /**
      * Los tres importes de una línea.
-     *
      *
      * @return array{neto: float, iva: float, total: float}
      */
@@ -743,11 +740,8 @@ class VentaService
     }
 
     /**
-     * Congela el desglose del renglón: una fila por impuesto, con el nombre y la
-     * alícuota copiados.
-     *
-     * Se reescribe entero y no se completa: la línea pudo cambiar de cantidad o de
-     * precio, y un desglose mezclado entre dos cotizaciones no suma el total.
+     * Congela el desglose del renglón, una fila por impuesto. Se reescribe entero: un desglose mezclado entre
+     * dos cotizaciones no suma el total.
      *
      * @param  array<int, array{nombre: string, alicuota: float, comprobante: string, importe: float}>  $impuestos
      */
@@ -766,9 +760,7 @@ class VentaService
         }
     }
 
-    /**
-     * Sólo un presupuesto se modifica.
-     */
+    /** Rechaza modificar lo que no es un presupuesto. */
     private function exigirPresupuesto(Venta $venta, string $accion): void
     {
         if (! $venta->esPresupuesto()) {
@@ -780,7 +772,7 @@ class VentaService
     }
 
     /**
-     * Cambia el estado validando la transición. **Privado, a propósito.**
+     * Cambia el estado validando la transición.
      *
      * @throws \App\Exceptions\TransicionInvalidaException
      */
@@ -793,10 +785,7 @@ class VentaService
         $venta->save();
     }
 
-    /**
-     * Recalcula los tres importes de la cabecera desde las líneas guardadas.
-     *
-     */
+    /** Recalcula los tres importes de la cabecera desde las líneas guardadas. */
     private function recalcularTotales(Venta $venta, float $porcentaje): void
     {
         $subtotal  = (float) $venta->lineas()->sum('total');
@@ -810,12 +799,7 @@ class VentaService
         $venta->save();
     }
 
-    /**
-     *
-     * El mensaje dice el número y qué hacer, porque no hay flujo de autorización:
-     * quien no puede, no puede, y alguien con el permiso tiene que cargar la venta.
-     * Está anotado en los pendientes de usabilidad con ese motivo.
-     */
+    /** Rechaza un descuento mayor que el tope del usuario; el mensaje dice el tope y qué hacer. */
     private function exigirDescuentoAutorizado(float $porcentaje, User $usuario): void
     {
         if ($porcentaje < 0) {
@@ -836,7 +820,7 @@ class VentaService
     }
 
     /**
-     * Una sola línea por producto, con la cantidad total.
+     * Rechaza un producto repetido: una sola línea por producto, con la cantidad total.
      *
      * @param  array<int, array<string, mixed>>  $lineas
      */
@@ -852,10 +836,7 @@ class VentaService
         }
     }
 
-    /**
-     * La parte del dinero que corresponde a lo que vuelve, en una devolución parcial.
-     *
-     */
+    /** La parte del dinero que corresponde a lo que vuelve, en una devolución parcial. */
     private function parteProporcional(Venta $venta, float $subtotalDevuelto): float
     {
         $subtotal = (float) $venta->subtotal;
@@ -869,10 +850,7 @@ class VentaService
         return round($subtotalDevuelto - $descuento, 2);
     }
 
-    /**
-     * El medio por el que vuelve la plata tiene que existir y estar operativo.
-     *
-     */
+    /** Rechaza un medio de devolución que no existe o no está operativo. */
     private function exigirMedioDeDevolucion(string $metodo): void
     {
         if (! in_array($metodo, Pago::METODOS_EN_USO, true)) {

@@ -9,8 +9,7 @@ uses(RefreshDatabase::class);
 
 /**
  * Estas pruebas verifican el esquema, no el comportamiento. Consultan
- * information_schema, así que exigen MariaDB: el phpunit.xml de la Fase 1
- * apunta a la conexión mariadb, no a sqlite en memoria.
+ * information_schema, así que exigen MariaDB: el phpunit.xml apunta a la conexión mariadb, no a sqlite en memoria.
  */
 
 const TABLAS_DOMINIO = [
@@ -48,8 +47,7 @@ test('existen las dieciocho tablas de la etapa 1', function () {
 });
 
 test('ninguna columna usa punto flotante', function () {
-    // Hallazgo A-17: productos.precio era float(12,2) en el sistema original y
-    // acumulaba error de redondeo. Todo importe va en decimal.
+    // Un float acumula error de redondeo: todo importe va en decimal.
     $flotantes = DB::select(
         "SELECT TABLE_NAME AS tabla, COLUMN_NAME AS columna
            FROM information_schema.COLUMNS
@@ -65,10 +63,8 @@ test('ninguna columna usa punto flotante', function () {
 });
 
 test('el enum de estado de venta declara los once valores', function () {
-    // Cambiar un ENUM reescribe la tabla entera. Los estados de la Etapa 2 se
-    // declararon en la Fase 1 aunque todavía no se usen, y `entregada_parcial` se
-    // sumó en la Fase 6 por el mismo motivo: es la única pieza de la venta con
-    // faltante que no es barata de agregar después, y la tabla todavía está vacía.
+    // Cambiar un ENUM reescribe la tabla entera: los once se declararon antes de que
+    // la tabla tuviera datos.
     $tipo = tipoDeColumna('ventas', 'estado');
 
     foreach ([
@@ -105,7 +101,7 @@ test('el enum de movimientos de stock incluye la liberacion de reserva', functio
 
 test('pagos tiene las columnas de mercado pago con idempotencia', function () {
     // mp_payment_id con índice único es lo que impide que un reintento de
-    // webhook acredite el mismo pago dos veces (hallazgo C-10).
+    // webhook acredite el mismo pago dos veces.
     foreach (['comision', 'neto_acreditado', 'cuotas', 'mp_payment_id', 'mp_status'] as $columna) {
         expect(Schema::hasColumn('pagos', $columna))->toBeTrue("Falta pagos.{$columna}");
     }
@@ -123,8 +119,7 @@ test('pagos tiene las columnas de mercado pago con idempotencia', function () {
 });
 
 test('toda tabla del dominio tiene marcas de tiempo', function () {
-    // Hallazgo M-19: ninguna tabla del original tenía created_at / updated_at,
-    // lo que hacía imposible el panel por período y cualquier auditoría.
+    // Sin created_at / updated_at no hay panel por período ni auditoría posible.
     $sinTimestamps = collect(TABLAS_DOMINIO)
         ->reject(fn ($t) => $t === 'rol_permiso')   // pivote puro: no lleva
         ->reject(fn ($t) => Schema::hasColumn($t, 'created_at') && Schema::hasColumn($t, 'updated_at'))
@@ -156,7 +151,7 @@ test('la linea de la orden congela el codigo del proveedor', function () {
 });
 
 test('el monto de un pago admite negativos', function () {
-    // El contra-asiento de la devolución (A-11) es una fila de pago con monto
+    // El contra-asiento de la devolución es una fila de pago con monto
     // negativo. La afirmación se hace contra la base y no contra la migración, igual
     // que el resto de este archivo: si alguien declarara la columna `unsigned`, el
     // insert de la reversión fallaría en mitad de la transacción de la devolución y

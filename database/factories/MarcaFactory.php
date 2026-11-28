@@ -20,7 +20,7 @@ class MarcaFactory extends Factory
         ];
     }
 
-    /** Marca dada de baja. La baja es lógica: nunca se borra si tiene productos. */
+    /** Marca dada de baja. */
     public function inactiva(): static
     {
         return $this->state(fn () => ['activo' => false]);

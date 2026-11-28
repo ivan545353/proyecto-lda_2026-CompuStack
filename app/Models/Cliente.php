@@ -10,32 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- * Cliente: el sujeto de una venta.
- *
- * Relaciones:
- *   usuario()                  BelongsTo  su cuenta, si tiene
- *   direcciones()              HasMany    las habituales, para envíos
- *   direccionPredeterminada()  HasOne     la que se ofrece primero
- *   ventas()                   HasMany    su historial de compras
- *
- * Scopes (uno por filtro del listado; el contrato está declarado acá y en
- * ClienteFiltroRequest):
- *   ?q=              → buscar($texto)            razón social, documento, correo o teléfono
- *   ?condicion_iva=  → conCondicionIva($valor)   lista cerrada
- *   ?cuenta=         → conCuenta($valor)         con_cuenta | sin_cuenta
- *
- * Métodos:
- *   esDeMostrador()    si no tiene cuenta de acceso
- *   tipoComprobante()  factura_a o factura_b (Etapa 2)
- */
+/** Cliente: el sujeto de una venta, con sus datos fiscales, sus direcciones y, si tiene, su cuenta de la tienda. */
 class Cliente extends Model
 {
     use HasFactory;
 
-    /**
-     * Condiciones frente al IVA, con su texto para la pantalla.
-     */
+    /** Condiciones frente al IVA, con su texto para la pantalla. */
     public const CONDICIONES_IVA = [
         'consumidor_final'      => 'Consumidor final',
         'responsable_inscripto' => 'Responsable inscripto',
@@ -69,15 +49,13 @@ class Cliente extends Model
         return $this->hasMany(Direccion::class, 'cliente_id');
     }
 
-    /** La que se ofrece primero al armar un envío (Etapa 2). */
+    /** La que se ofrece primero al armar un envío. */
     public function direccionPredeterminada(): HasOne
     {
         return $this->hasOne(Direccion::class, 'cliente_id')->where('es_predeterminada', true);
     }
 
-    /**
-     * Su historial de compras.
-     */
+    /** Su historial de compras. */
     public function ventas(): HasMany
     {
         return $this->hasMany(Venta::class, 'cliente_id');
@@ -89,7 +67,7 @@ class Cliente extends Model
         return $this->user_id === null;
     }
 
-    /** Responsable inscripto lleva Factura A; el resto, B. (Etapa 2) */
+    /** Responsable inscripto lleva Factura A; el resto, B. */
     public function tipoComprobante(): string
     {
         return $this->condicion_iva === 'responsable_inscripto' ? 'factura_a' : 'factura_b';
@@ -103,9 +81,7 @@ class Cliente extends Model
             : trim((self::TIPOS_DOC[$this->tipo_doc] ?? '').' '.$this->nro_doc);
     }
 
-    /**
-     * Cómo se nombra un cliente cuando hay que elegirlo.
-     */
+    /** Cómo se nombra un cliente cuando hay que elegirlo: la razón social con su documento. */
     public function razonConDocumento(): string
     {
         $documento = $this->documento();
@@ -134,9 +110,7 @@ class Cliente extends Model
     // Filtros
     // ------------------------------------------------------------------
 
-    /**
-     * Busca por razón social, documento, correo o teléfono.
-     */
+    /** Busca por razón social, documento, correo o teléfono. */
     public function scopeBuscar(Builder $query, ?string $texto): Builder
     {
         return $query->when(filled($texto), function (Builder $query) use ($texto) {
@@ -157,13 +131,7 @@ class Cliente extends Model
         });
     }
 
-    /**
-     * Filtro por condición frente al IVA.
-     *
-     * Un valor desconocido no filtra: el listado muestra todo en lugar de
-     * inventar un criterio. El Form Request igual lo valida contra la lista
-     * cerrada, así que el usuario recibe el aviso.
-     */
+    /** Filtra por condición frente al IVA; un valor desconocido no filtra. */
     public function scopeConCondicionIva(Builder $query, ?string $condicion): Builder
     {
         return $query->when(

@@ -8,9 +8,7 @@ use App\Support\Importe;
 /**
  * El carrito reservado, más lo que el checkout necesita para elegir: cuánto sale por cada medio
  * de pago, qué entregas hay y hasta cuándo vale la reserva. Qué se elige lo manda la
- * confirmación (tramo F); acá sólo se ofrece.
- *
- * El total por medio es un precio: sin `tienda.ver_precios` no viaja (regla 21).
+ * confirmación; acá sólo se ofrece. El total por medio es un precio: sin `tienda.ver_precios` no viaja.
  */
 class ResumenCheckoutResource extends CarritoResource
 {
@@ -20,11 +18,11 @@ class ResumenCheckoutResource extends CarritoResource
         $totales    = $this->resource['totales'];
 
         // Cada medio cobra con uno de los dos precios: efectivo y transferencia con el de contado, la
-        // pasarela con el de lista. El texto dice cómo se paga, no qué precio es (D-27).
+        // pasarela con el de lista. El texto dice cómo se paga, no qué precio es.
         $medios = array_map(fn (string $medio, string $lista) => [
             'medio' => $medio,
             'texto' => TextosTienda::medio($medio),
-            // Con qué entregas vale (D-28): la app no escribe la regla, la lee de acá.
+            // Con qué entregas vale: la app no escribe la regla, la lee de acá.
             'modos_entrega' => TextosTienda::modosEntregaDelMedio($medio),
             ...($conPrecios ? ['total' => Importe::json($totales[$lista])] : []),
         ], ['contado', 'transferencia', 'pasarela'], ['contado', 'contado', 'lista']);

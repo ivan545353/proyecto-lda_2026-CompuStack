@@ -12,14 +12,13 @@ return new class extends Migration
             $table->id();
 
             // Mostrador y online son el mismo hecho económico con distinto
-            // origen. 'online' no se usa en la Etapa 1, pero el valor ya existe.
+            // origen.
             $table->enum('canal', ['mostrador', 'online'])->default('mostrador');
 
             $table->foreignId('cliente_id')->nullable()->constrained('clientes');  // null = consumidor final
             $table->foreignId('usuario_id')->nullable()->constrained('users');     // vendedor; null en online
 
-            // Los diez valores desde el inicio aunque la Etapa 1 use cuatro:
-            // modificar un ENUM reescribe la tabla entera.
+            // Los diez valores desde el inicio: modificar un ENUM reescribe la tabla entera.
             $table->enum('estado', [
                 'presupuesto', 'pendiente_pago', 'pagada', 'en_preparacion',
                 'despachada', 'lista_retiro', 'entregada', 'cancelada',
@@ -35,9 +34,8 @@ return new class extends Migration
             $table->string('observaciones', 255)->nullable();
             $table->timestamps();
 
-            // vale_id NO se agrega acá: la tabla vales es de la Etapa 2 y una
-            // clave foránea no puede apuntar a algo que todavía no existe.
-            // Entra después como ADD COLUMN nullable.
+            // vale_id NO se agrega acá: una clave foránea no puede apuntar a una tabla
+            // que todavía no existe. Entraría después como ADD COLUMN nullable.
 
             $table->index(['estado', 'created_at']);
             $table->index('usuario_id');

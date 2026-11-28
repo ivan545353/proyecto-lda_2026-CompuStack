@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 /**
- * El carrito en el servidor (tramo E): escritura, resumen y la reserva por StockService.
+ * El carrito en el servidor: escritura, resumen y la reserva por StockService.
  */
 
 beforeEach(function () {
@@ -462,7 +462,7 @@ test('soltar dos veces el mismo checkout no libera dos veces', function () {
 });
 
 test('invariante: lo reservado es la suma de los checkouts vigentes y los pedidos pendientes', function () {
-    // HL-4. Dos dueños posibles: el carrito en checkout y, desde el F, el pedido sin cobrar.
+    // Dos dueños posibles de la reserva: el carrito en checkout y el pedido sin cobrar.
     $cuentas   = collect(range(1, 4))->map(fn () => ($this->tiendaCuenta)());
     $productos = collect(range(1, 3))->map(fn () => ($this->tiendaProducto)(20));
 

@@ -26,7 +26,7 @@ Medido sobre el repositorio al cerrar la Etapa 2, no sobre lo que dicen los docu
 | Servicios | **23** |
 | Controladores web (Blade) | **22** |
 | Controladores de API (`Api/V1`) | **13** |
-| Rutas web | **133** — 73 `GET`, 32 `POST`, 15 `PUT`, 2 `PATCH`, 11 `DELETE` |
+| Rutas web | **134** — 74 `GET`, 32 `POST`, 15 `PUT`, 2 `PATCH`, 11 `DELETE` *(el plan decía 133; HL-105)* |
 | Endpoints de API | **~25**, todos de tienda |
 | Vistas Blade | **69** |
 | Componentes JS | **11**, de los cuales **3 ya usan `fetch`** |
@@ -125,6 +125,8 @@ el inicio de sesión y pasa a estar en lo que cada cuenta puede hacer, que es do
 En **44 archivos**. Retirar las rutas de escritura —lo exige la consigna— las rompe todas. Es el
 hallazgo más caro de la etapa y tiene su estrategia en §7, tramo A.
 
+*Medido de nuevo en el tramo A con un criterio escrito: **285 llamadas en 24 archivos** (HL-106).*
+
 ### HL-100 — Tres componentes JS ya usan `fetch`, con sesión
 
 `selects-buscables.js`, `lineas-pedido.js` y `alta-rapida.js` llaman con `credentials: 'same-origin'`
@@ -154,6 +156,288 @@ atómico**: endpoints, pantallas, retiro de rutas y tests, juntos.
 La consigna lo pide con seis columnas por operación (§2 del PDF) y recomienda además la tabla de
 migración con estado. Son dos tablas distintas sobre las mismas ~133 rutas: una describe lo que hay,
 la otra sigue lo que se migra. Conviene escribirlas una sola vez, en un documento propio.
+
+### HL-105 — Son 134 rutas web, no 133
+
+Las correcciones de la Etapa 2 (`59714ef`) sumaron `GET ventas/{venta}/comprobantes-transferencia/
+{comprobante}`, que abre el comprobante que sube el cliente. Es una descarga y va al tramo H. La API
+tiene **24 rutas**. Clasificadas en `relevamiento-etapa-3.md` §1: 62 de negocio, 57 páginas, 12
+descargas y 3 de sesión. **Se retiran 76.**
+
+### HL-106 — Las llamadas de escritura son 285 en 24 archivos
+
+Los «277 en 44» de HL-99 salieron de un criterio que no quedó escrito. El tramo A lo fija:
+`->post|put|patch|delete(Json)?(` con `route('<nombre>')` o una URL literal, aunque el argumento siga
+en la línea siguiente, y sin `/api/`. El script es `docs/scripts/inventario-tests.php`. Los datasets
+de permisos (`pedirRuta`) se cuentan aparte. El inventario por archivo y por tramo está en
+`pruebas-etapa-3.md` §4.
+
+### HL-107 — Vaciar un shell rompe los tests de lectura, no sólo los de escritura
+
+HL-99 sólo contaba escrituras. Pero hay **279 `GET` a rutas de página en 38 archivos**, con **294
+`assertSee` y 88 `assertViewHas`**. No se rompen al retirar una ruta: se rompen al vaciar la pantalla
+(HL-97, regla 37). Cada uno se clasifica como dato (pasa al endpoint) o estructura (se queda en el
+shell). La regla está en `pruebas-etapa-3.md` §3. Pesa sobre todo en H (`VentaModuloTest`: 38 `GET`,
+57 `assertSee`) y en G.
+
+### HL-108 — El catálogo todavía corta a las cuentas de gestión
+
+*Registrado en el tramo B.* El B abrió la sesión a gestión con un grupo nuevo, `api.protegida`
+(`DELETE /sesion`, `GET /yo`). Los otros dos siguen con la frontera de la tienda (D-3):
+`tienda.protegida` y **`tienda.sesion_opcional`**, que es el de `GET /productos`. Una credencial de
+gestión ahí da **401 `sesion_invalida`**, y el cliente de la administración borraría su sesión. El
+tramo D, que comparte `productos` con la administración (regla 36), tiene que sacar ese endpoint de la
+frontera de ámbito y decidir la representación por permiso. No rompe nada hoy: ningún cliente de gestión
+lo llama todavía.
+
+*Resuelto en el tramo D.* Nace el grupo `api.sesion_opcional`, que es `tienda.sesion_opcional` sin la
+frontera de ámbito: `GET /productos` y su ficha pasan ahí. La gestión pide `?forma=gestion` con
+`producto.ver`; sin `forma`, la respuesta es la de la tienda aunque quien pregunte tenga ese permiso. Sin
+sesión, `forma=gestion` es 401 `sin_sesion` (lo que falta es ingresar). `GET /categorias`, que era pública,
+pasa a «credencial si sirve»: una credencial que no sirve no es error, porque el árbol no depende de quién
+mira.
+
+### HL-109 — Las pantallas sin migrar necesitan saber quién pide, hasta el tramo I
+
+*Registrado en el tramo C.* D-30 preveía shells sin datos privados, que no necesitan saber quién los
+pide. Pero de D a I las pantallas que todavía no se migraron siguen armando sus datos en el servidor,
+detrás de `auth`, y usan `@can`. Un token en `sessionStorage` no viaja en una navegación: retirar el
+`POST login` las habría dejado inservibles desde el tramo C. Lo resolvió D-30 con la credencial en
+una cookie, que la navegación manda sola.
+
+### HL-110 — Los archivos no viajan en un `PATCH`
+
+*Registrado en el tramo D.* PHP sólo arma `$_FILES` en un `POST`: el logo de una marca y las imágenes de un
+producto, mandados en un `PATCH` multipart, llegan vacíos. El relevamiento proponía un `POST /marcas/{id}/logo`
+aparte. Se descartó: partir la edición en dos endpoints obligaba a partir `ProductoService::actualizar`, que es
+mover una regla (D-34). Se manda **`POST` con `_method=PATCH`**: Laravel lo enruta al `PATCH`, el endpoint es uno
+y la llamada al servicio también. Sin archivos, el `PATCH` es un `PATCH` común.
+
+### HL-111 — La impresión ya no funciona sin JavaScript
+
+*Registrado en el tramo D.* El diálogo de impresión de los listados migrados era un `<form method="GET">` que
+el navegador mandaba solo. Ahora pide la URL firmada a la API (D-22), y la credencial viaja como `Bearer`: sólo
+la manda el JS. `ImpresionDialogoTest` («funciona sin JS») se migró al endpoint con el usuario: lo que fija es
+que el diálogo apunta a `/<recurso>/impresion` y que la URL firmada abre el archivo sin credencial.
+
+### HL-112 — Lo que el buscador validaba pasa a la interfaz
+
+*Registrado en el tramo D.* `/buscar/productos` exigía `q` de dos caracteres o más (422). Esa búsqueda es ahora
+el listado de gestión, donde `q` es opcional: sin texto, el listado trae todo, y es la pantalla del catálogo.
+Decidido con el usuario: **el mínimo es de la interfaz** (`data-buscable-minimo="2"`, el selector no pregunta
+antes), y la API rechaza sólo lo que no puede ser una búsqueda (más de 100 caracteres). `estado=todos` deja de
+existir: «todos» es no mandar el estado. El test de la Etapa 1 se migró a esas dos aserciones.
+
+### HL-113 — No hay `GET` de una dirección
+
+*Registrado en el tramo E.* El relevamiento listaba alta, edición y baja de una dirección, pero no su lectura: la pantalla
+«editar dirección» recibía el modelo desde el servidor. Con el shell (regla 37) la pantalla necesita traerla. No se agregó
+un endpoint: la ficha del cliente (`GET /clientes/{id}`) ya trae sus `direcciones`, y la pantalla toma de ahí la que edita
+y sabe si es la primera o la única predeterminada. Un endpoint más habría sido otra forma de pedir lo mismo. La página web
+sigue buscando la dirección **dentro** del cliente y da 404 si es ajena.
+
+### HL-114 — El acceso a la tienda devuelve un secreto
+
+*Registrado en el tramo E.* Hoy el enlace para elegir la contraseña viaja en la sesión (flash) y se muestra una vez. Un
+endpoint no tiene flash: `POST /clientes/{id}/acceso-tienda` lo devuelve en `datos.enlace_restablecimiento`, con `201` y
+`Cache-Control: no-store`. Es de un solo uso, vence en una hora, **no aparece en la ficha ni en el listado** y no se
+registra. La pantalla lo muestra una vez, como antes; si se pierde, se genera de nuevo desde Usuarios.
+
+### HL-115 — El alta rápida se compara contra el listado de la API
+
+*Registrado en el tramo E.* `ClienteAltaRapidaTest` fijaba, con igualdad estricta, que el alta por JSON devolvía **la misma
+fila** que la búsqueda. Se migró conservando la aserción: el `datos` del `POST /clientes` contra el `datos.0` de
+`GET /clientes?q=…`. Por eso hay un solo `ClienteResource` para listado, ficha y alta, con las claves nuevas al final.
+El modal de la venta envía a ese mismo endpoint (`data-alta-rapida-api`): un solo camino.
+
+### HL-116 — Las filas de `ImpresionDialogoTest` se mudan de dataset
+
+*Registrado en el tramo E.* Las filas `clientes` y `proveedores` estaban en el dataset de «ruta web»; pasaron al de
+«listado migrado por la API» (como las del tramo D), sin perder la aserción: el diálogo vive afuera del formulario de
+filtros y apunta a `/<recurso>/impresion`. El de «funciona sin JavaScript» deja de valer para ellas, igual que en HL-111.
+
+### HL-117 — Las listas de la API paginan de a 20
+
+*Registrado en el tramo E.* La web paginaba clientes y proveedores de a 15. La API ya paginaba sus listados mínimos de a
+20 (`PaginadoRequest::POR_PAGINA`): cambiarlo habría cambiado una forma existente (regla 40). Los listados del tramo
+quedan en 20. Los tests que contaban 15 se migraron a 20 conservando lo que fijan (que se pagina y que el resumen cuenta
+bien).
+
+### HL-118 — Lo que el formulario conservaba, la API lo rechaza
+
+*Registrado en el tramo E.* `activo` y `es_predeterminada` son obligatorios y booleanos en la API (M-31: rechaza, no corrige).
+La web los trataba como casillas, donde ausente quería decir «no»; la pantalla los manda siempre. Tampoco existe en la
+API el `assertSessionHasInput` de la web («conserva lo que el usuario escribió»): el formulario nunca se recarga, así
+que lo escrito no se pierde. En el test del cliente la diferencia queda anotada en un comentario; el del proveedor («un error no borra los demás campos») pasó a «un error no marca los demás» (`assertJsonMissingValidationErrors`).
+
+### HL-119 — El kardex pagina de a 20
+
+*Registrado en el tramo F.* La web paginaba el kardex de a 15 y la configuración de precios mostraba los impuestos de a
+25. La API pagina todo de a 20, como en HL-117. El test que contaba 15 se migró a 20 con 25 movimientos, y conserva lo que
+fija: el tamaño de la página, el total y que el más nuevo va primero. La pantalla de precios pide los impuestos y los
+factores enteros, página por página (`todasLasPaginas`): son dos listas en la misma página, y un `?pagina=` compartido
+movería las dos.
+
+### HL-120 — Un filtro inválido del kardex es 422
+
+*Registrado en el tramo F.* `MovimientoFiltroRequest` de la web volvía al kardex limpio con el aviso «Ese filtro no es
+válido». En la API rechaza con 422 y el error en su campo (M-31), también para un rango de fechas al revés. La pantalla
+marca el campo en el formulario de filtros (`iniciarListado` recibe el `formulario`). Lo mismo vale para la impresión: un
+filtro inválido no imprime otra cosa.
+
+### HL-121 — Tres cosas que vivían en los controladores web
+
+*Registrado en el tramo F.* Ninguna es una regla de negocio, así que moverlas no rompe D-34:
+- **Las reservas de un producto** (`reservasDe`) son una lectura, y pasaron a `StockService::reservas()` para que la
+  web y la API lean lo mismo. El relevamiento las ponía en `GET /stock/reservas`; quedaron en `GET /productos/{id}/stock`,
+  junto al ajuste. El panel del kardex y la referencia del conteo necesitan el stock y las reservas juntos, y así no
+  dependen de `producto.ver`.
+- **La ganancia global del simulador por omisión** pasó al controlador de la API: es traducir una ausencia.
+  `ganancia_es_global` lo dice.
+- **Las opciones de la vista previa** (categorías, marcas y proveedores) las piden los listados que ya existían, cada uno
+  con su permiso. «Lo registró» del kardex no tenía de dónde salir: se sumó `GET /stock/usuarios`.
+
+### HL-122 — «No hizo falta hacer nada» es 409
+
+*Registrado en el tramo F.* `AjusteMasivoService::aplicar()` y `deshacer()` devuelven `null` cuando no hay nada que hacer:
+un ajuste que no alcanza a ningún producto, o un deshacer cuyos productos cambiaron todos de precio después. La web
+volvía con un `aviso` amarillo. En la API es **409 `regla_de_negocio`** con el mismo texto: no se escribió ningún lote,
+y un 201 afirmaría algo que no pasó (regla 16).
+
+### HL-123 — Impuestos, factores y lotes sin fila en el test de escala
+
+*Registrado en el tramo F.* El dataset «listados de la API» de `EscalaTest` crea las filas con factories, e `Impuesto`,
+`FactorCosto` y `LoteAjuste` no tienen. Crearlas sólo para este test sería sumar código de prueba que nadie más usa. El
+conteo de uso del impuesto es una subconsulta (`scopeConUso`), no una consulta por fila, y el historial carga sus
+relaciones de una vez. El kardex sí se mide: su test pasó al endpoint con el mismo criterio.
+
+### HL-124 — La precarga del armador no tenía endpoint
+
+*Registrado en el tramo G.* La matriz lleva el armador a `POST /api/v1/compras`, pero la pantalla también **entra** con
+los sugeridos elegidos ya cargados (`CompraService::lineasSugeridas`, con su proveedor y su último costo) y avisa cuántos
+dejaron de hacer falta. Se suma `GET /api/v1/compras/armador?productos[]=` (`compra.crear`), que devuelve los renglones,
+`descartados`, `aviso` y `hay_pedibles`. El plan del tramo lo llamaba `sugeridos/lineas`; quedó `armador` porque es lo
+que la pantalla pide, no una vista de los sugeridos.
+
+### HL-125 — Los proveedores para elegir, con el permiso de compras
+
+*Registrado en el tramo G.* El filtro del listado, el armador y la edición necesitan la lista de proveedores, y
+`GET /proveedores` pide `proveedor.ver`: quien compra sin administrar proveedores se quedaba sin selector. Se suma
+`GET /api/v1/compras/proveedores` (`compra.ver`), con `activos=1` para elegir a quién pedirle; sin el filtro trae también
+los inactivos, porque una orden vieja puede ser de uno. Molde: `GET /stock/usuarios` (tramo F).
+
+### HL-126 — El pedido en PDF necesita su propia ruta firmada
+
+*Registrado en el tramo G.* `ImpresionFirmada` firma **listados** con filtros; el pedido es un documento de una orden.
+Va por su propia ruta firmada, `GET compras/{orden}/pedido.pdf` + `signed`, con el molde de `ComprobanteVenta`: la firma
+lleva quién lo pidió y, al abrirlo, se vuelve a exigir cuenta activa y `compra.ver`. Sin aprobar no hay enlace: 409.
+
+### HL-127 — El armador propone el último costo aun sin `precio.ver_costo`
+
+*Registrado en el tramo G.* El armador de la web precargaba el último costo del proveedor en cada renglón, sin mirar
+`precio.ver_costo`: es el costo del pedido que se está armando, no el costo promedio del producto. `GET /compras/armador`
+conserva esa conducta; los sugeridos sí ocultan `costo_ultimo` y los estimados sin el permiso (regla 36). Cambiarlo sería
+una regla nueva (D-34): queda anotado.
+
+### HL-128 — La edición y la recepción leen la ficha
+
+*Registrado en el tramo G.* Las dos pantallas piden `GET /compras/{id}`, que exige `compra.ver`, aunque sus rutas web piden
+`compra.editar` y `compra.recibir`. Un endpoint de lectura por pantalla duplicaría la ficha. Los roles del sistema que
+tienen esos permisos tienen `compra.*`; un rol armado a mano con `compra.editar` suelto vería un 403 al cargar, que el
+módulo central muestra. Aparte, la ficha suma `lineas.*.producto.activo`, para que la edición avise «(dado de baja)» como antes.
+
+### HL-129 — El comprobante de la venta necesita su propia ruta firmada
+
+*Registrado en el tramo H.* `ComprobanteVenta::firmado` es de la tienda y exige lo cobrado; la administración imprime
+también el presupuesto. Se suma una ruta firmada propia en `App\Impresion\DocumentosDeVenta`, con el molde de HL-126: la
+firma lleva quién lo pidió y, al abrirlo, se vuelve a exigir cuenta activa y `venta.ver`. La de la tienda no se toca
+(regla 40). Cancelada, no hay enlace: 409.
+
+### HL-130 — El remito de entrega y el comprobante de transferencia salían con sesión
+
+*Registrado en el tramo H.* Eran dos descargas web con la sesión de la administración. Pasan a URL firmada pedida por la
+API (D-22), con la misma reexigencia al abrir: `venta.ver` para el remito y `venta.ver_comprobante_transferencia` para el
+archivo del cliente, que se abre en línea. Una entrega o un comprobante de otra venta es 404.
+
+### HL-131 — La lectura de presentación del controlador web pasa a la ficha
+
+*Registrado en el tramo H.* El `VentaController` y el `PagoController` web calculaban para la vista los renglones que harán
+fallar el cobro, el medio principal, el medio sugerido de la devolución y el aviso de stock. Es lectura, no regla (D-34 no
+aplica): pasa a `VentaFichaResource` (`cobro`, `devolucion`, `lineas.*.cotizacion_hoy`, `faltante`) y al `mensaje` del alta
+y la edición. **Desvío del plan**: el `GET ventas/armador` del paso 2 no se construyó. El tope de descuento y si hay productos
+son configuración del rol y del catálogo, no datos de una venta, y quedaron en el shell como atributos; la venta que se edita
+se lee de la ficha.
+
+### HL-132 — Cambiar la contraseña propia sacaba al usuario de la administración
+
+*Registrado en el tramo I.* `UsuarioService::cambiarPassword()` revoca todas las credenciales de la cuenta, y desde el tramo
+C (D-30) la de la cookie de la administración es una de ellas: cambiar la contraseña desde la web pedía el ingreso en el
+pedido siguiente. El test «no cierra la sesión propia» pasaba porque usaba `actingAs`. Decidido con el usuario: **rotar**.
+El servicio no cambia (revocarlas todas es lo que espera quien la cambia porque se la sacaron) y `PUT /yo/contrasena`
+emite una nueva con la forma de `POST /sesion`, que el módulo central guarda (`cambiarContrasena()` en `cliente.js`).
+Es lo que era `session()->regenerate()`. `CredencialTest` › «revoca todas» pasa a «queda sólo la devuelta».
+
+### HL-133 — La edición del personal completaba `activo`
+
+*Registrado en el tramo I.* El `PersonalRequest` web convertía una casilla ausente en `false`: un cliente que no mandara el
+campo le quitaba el acceso a la persona sin decirlo. En la API **`activo` es obligatorio** y su falta es 422 (M-31: la
+validación rechaza, no corrige). La pantalla lo manda siempre, y el `mensaje` de la edición nombra el efecto cuando quita
+el acceso.
+
+### HL-134 — Los roles para elegir, sin `rol.ver`
+
+*Registrado en el tramo I.* El filtro del listado y el alta del personal necesitan los roles de gestión, pero `GET /roles`
+pide `rol.ver`, que quien da de alta personal no tiene por qué tener (C-2). Como `stock/usuarios` y `compras/proveedores`,
+las opciones salen de su módulo: `GET /personal/roles`, con `usuario.ver` o `usuario.crear` (`RolesDelPersonalRequest`).
+Los roles a los que se puede pasar a alguien van en su ficha (`roles_asignables`), sólo con `usuario.cambiar_rol`.
+
+### HL-135 — Una cuenta de gestión recibe credencial también en la app
+
+*Registrado en el tramo J.* Desde la r14 `POST /sesion` emite a toda cuenta activa (HL-98) con la misma forma, así que la
+app ya no recibía el 422 que la frenaba. Una cuenta de gestión quedaba «con sesión», sin precios (no tiene
+`tienda.ver_precios`) y con 401 `sesion_invalida` en el carrito y el perfil, que dicen «Tu sesión venció» sin que haya
+vencido nada. Es un cambio de **comportamiento**, no de forma: ningún test de serialización lo detecta. Decidido con el
+usuario: **la app la rechaza al entrar**. Después de `POST /sesion` pide `GET /yo`. Si `rol.ambito` no es `tienda`,
+descarta la credencial (`DELETE /sesion` si hay red, y la borra igual) y muestra un 422 en `email`: «Esta cuenta es de
+gestión: entrá desde la administración web.». El backend no cambia.
+
+### HL-136 — Las pantallas con sesión apiladas sobre Perfil no se recargaban al volver a entrar
+
+*Registrado en el tramo J, probando en el teléfono; venía de la Etapa 2.* Mi cuenta, Mis pedidos, el detalle y el pago se
+apilan sobre Perfil, que no pide sesión, así que al vencer la credencial la guarda no las saca: muestran «Tu sesión
+venció». Tras entrar de nuevo, la pantalla conservaba la falla vieja, y su botón «rebotaba»: con sesión, la guarda saca al
+login. Había que cerrar la sesión y volver a entrar. Se resolvió con la regla del catálogo: las cuatro escuchan
+`cambiosDeSesionProvider` y se vuelven a pedir al abrir la sesión. Sólo leen al armarse; el carrito y la confirmación
+quedan como estaban, porque la guarda los saca y volver a armar la confirmación reiniciaría la reserva.
+
+### HL-137 — `criterios` salía como lista en tres listados
+
+*Registrado en el tramo K.* `api.md` §2 dice que `criterios` es siempre un objeto, y `Paginado::respuesta()` ya convertía
+`[]` en `{}`. Pero tres endpoints rearmaban la respuesta para sumar claves al sobre: la vista previa del ajuste masivo,
+sus lotes y `compras/sugeridos`. Lo hacían con `getData(true)`, que decodifica `{}` como `[]`, y salían con
+`"criterios": []`. El hallazgo que traía `estado-etapa-3.md` nombraba también impuestos, factores, roles, permisos,
+`personal/roles` y `stock/usuarios`, pero esos ya devolvían `{}`. Se resolvió en `Paginado`: `respuesta()` recibe las
+claves de más (`$extra`), y los controladores dejan de rearmar la respuesta. **No cambia ninguna forma documentada: el
+código pasa a cumplirla.** La app no lee ninguno de los tres. Lo fijan dos tests nuevos, que leen el JSON crudo
+(`"criterios":{}`) porque `json()` no distingue un objeto vacío de una lista vacía. Los tres ejemplos de `api.md` que
+mostraban `[]` se corrigieron.
+
+### HL-138 — `api.md` documentaba valores de `situacion` que el código no acepta
+
+*Registrado en el tramo K, escribiendo el OpenAPI a partir del código.* `api.md` §7.13 decía que el filtro `situacion` de
+`GET /personal` acepta `en_actividad`, `de_baja` o `sin_ficha`. `PersonalFiltroRequest::SITUACIONES` acepta
+`en_actividad` y `dados_de_baja`, y con cualquier otro valor da 422 con ese texto. El error era del documento: se
+corrigió `api.md` sin subir la revisión, porque la forma es la del código desde el tramo I. El OpenAPI tomó los
+enumerados de los Form Requests y los modelos, no de `api.md`.
+
+### HL-139 — La edición de un rol de sistema guarda la descripción con lo que llega
+
+*Registrado en el tramo K, armando la operación rechazada de la colección.* En un rol de sistema, `PATCH /roles/{id}`
+cambia sólo la descripción y los permisos. `RolService::actualizar` guarda `descripcion` con lo que llegó o `null`, así
+que **un `PATCH` con sólo `permisos` deja al rol sin descripción**. La pantalla de *Roles* la manda siempre, así que en
+la administración no pasa. **No se tocó**: completar la que falta sería corregir en lugar de rechazar (M-31), y
+exigirla cambiaría el comportamiento de un endpoint publicado. La colección la manda en los dos `PATCH` del guion, y
+`Api/GuionEtapa3Test` afirma que queda intacta.
 
 ---
 
@@ -350,6 +634,9 @@ módulos:
 | **H — Ventas y pagos** | Ventas, cobro, entrega, devolución, transferencias, informes, panel | ~23 |
 | **I — Usuarios y accesos** | Personal, roles, cuenta, restablecimiento de contraseña | ~19 |
 
+*Estos «aprox.» cuentan todas las rutas del módulo. Las que cada tramo **retira** (negocio y descarga)
+están medidas en `relevamiento-etapa-3.md` §1: D 21, E 12, F 11, G 9, H 11, I 10.*
+
 **Por qué agrupados así.** Por afinidad de pantallas y de permisos, no por tamaño. D son cuatro CRUD
 casi idénticos: el primero cuesta y los otros tres son molde. H es el más delicado porque toca
 `VentaService` y `PagoService`, que la app ya usa: **ahí es donde un error se ve en los dos clientes**.
@@ -476,11 +763,28 @@ consigna en lo que importa —el mismo mecanismo de token contra la API, nada qu
 de la pestaña— y conserva la navegación existente, que la §8 pide expresamente. Se documenta la
 decisión y se nombra la alternativa estricta y por qué se descartó.
 
+**Decidida en el tramo C: la credencial en una cookie** (HL-109). Es una sola credencial, la de Sanctum
+que emite `POST /api/v1/sesion`. El módulo central (`resources/js/api/cliente.js`) la escribe en la cookie
+`credencial` y la manda como `Bearer` a la API. La navegación la manda sola, y `AutenticarConCredencial`
+la lee para servir las pantallas Blade, `@can` incluido. No se guarda nada en la sesión, que queda sólo
+para el CSRF y los avisos. La API no lee la cookie: sólo el `Bearer` (`CredencialWebTest`).
+- **Contra `sessionStorage`**: no viaja en la navegación, y las pantallas sin migrar quedarían rotas hasta el I.
+- **Contra «sesión para los shells»**: serían dos credenciales con vigencias y revocaciones distintas.
+  Con una sola, revocarla, que venza (8 h, D-31) o desactivar la cuenta corta la API y las pantallas
+  en el mismo pedido. Y un permiso quitado se nota en el pedido siguiente.
+- **Lo que cuesta**: un XSS podría leerla, igual que con `sessionStorage` (el JS tiene que leerla para
+  el `Bearer`). Muere al cerrar el navegador, no la pestaña. Lleva `SameSite=Strict` y `Secure` en https.
+  Las rutas web que todavía escriben siguen pidiendo el token CSRF.
+
 ### D-31 — Vigencia del token
 
 Hay que definirla y documentarla. **Propongo distinguir por cliente**: la administración, lo que dura
 un turno de trabajo; la app, más largo, porque un teléfono no se comparte y volver a escribir la
 contraseña en un celular es caro. Hace falta un número para cada uno y su porqué.
+
+**Decidida en el tramo B.** Por el ámbito de la cuenta y no por el cliente que dice ser, porque el
+ámbito es un dato (regla 9): **gestión, 8 horas** (`SANCTUM_EXPIRATION_GESTION`, 480); **tienda, 7
+días** (`SANCTUM_EXPIRATION`, sin cambio). Vencida, `401 sesion_expirada`. Documentada en `api.md` §4, r14.
 
 ### D-32 — El relevamiento, ¿un documento o dos?
 
@@ -500,6 +804,24 @@ El alcance dice que no. Pero algunos métodos reciben hoy un `Request` o depende
 saber quién opera. **Propongo la regla**: si un servicio necesita cambiar, el cambio se limita a
 recibir el dato en lugar de buscarlo, nunca a mover una regla. Y si un tramo propone más, para.
 
+### D-35 — El OpenAPI, en YAML y a mano, verificado contra el enrutador
+
+*Decidida en el tramo K, con el usuario.* `docs/openapi.yaml` (OpenAPI 3.1) se escribe a mano a partir de `api.md` y del
+código, sin un generador: generarlo sería sumar una librería, y la fuente ya estaba escrita. YAML y no JSON porque se lee
+y se revisa en un diff. `symfony/yaml` se declara en `require-dev` (ya estaba en `vendor/` como dependencia indirecta)
+para que `Api/OpenApiTest` lo lea y lo compare con las rutas reales en las dos direcciones. `x-permiso` es el `can:` de la
+ruta: el documento no puede afirmar un permiso que el servidor no exige (regla 16). `api.md` sigue siendo la fuente, y la
+versión del OpenAPI es su revisión.
+
+### D-36 — La demostración sin interfaces, en Postman
+
+*Decidida en el tramo K, con el usuario.* La colección `.http` sirvió para probar cada endpoint mientras se construía,
+pero en la defensa la API se muestra con **Postman** (`docs/demostracion/compustack-etapa-3.postman_collection.json`).
+Lo pidió el usuario como la mejor opción para demostrar sin las interfaces: muestra la respuesta y el PDF, y cada
+pedido lleva su test, que dice en verde qué se comprobó. Recorre lo más importante: la venta completa de mostrador, con la operación rechazada en el medio (el
+vendedor no puede cobrar); la compra de la tienda con Mercado Pago de prueba (D-23), y el permiso que se quita y se
+devuelve. `Api/GuionEtapa3Test` fija las mismas secuencias. Los dos ensayos los hace el usuario.
+
 ---
 
 ## 12. Matriz de migración
@@ -507,12 +829,15 @@ recibir el dato en lugar de buscarlo, nunca a mover una regla. Y si un tramo pro
 La tabla que la consigna recomienda, con una fila por operación. Se arma en el tramo A con todo en
 «Pendiente» y cada tramo mueve sus filas.
 
+**Armada en el tramo A en `relevamiento-etapa-3.md`**, junto con el relevamiento (HL-104): las columnas
+de esta tabla están ahí, módulo por módulo. Las filas de abajo quedan como el molde original.
+
 | Operación | Implementación anterior | Endpoint RESTful | Permiso requerido | Cambio en la interfaz | Estado |
 | --- | --- | --- | --- | --- | --- |
-| Consultar catálogo | `GET /productos` · `ProductoController@index` | `GET /api/v1/productos` | `producto.ver` / público | Administración web y Flutter | Pendiente |
-| Modificar producto | `PUT /productos/{id}` · `ProductoController@update` | `PATCH /api/v1/productos/{id}` | `producto.editar` | Administración web | Pendiente |
+| Consultar catálogo | `GET /productos` · `ProductoController@index` | `GET /api/v1/productos?forma=gestion` | `producto.ver` / público | Administración web y Flutter | Finalizado (tramo D) |
+| Modificar producto | `PUT /productos/{id}` · `ProductoController@update` | `PATCH /api/v1/productos/{id}` | `producto.editar` | Administración web | Finalizado (tramo D) |
 | Registrar pedido | `POST /api/v1/pedidos` | *(ya en la API)* | Cliente | Flutter | Finalizado |
-| Administrar roles | `PUT /roles/{id}` · `RolController@update` | `PATCH /api/v1/roles/{id}` | `rol.editar` | Administración web | Pendiente |
+| Administrar roles | `PUT /roles/{id}` · `RolController@update` | `PATCH /api/v1/roles/{id}` | `rol.editar` | Administración web | Finalizado (tramo I) |
 | … | | | | | |
 
 Las filas que ya están en la API desde la Etapa 2 entran como **Finalizado**, con su endpoint: son

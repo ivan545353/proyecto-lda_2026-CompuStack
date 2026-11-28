@@ -5,16 +5,8 @@ namespace App\Support;
 use App\Exceptions\ReglaDeNegocioException;
 
 /**
- * El cálculo del precio de venta a partir del costo neto, en las tres etapas
- * del plan: se forma el neto, se le aplican los impuestos, y el desglose se
- * deriva hacia atrás del precio final ya redondeado.
- *
- * No conoce la base: recibe los factores y los impuestos ya resueltos, así que
- * el simulador, el recálculo de un producto y el ajuste masivo del tramo D
- * comparten el cálculo en vez de tener cada uno el suyo.
- *
- * Métodos:
- *   calcular()  el precio de contado y el de lista, cada uno con su desglose
+ * El cálculo del precio de venta desde el costo neto, sin tocar la base: se forma el neto con los
+ * factores, se le aplican los impuestos y el desglose se deriva del precio final ya redondeado.
  */
 final class MotorPrecios
 {
@@ -32,6 +24,8 @@ final class MotorPrecios
     }
 
     /**
+     * El precio de contado y el de lista, cada uno con su desglose.
+     *
      * @return array{
      *     costo_neto: float, ganancia: float, margen: float,
      *     factores: array<int, array{nombre: string, modo: string, porcentaje: float, importe: float}>,
@@ -98,12 +92,7 @@ final class MotorPrecios
     }
 
     /**
-     * Descompone un importe final en su neto y sus impuestos.
-     *
-     * Es la etapa 3 aplicada a un importe que ya existe. La línea de venta la usa
-     * para congelar su desglose con la misma cuenta con la que se formó el precio,
-     * en lugar de una parecida: dos copias de una división con redondeo son dos
-     * oportunidades de que una dé un centavo distinto.
+     * Descompone un importe final en su neto y sus impuestos, con la misma cuenta que formó el precio.
      *
      * @return array{neto: float, final: float, impuestos: array<int, array{nombre: string, alicuota: float, comprobante: string, importe: float}>}
      */
@@ -131,12 +120,7 @@ final class MotorPrecios
         return $coeficiente;
     }
 
-    /**
-     * Reparte la diferencia entre el neto y el final, impuesto por impuesto.
-     *
-     * El último se lleva lo que queda en vez de calcularse. Así la suma del
-     * desglose da el precio final al centavo, que es lo que mira la Ley 27.743.
-     */
+    /** Reparte la diferencia entre el neto y el final por impuesto; el último se lleva el resto, para cerrar al centavo. */
     private function repartir(float $netoFinal, float $final): array
     {
         $ultimo     = count($this->impuestos) - 1;

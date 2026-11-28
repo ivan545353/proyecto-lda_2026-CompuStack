@@ -6,9 +6,9 @@ use App\Models\Venta;
 use App\Support\Api\TextosTienda;
 
 /**
- * El detalle de un pedido (tramo H): lo mismo que devuelve `POST /pedidos`, más los dos estados
- * por separado, el último intento y si hay comprobante. Los intentos completos salen de
- * `GET /pedidos/{id}/pagos`, que pagina (regla 15, HL-75).
+ * El detalle de un pedido: lo mismo que devuelve `POST /pedidos`, más los dos estados por
+ * separado, el último intento y si hay comprobante. Los intentos completos salen de
+ * `GET /pedidos/{id}/pagos`, que pagina.
  *
  * @property Venta $resource
  */
@@ -32,9 +32,9 @@ class PedidoDetalleResource extends PedidoResource
                 'estado_texto'   => TextosTienda::intento($ultimo->estado),
                 'creado'         => $ultimo->created_at?->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
             ],
-            // Sólo lo cobrado tiene comprobante: lo demás no se vendió todavía (D-22).
+            // Sólo lo cobrado tiene comprobante: lo demás no se vendió todavía.
             'comprobante_disponible' => $situacion === 'pagado',
-            // A quién transferir, y si ya llegó el comprobante (D-27). Null en los otros medios.
+            // A quién transferir, y si ya llegó el comprobante. Null en los otros medios.
             'transferencia'          => $venta->medio_pago !== 'transferencia' ? null : [
                 'alias'               => (string) config('tienda.transferencia.alias'),
                 'titular'             => (string) config('tienda.transferencia.titular'),

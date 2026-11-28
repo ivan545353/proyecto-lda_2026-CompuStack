@@ -12,23 +12,7 @@ use App\Models\User;
 use App\Support\MaquinaEstadosCompra;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Reglas de negocio de las órdenes de compra.
- *
- * Métodos:
- *   crearBorrador()       alta; sin usuario significa que la generó el sistema
- *   actualizarBorrador()  reemplaza las líneas de un borrador
- *   aprobar()             autoriza el gasto y congela las líneas
- *   marcarEnviada()       el administrativo declara que el pedido salió
- *   cerrarIncompleta()    cierra una orden que el proveedor no va a completar
- *   cancelar()            antes de que entre mercadería
- *   generarBorrador()     el alta que usa la tarea de reposición, con el costo del
- *                         vínculo de ese proveedor
- *   armarPedido()         el armador: una pantalla, un borrador por proveedor
- *   lineasSugeridas()     los sugeridos elegidos, convertidos en renglones del
- *                         armador, con el proveedor y el costo que decide el servidor
- *   recibir()             recepción total o parcial; ingresa stock y graba el costo
- */
+/** Reglas de negocio de las órdenes de compra: el armado, las transiciones y la recepción. */
 class CompraService
 {
     public function __construct(
@@ -37,6 +21,7 @@ class CompraService
     ) {
     }
 
+    /** Crea un borrador; sin usuario, la generó el sistema. */
     public function crearBorrador(array $datos, ?User $usuario = null): OrdenCompra
     {
         $lineas = $datos['lineas'] ?? [];
@@ -60,10 +45,7 @@ class CompraService
         });
     }
 
-    /**
-     * El alta de la tarea de reposición.
-     *
-     */
+    /** Crea el borrador de la reposición automática, con el costo del vínculo de ese proveedor. */
     public function generarBorrador(int $proveedorId, iterable $productos): OrdenCompra
     {
         $lineas = [];
@@ -84,7 +66,7 @@ class CompraService
     }
     
     /**
-     * Los sugeridos elegidos, convertidos en renglones del armador.
+     * Convierte los sugeridos elegidos en renglones del armador, con el proveedor y el costo que decide el servidor.
      *
      * @param  array<int, int>  $elegidos  ids de productos
      * @return array<int, array<string, mixed>>
@@ -99,7 +81,7 @@ class CompraService
             ->paraReponer()
             ->conProveedorActivo()
             ->conIds($elegidos)
-            // proveedorParaReponer() y el costo del vínculo leen esta relación (A-26).
+            // proveedorParaReponer() y el costo del vínculo leen esta relación.
             ->with('proveedores')
             // Por código, para que los renglones salgan en el orden en que la
             // pantalla los mostró y no en el que se tildaron.
@@ -111,8 +93,7 @@ class CompraService
                 return [
                     'producto_id'     => $producto->id,
                     'proveedor_id'    => $proveedor->id,
-                    // Fija, y puede no alcanzar: es el pendiente #34. Si quedó en
-                    // cero el armador lo rechaza al guardar, que es lo correcto.
+                    // Fija, y puede no alcanzar; si quedó en cero, el armador lo rechaza al guardar.
                     'cantidad_pedida' => $producto->cantidad_reposicion,
                     'costo_unitario'  => $this->costoDelProveedor($producto, $proveedor->id),
                 ];
@@ -151,6 +132,7 @@ class CompraService
         ));
     }
 
+    /** Reemplaza los datos y las líneas de un borrador. */
     public function actualizarBorrador(OrdenCompra $orden, array $datos): OrdenCompra
     {
         $lineas = $datos['lineas'] ?? [];
@@ -182,6 +164,7 @@ class CompraService
         });
     }
 
+    /** Aprueba la orden: autoriza el gasto y congela las líneas. */
     public function aprobar(OrdenCompra $orden, User $usuario): OrdenCompra
     {
         return DB::transaction(function () use ($orden, $usuario) {
@@ -201,9 +184,7 @@ class CompraService
         });
     }
 
-    /**
-     * El administrativo declara que el pedido salió hacia el proveedor.
-     */
+    /** Marca que el pedido salió hacia el proveedor. */
     public function marcarEnviada(OrdenCompra $orden): OrdenCompra
     {
         return DB::transaction(function () use ($orden) {
@@ -216,7 +197,7 @@ class CompraService
     }
 
     /**
-     * Recepción de mercadería, total o parcial.
+     * Registra una recepción, total o parcial: ingresa el stock y graba el costo.
      *
      * @param  array<int|string, int|string>  $cantidades  [id de línea => cuántas llegaron ahora]
      * @param  array{numero?: string|null, fecha?: string|null}  $remito  el del proveedor: los dos datos o ninguno
@@ -308,6 +289,7 @@ class CompraService
         });
     }
 
+    /** Cancela la orden, si todavía no entró mercadería. */
     public function cancelar(OrdenCompra $orden): OrdenCompra
     {
         return DB::transaction(function () use ($orden) {
@@ -323,9 +305,7 @@ class CompraService
     // Interno
     // ------------------------------------------------------------------
 
-    /**
-     * Cambia el estado validando la transición.
-     */
+    /** Cambia el estado validando la transición. */
     private function cambiarEstado(OrdenCompra $orden, string $nuevo, array $columnas = []): void
     {
         MaquinaEstadosCompra::validar($orden->estado, $nuevo);
@@ -339,7 +319,8 @@ class CompraService
         $orden->save();
     }
 
-        private function reemplazarLineas(OrdenCompra $orden, array $lineas): void
+    /** Reemplaza las líneas, con el código del proveedor congelado, y recalcula el total. */
+    private function reemplazarLineas(OrdenCompra $orden, array $lineas): void
     {
         $orden->lineas()->delete();
 
@@ -364,10 +345,10 @@ class CompraService
         $this->recalcularTotal($orden);
     }
 
+    /** Recalcula el total estimado desde las líneas. */
     private function recalcularTotal(OrdenCompra $orden): void
     {
-        // total_estimado está fuera de $fillable: asignación directa, igual que el
-        // estado.
+        // total_estimado está fuera de $fillable: asignación directa.
         $orden->total_estimado = $orden->lineas()->get()
             ->sum(fn (OrdenCompraLinea $linea) => $linea->subtotalPedido());
 
@@ -375,7 +356,7 @@ class CompraService
     }
 
     /**
-     * La base tiene UNIQUE (orden_compra_id, producto_id).
+     * Rechaza un producto repetido en la orden.
      *
      * @param  array<int, array<string, mixed>>  $lineas
      */
@@ -392,7 +373,7 @@ class CompraService
     }
 
     /**
-     * En el armador la regla es sobre el PAR, no sobre el producto.
+     * En el armador, rechaza un par producto-proveedor repetido.
      *
      * @param  array<int, array<string, mixed>>  $lineas
      */
@@ -432,9 +413,7 @@ class CompraService
         return $numero === '' ? [null, null] : [$numero, $fecha];
     }
 
-    /**
-     * Lo último que este proveedor cobró por este producto, o cero si no consta.
-     */
+    /** Lo último que este proveedor cobró por este producto, o cero si no consta. */
     private function costoDelProveedor(Producto $producto, int $proveedorId): string|float
     {
         $vinculo = $producto->loadMissing('proveedores')

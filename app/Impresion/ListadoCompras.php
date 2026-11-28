@@ -4,13 +4,30 @@ namespace App\Impresion;
 
 use App\Models\OrdenCompra;
 use App\Models\Proveedor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
-/**
- * El listado de órdenes de compra, con el total estimado de todas las coincidencias.
- */
-final class ListadoCompras extends Listado
+/** El listado imprimible de órdenes de compra, con el total estimado de todas las coincidencias. */
+final class ListadoCompras extends Listado implements ImprimiblePorEnlace
 {
+    public function permiso(): string
+    {
+        return 'compra.ver';
+    }
+
+    /** La consulta del listado, la misma para la pantalla y para imprimir: de la más nueva a la más vieja. */
+    public function consulta(array $filtros): Builder
+    {
+        return OrdenCompra::query()
+            ->buscar($filtros['q'] ?? null)
+            ->conEstado($filtros['estado'] ?? null)
+            ->deOrigen($filtros['origen'] ?? null)
+            ->deProveedor($filtros['proveedor_id'] ?? null)
+            ->desde($filtros['desde'] ?? null)
+            ->hasta($filtros['hasta'] ?? null)
+            ->orderByDesc('id');
+    }
+
     public function titulo(): string
     {
         return 'Órdenes de compra';
@@ -46,7 +63,7 @@ final class ListadoCompras extends Listado
             new Columna('estado', 'Estado', fn (OrdenCompra $orden) => $orden->estadoTexto()),
             new Columna('enviada', 'Enviada el', fn (OrdenCompra $orden) => $orden->fecha_envio?->format('d/m/Y'),
                 porOmision: false),
-            // El costo que se carga es neto de IVA (decisión 1), y el papel lo dice.
+            // El costo es neto de IVA, y el papel lo dice.
             new Columna('total', 'Total estimado (sin IVA)', fn (OrdenCompra $orden) => $orden->total_estimado,
                 Columna::IMPORTE, suma: 'ordenes_compra.total_estimado'),
         ];

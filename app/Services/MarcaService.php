@@ -9,32 +9,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
-/**
- * Reglas de negocio de marcas.
- *
- * El servicio no conoce la petición HTTP ni la sesión: recibe datos y, cuando
- * corresponde, el archivo subido. Un UploadedFile es un archivo, no la
- * petición; el controlador de la API en la Etapa 3 va a entregar exactamente lo
- * mismo y va a llamar a estos métodos sin cambiarlos.
- *
- * Dos reglas propias:
- *
- *   1. El slug lo calcula el servicio, no el formulario. Se recalcula sólo si
- *      cambió el nombre.
- *   2. Una marca con productos NO se borra: se desactiva. Es la misma política
- *      que el sistema original no tenía —SaleDao::delete() era un DELETE plano
- *      y el ON DELETE CASCADE se llevaba el historial (hallazgo M-16)—. Acá la
- *      baja física se reserva a lo que nadie referencia.
- *
- * Métodos:
- *   crear()       alta, con logo opcional
- *   actualizar()  edición, reemplazo y quita del logo
- *   eliminar()    baja física o lógica según haya productos; devuelve cuál fue
- */
+/** Alta, edición y baja de marcas, con su logo. */
 class MarcaService
 {
     private const CARPETA = 'marcas';
 
+    /** Crea la marca con un slug único y, si viene, guarda su logo. */
     public function crear(array $datos, ?UploadedFile $logo = null): Marca
     {
         $ruta = $logo?->store(self::CARPETA, 'public');
@@ -56,6 +36,10 @@ class MarcaService
         }
     }
 
+    /**
+     * Actualiza la marca (reemplaza o quita el logo) y la devuelve fresca. Con
+     * `$desactivarProductos`, si queda inactiva, desactiva también sus productos.
+     */
     public function actualizar(
         Marca $marca,
         array $datos,
@@ -72,8 +56,7 @@ class MarcaService
 
                 $marca->update([
                     'nombre' => $datos['nombre'],
-                    // Sólo se recalcula si cambió el nombre: regenerarlo siempre
-                    // haría que guardar sin tocar nada corriera el sufijo.
+                    // Regenerarlo sin que cambie el nombre correría el sufijo.
                     'slug'   => $cambioElNombre
                         ? Slug::unicoPara(Marca::class, $datos['nombre'], $marca->id)
                         : $marca->slug,
@@ -85,7 +68,6 @@ class MarcaService
                     },
                 ]);
 
-                // Misma regla que en categorías: la cascada la pide el usuario.
                 if ($desactivarProductos && ! $datos['activo']) {
                     $marca->productos()->update(['activo' => false]);
                 }
@@ -101,9 +83,7 @@ class MarcaService
             throw $e;
         }
 
-        // El archivo se borra DESPUÉS del commit. El sistema de archivos no
-        // participa de la transacción: si la borráramos adentro y el commit
-        // fallara, quedaría una fila apuntando a un archivo inexistente.
+        // Después del commit: si fallara, la fila apuntaría a un archivo ya borrado.
         if ($logoAnterior !== null && $logoAnterior !== $actualizado->logo) {
             Storage::disk('public')->delete($logoAnterior);
         }
@@ -112,13 +92,12 @@ class MarcaService
     }
 
     /**
+     * Borra la marca y su logo, o la desactiva si tiene productos.
+     *
      * @return bool  true si se borró la fila, false si sólo se desactivó
      */
     public function eliminar(Marca $marca): bool
     {
-        // Borrar la marca de un producto vendido dejaría el producto sin marca
-        // y la venta sin forma de reconstruir qué se vendió. La baja lógica
-        // conserva el dato y saca la marca de los listados de alta.
         if ($marca->productos()->exists()) {
             $marca->update(['activo' => false]);
 

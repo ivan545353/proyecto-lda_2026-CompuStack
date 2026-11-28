@@ -10,10 +10,8 @@ uses(RefreshDatabase::class);
 | Filtros del listado de proveedores
 |--------------------------------------------------------------------------
 |
-| Primer nivel de los dos que lleva cada módulo: acá se prueba que los scopes
-| filtran. Que el parámetro de la URL llegue al scope se prueba en
-| ProveedorModuloTest, y hacen falta los dos: A-24 sobrevivió once commits
-| porque el scope funcionaba y el cableado no.
+| Que los scopes filtran. Que el parámetro de la URL llegue al scope se prueba
+| en ProveedorModuloTest.
 |
 */
 

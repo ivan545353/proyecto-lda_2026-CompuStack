@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// Los modelos que sostienen el catálogo público (tramo C). Los endpoints, en CatalogoFiltrosTest.
+// Los modelos que sostienen el catálogo público. Los endpoints, en CatalogoFiltrosTest.
 
 beforeEach(function () {
     config([
@@ -225,7 +225,7 @@ test('los órdenes que admite la tienda son los que el scope conoce', function (
     }
 });
 
-// --- Descripción breve (D-12) --------------------------------------------
+// --- Descripción breve --------------------------------------------------
 
 test('la descripción breve corta en las primeras palabras y marca el corte', function () {
     $producto = ($this->producto)(['descripcion' => 'uno dos tres cuatro cinco seis siete']);

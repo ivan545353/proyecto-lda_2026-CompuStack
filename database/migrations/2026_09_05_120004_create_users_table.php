@@ -19,8 +19,7 @@ return new class extends Migration
             $table->string('password');
             $table->foreignId('rol_id')->constrained('roles');
 
-            // Controla si puede iniciar sesión. Se revalida en cada request
-            // (Fase 2), no sólo en el login: hallazgo A-5.
+            // Controla si puede iniciar sesión. Se revalida en cada pedido, no sólo en el login.
             $table->boolean('activo')->default(true);
 
             $table->rememberToken();

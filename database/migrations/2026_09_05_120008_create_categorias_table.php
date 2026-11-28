@@ -19,8 +19,7 @@ return new class extends Migration
             $table->string('slug', 120)->unique();
             $table->unsignedInteger('orden')->default(0);
 
-            // Zipnova cotiza con el peso de la categoría cuando el producto no
-            // tiene el suyo (Etapa 2). La columna existe desde ahora.
+            // El envío se cotiza con el peso de la categoría cuando el producto no tiene el suyo.
             $table->unsignedInteger('peso_default_gramos')->nullable();
 
             $table->boolean('activo')->default(true);

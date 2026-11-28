@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 class PedidoController extends Controller
 {
-    /** Mis pedidos (tramo H): sólo los online de esta cuenta, el más nuevo primero. */
+    /** Mis pedidos: sólo los online de esta cuenta, el más nuevo primero. */
     public function index(PaginadoRequest $request): JsonResponse
     {
         return Paginado::respuesta(
@@ -40,7 +40,7 @@ class PedidoController extends Controller
         return Recurso::respuesta(new PedidoDetalleResource($venta));
     }
 
-    /** El enlace firmado del comprobante (D-22): el token no viaja en la URL. No cobrado, 409. */
+    /** El enlace firmado del comprobante: el token no viaja en la URL. No cobrado, 409. */
     public function comprobante(Request $request, int $pedido, IntentoPagoService $intentos, ComprobanteVenta $comprobante): JsonResponse
     {
         return Recurso::respuesta(new JsonResource($comprobante->enlace($intentos->pedidoDe($request->user(), $pedido))));
@@ -52,7 +52,7 @@ class PedidoController extends Controller
         return $comprobante->descarga($comprobante->firmado($pedido));
     }
 
-    /** Confirma el checkout. 201 si nace el pedido; 200 si el carrito ya lo tenía (D-8). */
+    /** Confirma el checkout. 201 si nace el pedido; 200 si el carrito ya lo tenía. */
     public function store(ConfirmarPedidoRequest $request, CarritoService $carritos): JsonResponse
     {
         ['venta' => $venta, 'creada' => $creada] = $carritos->confirmar($request->user(), $request->datos());

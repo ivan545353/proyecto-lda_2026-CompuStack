@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * La transferencia como tercer medio de la tienda (D-27, HL-90). Agregar un valor al ENUM no toca
+ * La transferencia como tercer medio de la tienda. Agregar un valor al ENUM no toca
  * filas: los pedidos de contado y de pasarela siguen como estaban.
  */
 return new class extends Migration

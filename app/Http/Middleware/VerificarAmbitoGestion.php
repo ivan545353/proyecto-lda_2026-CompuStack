@@ -8,17 +8,9 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Restringe el sistema de gestión a los roles de ámbito 'gestion'.
- *
- * Registrado como alias 'gestion' y aplicado sólo a ese grupo de rutas, porque
- * cuando exista la tienda habrá rutas donde no debe aplicarse.
- *
- * El ámbito se lee de la tabla roles. En la Etapa 1 no existe la tienda, así
- * que a un usuario de ámbito 'tienda' se le cierra la sesión en vez de
- * redirigirlo: no hay a dónde mandarlo.
- *
- * Métodos:
- *   handle()  verifica el ámbito del rol
+ * Restringe el sistema de gestión a los roles de ámbito 'gestion'. Va sólo en ese grupo de rutas. A
+ * una cuenta de la tienda se le cierra la sesión en vez de redirigirla: la tienda es la app, y en la
+ * web no hay adónde mandarla.
  */
 class VerificarAmbitoGestion
 {

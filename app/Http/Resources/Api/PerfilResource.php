@@ -6,9 +6,9 @@ use App\Models\Cliente;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * La cuenta de la persona con sesión. El documento se edita desde la app (tramo K); la condición
- * frente al IVA viaja para verse, pero la carga el local (D-22). La dirección predeterminada se
- * propone en el envío (tramo F); editarla para un pedido no la cambia acá.
+ * La cuenta de la persona con sesión. El documento se edita desde la app; la condición frente al
+ * IVA viaja para verse, pero la carga el local. La dirección predeterminada se propone en el envío;
+ * editarla para un pedido no la cambia acá.
  */
 class PerfilResource extends JsonResource
 {
@@ -17,7 +17,7 @@ class PerfilResource extends JsonResource
         $cliente = $this->cliente;
 
         // Sin número no hay documento: la columna `tipo_doc` no admite vacío y el registro guarda
-        // `dni` de relleno, que la app mostraría como un dato que nadie cargó (HL-65).
+        // `dni` de relleno, que la app mostraría como un dato que nadie cargó.
         $tipoDoc = blank($cliente?->nro_doc) ? null : $cliente->tipo_doc;
 
         return [

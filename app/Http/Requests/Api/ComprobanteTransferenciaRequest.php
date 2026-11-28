@@ -5,7 +5,7 @@ namespace App\Http\Requests\Api;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * El comprobante de una transferencia (docs/api.md, `POST /pedidos/{id}/comprobante-transferencia`).
+ * El comprobante de una transferencia (`POST /pedidos/{id}/comprobante-transferencia`).
  * Una foto o el PDF del home banking, hasta 5 MB. Los mensajes van acá, como en `RegistroRequest`.
  */
 class ComprobanteTransferenciaRequest extends FormRequest

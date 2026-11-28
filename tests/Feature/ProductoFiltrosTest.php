@@ -14,10 +14,7 @@ uses(RefreshDatabase::class);
 | Filtros del listado de productos
 |--------------------------------------------------------------------------
 |
-| El caso original de A-24: ItemController mandaba `categoriaId` y `limit`,
-| ItemDao esperaba `codigo`, `nombre`, `categoria`, `stock`, `limit` y
-| `offset`. Ningún filtro se aplicaba y el LIMIT tampoco, porque nadie mandaba
-| `offset`. Cada filtro del contrato tiene su test acá.
+| Un test por filtro.
 |
 */
 
@@ -208,9 +205,6 @@ test('todos los filtros se combinan entre si', function () {
 });
 
 // --- Proveedor ------------------------------------------------------------
-//
-// El filtro que el pendiente #31 pedía: desde la ficha de un proveedor no se podía
-// ver qué productos provee, porque el catálogo no tenía por dónde filtrarlos.
 
 test('de proveedor devuelve solo los que se le compran a ese proveedor', function () {
     $austral = Proveedor::factory()->create();

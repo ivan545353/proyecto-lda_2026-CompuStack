@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => $this->seed(RolPermisoSeeder::class));
 
-// La hora del sistema de gestión (HL-86, D-24): la de la base es la correcta y PHP la sigue.
+// La hora del sistema de gestión: la de la base es la correcta y PHP la sigue.
 
 it('usa la hora de Argentina, la misma que la base', function () {
     expect(config('app.timezone'))->toBe('America/Argentina/Buenos_Aires');

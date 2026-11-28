@@ -9,7 +9,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 /**
  * El número de documento que carga el cliente desde la tienda: DNI de 7 u 8 dígitos; CUIT o CUIL
  * de 11 con su dígito verificador. Más estricta que `ReglasFiscales` (la del cajero), que no revisa
- * el verificador y cuyos tests usan CUIT inventados (HL-66): por eso vive aparte.
+ * el verificador y cuyos tests usan CUIT inventados: por eso vive aparte.
  */
 class DocumentoTienda implements ValidationRule
 {

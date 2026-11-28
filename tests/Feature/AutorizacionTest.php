@@ -13,9 +13,7 @@ beforeEach(function () {
 });
 
 test('una accion sin permiso definido se deniega', function () {
-    // El corazón del hallazgo C-2. El middleware original hacía
-    // `MAPA_PERMISOS[$action] ?? "can_update"`, así que toda acción no mapeada
-    // heredaba el permiso de actualizar. Acá lo que no está asignado, no se da.
+    // Lo que no está asignado, no se da: ninguna acción hereda el permiso de otra.
     $admin = User::factory()->conRol('Administrador')->create();
 
     expect(Gate::forUser($admin)->allows('modulo.inexistente'))->toBeFalse();

@@ -22,7 +22,7 @@ beforeEach(function () {
 |--------------------------------------------------------------------------
 |
 | Del mismo largo que el elegido y pegado a él. Sus números los cuenta la base con
-| las fechas corridas: no salen de restar nada que ya esté cargado (A-26).
+| las fechas corridas: no salen de restar nada que ya esté cargado.
 |
 */
 
@@ -116,7 +116,7 @@ test('de las ordenes abiertas se cuentan aparte los borradores de la reposicion'
 
     $panel = $this->service->paraAdministrativo($this->desde, $this->hasta);
 
-    // El pendiente #36: lo que la reposición dejó en borrador y nadie miró todavía.
+    // Lo que la reposición dejó en borrador y nadie miró todavía.
     expect($panel['comprasAbiertas'])->toBe(3)
         ->and($panel['borradoresDeReposicion'])->toBe(1);
 });

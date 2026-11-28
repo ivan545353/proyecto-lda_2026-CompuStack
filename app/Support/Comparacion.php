@@ -3,7 +3,7 @@
 namespace App\Support;
 
 // Un número del panel contra el mismo número del período anterior. Sin base no hay
-// porcentaje: el sistema no afirma lo que no puede verificar (invariante 16).
+// porcentaje: el sistema no afirma lo que no puede verificar.
 final class Comparacion
 {
     private function __construct(

@@ -171,7 +171,7 @@ test('un texto de 5.000 caracteres sin espacios tampoco infla el listado', funct
 
     $respuesta = $this->get('/api/v1/productos');
 
-    // Es el caso del pendiente #83: sin el tope de caracteres, la fila pesaría más de 5 KB.
+    // Sin el tope de caracteres, la fila pesaría más de 5 KB.
     expect(mb_strlen($respuesta->json('datos.0.descripcion_breve')))->toBeLessThanOrEqual(251)
         ->and(strlen($respuesta->getContent()))->toBeLessThan(1500);
 });

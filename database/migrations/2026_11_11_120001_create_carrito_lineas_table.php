@@ -14,7 +14,7 @@ return new class extends Migration
             $table->foreignId('producto_id')->constrained('productos');
             $table->unsignedInteger('cantidad');
 
-            // Referencias, no precios de venta (D-11): sólo sirven para avisar que el precio cambió.
+            // Referencias, no precios de venta: sólo sirven para avisar que el precio cambió.
             $table->decimal('contado_referencia', 12, 2)->nullable();
             $table->decimal('lista_referencia', 12, 2)->nullable();
 

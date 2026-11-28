@@ -26,14 +26,9 @@ class OrdenCompraFactory extends Factory
     | Estados
     |----------------------------------------------------------------------
     |
-    | `estado`, las fechas y el total están fuera de $fillable, así que se
-    | escriben por asignación directa después de crear la fila. Es el mismo
-    | recurso que ProductoFactory::conStock() usa con el stock, y mantiene la
-    | regla de que esas columnas sólo se mueven con intención.
-    |
-    | Los estados se encadenan —enviada() parte de aprobada()— para que la fila de
-    | prueba tenga las fechas y los usuarios que tendría en la realidad, en lugar
-    | de un estado avanzado sin su historia.
+    | `estado`, las fechas y el total están fuera de $fillable: se escriben por
+    | asignación directa. Los estados se encadenan (enviada() parte de aprobada())
+    | para que la fila tenga las fechas y los usuarios que tendría en la realidad.
     |
     */
 
@@ -86,13 +81,7 @@ class OrdenCompraFactory extends Factory
         return $this->state(fn () => ['usuario_creo_id' => null]);
     }
 
-    /**
-     * Con una línea, para que la orden tenga contenido.
-     *
-     * Se puede encadenar con productos distintos; con el mismo producto dos veces
-     * choca contra el UNIQUE (orden_compra_id, producto_id), que es justamente lo
-     * que tiene que pasar.
-     */
+    /** Con una línea; se encadena con productos distintos (el mismo dos veces choca con el UNIQUE). */
     public function conLinea(Producto $producto, int $cantidad, float $costo = 1000): static
     {
         return $this->afterCreating(function (OrdenCompra $orden) use ($producto, $cantidad, $costo) {
@@ -102,8 +91,7 @@ class OrdenCompraFactory extends Factory
                 'costo_unitario'  => $costo,
             ]);
 
-            // `codigo_proveedor` está fuera de $fillable: asignación directa, igual
-            // que en CompraService, copiándolo del vínculo con el proveedor.
+            // `codigo_proveedor` está fuera de $fillable: se copia del vínculo, como en CompraService.
             $linea->codigo_proveedor = DB::table('producto_proveedor')
                 ->where('producto_id', $producto->id)
                 ->where('proveedor_id', $orden->proveedor_id)
@@ -111,8 +99,7 @@ class OrdenCompraFactory extends Factory
 
             $linea->save();
 
-            // El total es derivado. Se deja coherente para que la factory no
-            // produzca una fila que el servicio nunca produciría.
+            // El total es derivado: se deja coherente con las líneas.
             $orden->total_estimado = $orden->lineas()->get()
                 ->sum(fn ($linea) => $linea->subtotalPedido());
 

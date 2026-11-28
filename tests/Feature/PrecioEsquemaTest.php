@@ -73,8 +73,7 @@ test('la politica de precios existe, es una sola y arranca neutra', function () 
 });
 
 test('la base rechaza una segunda fila de politica de precios', function () {
-    // La invariante vive en el esquema y no en un servicio que alguien puede
-    // saltear. Es lo que el sistema viejo no tenía (A-18).
+    // La invariante vive en el esquema, no en un servicio que se pueda saltear.
     expect(fn () => DB::table('politica_precios')->insert([
         'id'                => 2,
         'ganancia_global'   => '2.000',
@@ -147,7 +146,7 @@ test('borrar un producto se lleva su historial de precios', function () {
 
 /*
 |--------------------------------------------------------------------------
-| El lote del tramo D
+| El lote de ajuste
 |--------------------------------------------------------------------------
 */
 
@@ -156,9 +155,7 @@ test('existe la tabla de lotes de ajuste', function () {
 });
 
 test('el lote declara sus seis operaciones, incluida deshacer', function () {
-    // Declaradas con la tabla vacía porque agregar un valor después la reescribe,
-    // el mismo criterio con el que `historial_precios` declaró `ajuste_masivo` y
-    // `deshacer` en el tramo C.
+    // Declaradas con la tabla vacía: agregar un valor después reescribe la tabla.
     $tipo = tipoDeColumna('lotes_ajuste', 'operacion');
 
     foreach (['costo', 'precio', 'ganancia', 'recalculo', 'redondeo', 'deshacer'] as $operacion) {
@@ -173,7 +170,6 @@ test('el lote no tiene fecha de modificacion', function () {
 });
 
 test('el historial de precios declara a que lote pertenece', function () {
-    // Es la columna que el tramo C dejó anunciada y no creó.
     expect(Schema::hasColumn('historial_precios', 'lote_id'))->toBeTrue();
 });
 

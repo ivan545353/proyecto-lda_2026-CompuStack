@@ -10,7 +10,7 @@ return new class extends Migration
     {
         // Direcciones habituales del cliente. La dirección de un envío no se
         // referencia desde acá: se copia, para que editarla no reescriba
-        // adónde se mandó un paquete el año pasado (Etapa 2).
+        // adónde se mandó un paquete el año pasado.
         Schema::create('direcciones', function (Blueprint $table) {
             $table->id();
             $table->foreignId('cliente_id')->constrained('clientes')->cascadeOnDelete();

@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\DB;
 | La entrega en dos veces
 |--------------------------------------------------------------------------
 |
-| El criterio de terminado del tramo H: una venta se entrega en dos veces, queda en
-| `entregada_parcial` y después en `entregada`, y cada vez deja su entrega. Lo que se
-| afirma tanto como el estado es lo que NO pasa: el stock salió al cobrar.
+| Una venta se entrega en dos veces, queda en `entregada_parcial` y después en
+| `entregada`, y cada vez deja su entrega. Lo que se afirma tanto como el estado es
+| lo que NO pasa: el stock salió al cobrar.
 |
 */
 
@@ -136,6 +136,72 @@ test('una venta entregada en parte se puede devolver', function () {
     ], $this->quien);
 
     expect($venta->estado)->toBe('devuelta_parcial');
+});
+
+test('una venta entregada en parte y devuelta en parte entrega lo que falta y sigue devuelta en parte', function () {
+    $this->service->entregar($this->venta, $this->quien, [$this->lineaMouse->id => 2, $this->lineaFuente->id => 1]);
+    $this->service->devolver($this->venta, [
+        'cantidades' => [$this->lineaMouse->id => 1],
+        'metodo'     => 'efectivo',
+    ], $this->quien);
+
+    // Lo devuelto salió de lo entregado: de la fuente siguen faltando dos.
+    expect($this->lineaFuente->fresh()->cantidadPendienteDeEntregar())->toBe(2)
+        ->and($this->lineaMouse->fresh()->cantidadPendienteDeEntregar())->toBe(0);
+
+    $venta = $this->service->entregar($this->venta, $this->quien);
+
+    expect($venta->estado)->toBe('devuelta_parcial')
+        ->and($this->lineaFuente->fresh()->cantidad_entregada)->toBe(3)
+        ->and($this->lineaMouse->fresh()->cantidad_entregada)->toBe(2)
+        ->and(Entrega::count())->toBe(2);
+});
+
+test('lo devuelto sin haber salido del local se descuenta de lo pendiente de entregar', function () {
+    $this->service->devolver($this->venta, [
+        'cantidades' => [$this->lineaFuente->id => 1],
+        'metodo'     => 'efectivo',
+    ], $this->quien);
+
+    $fuente = $this->lineaFuente->fresh();
+
+    expect($fuente->cantidad_devuelta_sin_entregar)->toBe(1)
+        ->and($fuente->cantidadPendienteDeEntregar())->toBe(2);
+
+    $venta = $this->service->entregar($this->venta, $this->quien);
+
+    expect($venta->estado)->toBe('devuelta_parcial')
+        ->and($this->lineaFuente->fresh()->cantidad_entregada)->toBe(2)
+        ->and($this->lineaMouse->fresh()->cantidad_entregada)->toBe(2);
+});
+
+test('lo devuelto que excede lo entregado se cuenta como devuelto sin entregar', function () {
+    $this->service->entregar($this->venta, $this->quien, [$this->lineaFuente->id => 1]);
+    $this->service->devolver($this->venta, [
+        'cantidades' => [$this->lineaFuente->id => 2],
+        'metodo'     => 'efectivo',
+    ], $this->quien);
+
+    $fuente = $this->lineaFuente->fresh();
+
+    expect($fuente->cantidad_devuelta_sin_entregar)->toBe(1)
+        ->and($fuente->cantidadPendienteDeEntregar())->toBe(1);
+});
+
+test('una venta devuelta en parte de antes de las entregas no ofrece entregar lo que no consta', function () {
+    // Las líneas viejas no dicen qué salió: no se entrega dos veces algo que quizá ya se llevaron.
+    $this->service->entregar($this->venta, $this->quien);
+    $this->service->devolver($this->venta, [
+        'cantidades' => [$this->lineaMouse->id => 1],
+        'metodo'     => 'efectivo',
+    ], $this->quien);
+    DB::table('venta_lineas')->where('venta_id', $this->venta->id)->update(['cantidad_entregada' => null]);
+
+    $venta = $this->venta->fresh('lineas');
+
+    expect($venta->lineas->sum(fn ($linea) => $venta->pendienteDeEntregar($linea)))->toBe(0)
+        ->and(fn () => $this->service->entregar($venta, $this->quien, [$this->lineaFuente->id => 1]))
+        ->toThrow(ReglaDeNegocioException::class);
 });
 
 test('quien entrega lo decide el servidor y sin usuario queda registrada por el sistema', function () {

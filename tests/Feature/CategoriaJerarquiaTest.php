@@ -42,9 +42,7 @@ test('la ruta muestra la cadena completa de padres', function () {
 });
 
 test('un ciclo cargado a mano en la base no cuelga los recorridos', function () {
-    // La aplicación no va a permitir crear un ciclo (paso 7), pero la base
-    // no lo impide: alguien puede hacerlo con un UPDATE directo. El recorrido
-    // tiene que terminar igual. Si esto se colgara, el test no terminaría.
+    // La aplicación no deja crear un ciclo, pero un UPDATE directo sí: el recorrido tiene que terminar igual.
     DB::table('categorias')->where('id', $this->raiz->id)->update(['parent_id' => $this->nieta->id]);
 
     $raiz = $this->raiz->fresh();

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 // Las métricas del panel. Cada número del período se cuenta otra vez con las fechas
-// corridas al período anterior de igual largo
+// corridas al período anterior de igual largo.
 
 class PanelService
 {
@@ -170,7 +170,6 @@ class PanelService
 
     // Con qué entró la plata. Un medio puede quedar negativo en el período si volvió
     // por ahí más de lo que entró, y eso es lo que un libro de caja tiene que decir.
-    // No es el pendiente #47: no hay caja por día, ni listado, ni filtros propios.
     private function cobradoPorMetodo(CarbonInterface $desde, CarbonInterface $hasta): Collection
     {
         return Pago::query()

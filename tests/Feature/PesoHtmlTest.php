@@ -14,13 +14,7 @@ uses(RefreshDatabase::class);
 | El peso del HTML no crece con el catálogo
 |--------------------------------------------------------------------------
 |
-| Este archivo no existía hasta el tramo E, y no por olvido: `docs/escala.md`
-| §3.2 y el pendiente #52 lo dicen con esas palabras —«el peso del HTML no tiene
-| todavía un test que lo fije, y es a propósito: hoy crece con el catálogo, así
-| que un test que afirmara que no crece sería un test rojo»—. El tramo E lo
-| vuelve cierto, así que le toca escribirlo.
-|
-| Qué fija, y por qué así. Cada test rinde la misma pantalla dos veces —con
+| Cada test rinde la misma pantalla dos veces —con
 | cinco productos y con sesenta— y exige que el HTML pese **exactamente lo
 | mismo**. Se compara en lugar de fijar un número de kilobytes, por la misma
 | razón que `EscalaTest` compara consultas en lugar de fijarlas: un tope
@@ -35,14 +29,6 @@ uses(RefreshDatabase::class);
 | productos nuevos se le cuelgan **al mismo proveedor**: si cada uno creara el
 | suyo, el padrón de proveedores crecería junto con el catálogo y el test
 | mediría dos cosas a la vez.
-|
-| Los números que estas cuatro pantallas tenían antes del tramo, medidos con
-| `escala:medir` sobre 20.011 productos (`docs/escala.md` §2):
-|
-|   Armador de pedido      6.173 KB · 5,8 s · 392 MB de pico
-|   Formulario de venta    5.249 KB · 1,2 s · 126 MB
-|   Kardex                 3.572 KB · 0,7 s · 104 MB
-|   Orden de compra        no medido; rendía sólo los productos del proveedor
 |
 */
 
@@ -99,9 +85,8 @@ test('el armador de pedido no crece con el catalogo', function () {
 
     catalogoDe(55, $this->proveedor);
 
-    // Es la pantalla que justifica el tramo: 392 MB de pico con 20.011 productos
-    // contra un límite por omisión de 512 MB en PHP. No era lenta, era una pantalla
-    // que con el doble de catálogo dejaba de funcionar.
+    // La más pesada: si rindiera el catálogo, con unas decenas de miles de productos
+    // pasaría el límite de memoria de PHP.
     expect(pesoDelHtml($this, $usuario, '/compras/pedido'))->toBe($pocos);
 });
 
@@ -114,8 +99,7 @@ test('el kardex no crece con el catalogo', function () {
 
     catalogoDe(55, $this->proveedor);
 
-    // El pendiente #52: el kardex no mandaba un mapa en JSON como las otras dos,
-    // mandaba un selector, y un selector parece inofensivo.
+    // Ni un selector de productos: parece inofensivo, y crece con el catálogo.
     expect(pesoDelHtml($this, $usuario, '/stock'))->toBe($pocos);
 });
 
